@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 120; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 121; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1072,6 +1072,13 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       into `generated-rules.json` and silently block a core app route like
       `/api/chat`. `tests/audit-delta-check.test.ts` pins the finding. No
       `AD_ENDPOINTS` or page-API change.
+
+### Wave 121 — Landing wave-count truth
+- [x] `fix(ledger): gate landing wave count` — the landing claim was frozen at
+      38 while ROADMAP had 67, inside the block promising ledger-enforced
+      facts. `checkLedger` now counts unique ROADMAP wave headings and fails on
+      a missing or mismatched landing claim. `tests/check-ledger.test.ts` pins
+      the drift. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

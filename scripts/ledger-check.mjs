@@ -354,6 +354,12 @@ export async function checkLedger(root, deps = {}) {
   else if (parseInt(heroRoutes[1], 10) !== corpusAdCount || parseInt(heroRoutes[2], 10) !== corpusAdCount) {
     fail(`landing ad-route claim ${heroRoutes[1]}/${heroRoutes[2]} != corpus ${corpusAdCount}/${corpusAdCount}`);
   }
+  const waveNumbers = new Set([...read('ROADMAP.md').matchAll(/^### Wave (\d+)/gm)].map((m) => m[1]));
+  const landingWaves = landing.match(/>(\d+) waves shipped</);
+  if (!landingWaves) fail('landing wave count not found');
+  else if (parseInt(landingWaves[1], 10) !== waveNumbers.size) {
+    fail(`landing wave count ${landingWaves[1]} != roadmap ${waveNumbers.size}`);
+  }
   // Coverage: the page prints a percentage, so the run must produce one. Both
   // forms are required; a reformat that drops one must fail rather than skip.
   const landingCovText = landing.match(/coverage (\d+(?:\.\d+)?)% lines/);

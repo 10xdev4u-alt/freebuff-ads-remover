@@ -32,7 +32,9 @@ function makeFixture() {
     `✓ 1 tests passed · 1 files hash:'${artifactHash}'`,
     '<span>coverage 50% lines</span>',
     'coverage:{lines:50,branches:40}',
+    '<span>2 waves shipped</span>',
   ].join('\n'));
+  write('ROADMAP.md', '### Wave 54 — first\n### Wave 55 — second\n');
   write('tests/a.test.ts', '');
   write('corpus/golden.jsonl', corpus);
   write('corpus/manifest.json', JSON.stringify({ version: 1, freebuffVersion: '0.0.204', sha256: corpusHash.replace('sha256:', '') }));
@@ -85,6 +87,22 @@ describe('ledger gate', () => {
     fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(/sha256:[0-9a-f]+/, 'sha256:' + '0'.repeat(64)));
     const r = await checkLedger(f.root, deps);
     expect(r.findings).toContain('landing receipt hash does not match any receipt');
+  });
+
+  it('fails when the landing wave count drifts from the roadmap', async () => {
+    const f = fixture();
+    const p = path.join(f.root, 'index.html');
+    fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('2 waves shipped', '38 waves shipped'));
+    const r = await checkLedger(f.root, deps);
+    expect(r.findings).toContain('landing wave count 38 != roadmap 2');
+  });
+
+  it('does not read a suffix out of a formatted wave count', async () => {
+    const f = fixture();
+    const p = path.join(f.root, 'index.html');
+    fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('2 waves shipped', '1,068 waves shipped'));
+    const r = await checkLedger(f.root, deps);
+    expect(r.findings).toContain('landing wave count not found');
   });
 
   it('fails when the live receipt records a failure', async () => {
