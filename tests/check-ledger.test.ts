@@ -23,7 +23,7 @@ function makeFixture() {
   const corpusHash = sha(corpus);
   const now = new Date().toISOString();
   const liveReceipt = { at: now, payloadVersion: '0.0.204', provenance: 'live-e2e', pass: true, probes: 5, artifactHash, corpusHash };
-  write('README.md', 'npm test # vitest, 1 tests\n![version-1.2.3-blue](x)\n');
+  write('README.md', 'npm test # vitest, 1 tests\n![version-1.2.3-blue](x)\nVerified live on `0.0.204`;\n');
   write('index.html', [
     '<span class="ver-pill">v1.2.3</span>',
     '<span class="eyebrow">v1.2.3 · verified against Freebuff 0.0.204</span>',
@@ -103,6 +103,14 @@ describe('ledger gate', () => {
     fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('2 waves shipped', '1,068 waves shipped'));
     const r = await checkLedger(f.root, deps);
     expect(r.findings).toContain('landing wave count not found');
+  });
+
+  it('fails when the README verified-live list omits the current payload', async () => {
+    const f = fixture();
+    const p = path.join(f.root, 'README.md');
+    fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('0.0.204', '0.0.186'));
+    const r = await checkLedger(f.root, deps);
+    expect(r.findings).toContain('README verified-live versions missing current payload 0.0.204');
   });
 
   it('fails when the live receipt records a failure', async () => {
