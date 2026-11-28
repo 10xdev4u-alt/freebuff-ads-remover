@@ -31,6 +31,26 @@ describe('loadConfig presets', () => {
     expect(config.surfaces.sponsorBreak).toBe(true);
   });
 
+  it('keeps explicit user overrides ahead of a strict preset', () => {
+    fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({
+      preset: 'strict', blockTracking: false, surfaces: { billboard: false },
+    }));
+    const config = loadConfig();
+    expect(config.blockTracking).toBe(false);
+    expect(config.surfaces.billboard).toBe(false);
+    expect(config.surfaces.intermission).toBe(true);
+  });
+
+  it('keeps explicit user overrides ahead of a minimal preset', () => {
+    fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({
+      preset: 'minimal', cssFallback: true, surfaces: { intermission: true },
+    }));
+    const config = loadConfig();
+    expect(config.cssFallback).toBe(true);
+    expect(config.surfaces.intermission).toBe(true);
+    expect(config.surfaces.sponsorBreak).toBe(true);
+  });
+
   it('keeps parsed surfaces when the preset defines none', () => {
     fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ preset: 'balanced', surfaces: { billboard: false } }));
     const config = loadConfig();

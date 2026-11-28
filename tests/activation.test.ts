@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { activate, deactivate } from '../src/bootstrap.js';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
@@ -20,7 +21,7 @@ describe('Activation: real bootstrap path', () => {
       },
     };
     // point config at a temp dir
-    process.env.FREEBUFF_CONFIG_DIR = '/tmp/opencode/fb-test-' + Math.random().toString(36).slice(2);
+    process.env.FREEBUFF_CONFIG_DIR = path.join(os.tmpdir(), 'fb-test-' + Math.random().toString(36).slice(2));
     fs.mkdirSync(process.env.FREEBUFF_CONFIG_DIR, { recursive: true });
   });
 
