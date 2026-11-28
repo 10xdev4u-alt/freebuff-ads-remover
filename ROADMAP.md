@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 118; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 119; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.5/94.3/91.2/95.7.
+      lines/functions/branches/statements, and the suite holds 97.6/94.3/91.3/95.8.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -1055,6 +1055,15 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       the bad rule. It deliberately avoids `save()` to keep `rules.prev.json`
       intact. `tests/rule-registry.test.ts` pins persistence across a fresh
       load. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 119 — Verifier target pruning
+- [x] `fix(verify): prune destroyed webContents before probing` — `run()` now
+      detaches and removes webContents destroyed after attach, so a closed
+      window can no longer time out every probe and permanently fail the live
+      gate (which would roll back rules and block promotions). A duplicate
+      dead size check was removed. `tests/runtime-verifier-extra.test.ts` pins
+      the prune. Coverage claim refreshed to 97.6/95.8. No `AD_ENDPOINTS` or
+      page-API change.
 
 ---
 

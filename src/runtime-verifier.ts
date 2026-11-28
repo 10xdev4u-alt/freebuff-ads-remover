@@ -159,23 +159,20 @@ export class RuntimeVerifier {
    */
   async run(extraProbeRoutes: string[] = []): Promise<VerificationReport> {
     if (this.getAll) { try { this.attachAll(this.getAll()); } catch { /* ignore */ } }
+    // Windows can close after attach. Drop destroyed targets before probing so
+    // dead CDP sessions cannot time out and fail every later verification.
+    for (const wc of this.attached) {
+      if (wc.isDestroyed?.()) {
+        try { wc.debugger?.detach(); } catch { /* ignore */ }
+        this.attached.delete(wc);
+        this.origins.delete(wc);
+      }
+    }
     const adRoutes = [...new Set([...this.config.probeRoutes, ...extraProbeRoutes])];
     const allRoutes = [
       ...adRoutes.map((r) => ({ route: r, kind: 'ad' as const })),
       ...this.config.controlRoutes.map((r) => ({ route: r, kind: 'control' as const })),
     ];
-
-    if (this.attached.size === 0) {
-      const report: VerificationReport = {
-        pass: false,
-        reason: 'no-attached-targets',
-        targets: 0,
-        probes: [],
-        at: Date.now(),
-      };
-      this.lastReport = report;
-      return report;
-    }
 
     if (this.attached.size === 0) {
       const report: VerificationReport = {
