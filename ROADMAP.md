@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 119; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 120; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1064,6 +1064,14 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       dead size check was removed. `tests/runtime-verifier-extra.test.ts` pins
       the prune. Coverage claim refreshed to 97.6/95.8. No `AD_ENDPOINTS` or
       page-API change.
+
+### Wave 120 — Audit delta baseline cross-check
+- [x] `fix(audit): reject deltas blocking baseline non-ads` — `checkAuditDeltas`
+      now cross-checks the shipped delta against the baseline classifications:
+      an endpoint the baseline says is not an ad can no longer be hand-edited
+      into `generated-rules.json` and silently block a core app route like
+      `/api/chat`. `tests/audit-delta-check.test.ts` pins the finding. No
+      `AD_ENDPOINTS` or page-API change.
 
 ---
 

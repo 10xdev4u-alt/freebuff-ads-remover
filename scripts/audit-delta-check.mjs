@@ -124,6 +124,14 @@ export function checkAuditDeltas(root, deps = {}) {
         for (const route of Object.keys(classifications)) {
           if (!seen.has(route)) findings.push(`baseline classification without route: ${route}`);
         }
+        // The delta must not block a route the baseline says is not an ad.
+        // verifyDelta only knows a small hardcoded control list and the corpus,
+        // so this cross-check is the only guard for baseline-known non-ads.
+        for (const ep of delta?.addEndpoints ?? []) {
+          if (Object.hasOwn(classifications, ep) && classifications[ep]?.candidate === false) {
+            findings.push(`generated-rules delta blocks known-good route: ${ep}`);
+          }
+        }
       }
     }
   }
