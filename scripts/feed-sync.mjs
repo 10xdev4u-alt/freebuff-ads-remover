@@ -49,6 +49,13 @@ if (!verifyManifest(manifest, publicKey, previousPublicKey)) {
   process.exit(1);
 }
 const version = Number(manifest.version ?? 0);
+// The ledger gate enforces a 7-day freshness policy; apply it here too so a
+// stale signed manifest cannot replace current rules on a fresh config.
+const generatedAt = Date.parse(manifest.generatedAt ?? '');
+if (!Number.isFinite(generatedAt) || Date.now() - generatedAt > 7 * 24 * 60 * 60 * 1000) {
+  console.error('feed manifest stale or invalid generatedAt');
+  process.exit(1);
+}
 if (state.version && version <= state.version) {
   console.log(JSON.stringify({ status: 'up-to-date', version }));
   process.exit(0);

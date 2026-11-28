@@ -31,6 +31,7 @@ describe('feed kill switch', () => {
     const manifestPath = path.join(dir, 'manifest.json');
     const manifest = {
       version: 1,
+      generatedAt: new Date().toISOString(),
       entries: [{ healHash: 'h', rules: { addEndpoints: ['/api/ad/killswitch-probe'] } }],
     };
     fs.writeFileSync(manifestPath, JSON.stringify({ ...manifest, sig: signManifest(manifest, priv) }));
