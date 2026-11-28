@@ -147,6 +147,20 @@ describe('evaluateReleaseCut', () => {
     expect(evaluateReleaseCut(g.root, g.now).status).toBe('invalid');
   });
 
+  it('returns invalid when the release marker version disagrees with package.json', () => {
+    const f = fixture();
+    rewrite(f, 'release/last-cut.json', {
+      ...f.marker,
+      version: '1.27.0',
+      payloadVersion: f.receipt.payloadVersion,
+      artifactHash: f.receipt.artifactHash,
+    });
+    rewrite(f, 'package.json', { version: '1.28.0' });
+    const result = evaluateReleaseCut(f.root, f.now);
+    expect(result.status).toBe('invalid');
+    expect(result.error).toMatch(/version/);
+  });
+
   it('rejects an invalid package version or non-semver payload', () => {
     const f = fixture();
     fs.writeFileSync(path.join(f.root, 'package.json'), JSON.stringify({ version: '1.27' }));
