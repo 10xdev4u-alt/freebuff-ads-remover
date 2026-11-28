@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 125; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 126; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1112,6 +1112,15 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       deep-merged in the same order. `tests/config-extra.test.ts` pins strict
       and minimal overrides. `tests/activation.test.ts` now honours `TMPDIR`.
       No `AD_ENDPOINTS` or page-API change.
+
+### Wave 126 — Live-proof HTML escaping
+- [x] `fix(proof): escape HTML in published receipt JSON` — `pick-live-receipt.mjs`
+      concatenated raw `JSON.stringify` output into `<pre>`, so a crafted
+      receipt field containing `</pre><script>` injected executable markup into
+      the GitHub Pages proof and broke the ledger's embedded-receipt parse.
+      HTML-significant characters are now JSON `\u` escapes, preserving parsing.
+      `tests/pick-live-receipt.test.ts` pins the inert output. No `AD_ENDPOINTS`
+      or page-API change.
 
 ---
 

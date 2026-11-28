@@ -25,5 +25,13 @@ if (!latest) { console.error('no passing live-e2e receipt'); process.exit(1); }
 const { file, ...receipt } = latest;
 
 fs.mkdirSync(path.dirname(out), { recursive: true });
-fs.writeFileSync(out, '<!doctype html><html><body><h1>Live proof</h1><pre>' + JSON.stringify(receipt, null, 2) + '</pre></body></html>');
+// JSON.stringify escapes quotes but not <, > or &. A receipt field can carry
+// markup, and this page is published to GitHub Pages: neutralize those three
+// characters as JSON \u escapes so the <pre> body stays inert and still parses
+// as the original JSON for the ledger gate.
+const json = JSON.stringify(receipt, null, 2)
+  .replace(/&/g, '\\u0026')
+  .replace(/</g, '\\u003c')
+  .replace(/>/g, '\\u003e');
+fs.writeFileSync(out, '<!doctype html><html><body><h1>Live proof</h1><pre>' + json + '</pre></body></html>');
 console.log(JSON.stringify({ out, file, at: receipt.at, pass: receipt.pass }));
