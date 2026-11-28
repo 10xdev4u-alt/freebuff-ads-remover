@@ -276,6 +276,19 @@ describe('ledger gate', () => {
     expect(r.findings).toContain('live-proof page does not match a committed passing live-e2e receipt');
   });
 
+  it('fails when the live-proof page proves a non-shipped artifact', async () => {
+    const f = fixture();
+    const receipt = {
+      ...f.liveReceipt,
+      artifactHash: sha('old-artifact'),
+      at: '2026-01-01T00:00:00.000Z',
+    };
+    fs.writeFileSync(path.join(f.root, 'receipts', 'live-0.0.203.json'), JSON.stringify(receipt));
+    fs.writeFileSync(path.join(f.root, 'live-proof', 'index.html'), `<pre>${JSON.stringify(receipt, null, 2)}</pre>`);
+    const r = await checkLedger(f.root, deps);
+    expect(r.findings).toContain('live-proof page receipt artifactHash does not match shipped artifact');
+  });
+
   it('warns when the live-proof page describes an older corpus', async () => {
     const f = fixture();
     const receipt = { ...f.liveReceipt, corpusHash: 'sha256:older', at: '2026-01-01T00:00:00.000Z' };

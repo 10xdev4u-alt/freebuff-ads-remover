@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 123; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 124; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1095,6 +1095,14 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       to a fresh config. Existing signed fixtures now carry fresh timestamps.
       `tests/feed.test.ts` pins stale and missing cases. No `AD_ENDPOINTS` or
       page-API change.
+
+### Wave 124 — Live-proof artifact binding
+- [x] `fix(ledger): bind live proof to shipped artifact` — the live-proof page
+      could certify any committed passing receipt while the repo shipped
+      different rules. The ledger now fails when the page's `artifactHash`
+      differs from `config/generated-rules.json`, just as it already does for
+      live receipts and the release marker. `tests/check-ledger.test.ts` pins
+      the mismatch. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
