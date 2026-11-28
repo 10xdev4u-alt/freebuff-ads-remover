@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 122; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 123; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1087,6 +1087,14 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       rejects that state, so returning `none` deadlocked the release train (no
       cut PR and no tag). `tests/release-gate.test.ts` pins the case. No
       `AD_ENDPOINTS` or page-API change.
+
+### Wave 123 — Feed freshness at apply time
+- [x] `fix(feed): enforce manifest freshness on apply` — `feed-sync.mjs` now
+      rejects signed manifests with a missing, invalid or >7-day-old
+      `generatedAt`, mirroring the ledger gate instead of applying stale rules
+      to a fresh config. Existing signed fixtures now carry fresh timestamps.
+      `tests/feed.test.ts` pins stale and missing cases. No `AD_ENDPOINTS` or
+      page-API change.
 
 ---
 

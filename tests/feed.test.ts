@@ -55,7 +55,7 @@ describe('feed sync', () => {
     const { privateKey, publicKey } = crypto.generateKeyPairSync('ed25519');
     const privPem = privateKey.export({ type: 'pkcs8', format: 'pem' });
     const pubPem = publicKey.export({ type: 'spki', format: 'pem' });
-    const base = { version: 1, entries: [{ healHash: 'h1', rules: { addEndpoints: ['/api/monetize'] } }], rollbackTo: null };
+    const base = { version: 1, generatedAt: new Date().toISOString(), entries: [{ healHash: 'h1', rules: { addEndpoints: ['/api/monetize'] } }], rollbackTo: null };
     const signed = { ...base, sig: signManifest(base, privPem) };
     fs.writeFileSync(manifestPath, JSON.stringify(signed));
     const cfg = path.join(tmp, 'cfg');
@@ -69,6 +69,35 @@ describe('feed sync', () => {
     expect(rules.addEndpoints).toContain('/api/monetize');
   });
 
+  it('rejects signed manifests with stale or missing generatedAt', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-feed-stale-'));
+    const cfg = path.join(tmp, 'cfg');
+    const { privateKey, publicKey } = crypto.generateKeyPairSync('ed25519');
+    const privPem = privateKey.export({ type: 'pkcs8', format: 'pem' });
+    const pubPem = publicKey.export({ type: 'spki', format: 'pem' });
+    const run = (name: string, generatedAt?: string) => {
+      const base = generatedAt === undefined
+        ? { version: 9, entries: [] }
+        : { version: 9, generatedAt, entries: [] };
+      const manifestPath = path.join(tmp, `${name}.json`);
+      fs.writeFileSync(manifestPath, JSON.stringify({ ...base, sig: signManifest(base, privPem) }));
+      return spawnSync(
+        process.execPath,
+        [path.join(process.cwd(), 'scripts', 'feed-sync.mjs'), '--manifest', manifestPath, '--config-dir', cfg],
+        { env: { ...process.env, FEED_PUBLIC_KEY: pubPem }, encoding: 'utf8' },
+      );
+    };
+
+    const stale = run('stale', new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString());
+    expect(stale.status).toBe(1);
+    expect(stale.stderr).toContain('stale or invalid generatedAt');
+    const missing = run('missing');
+    expect(missing.status).toBe(1);
+    expect(missing.stderr).toContain('stale or invalid generatedAt');
+    expect(fs.existsSync(path.join(cfg, 'feed-rules.json'))).toBe(false);
+    expect(fs.existsSync(path.join(cfg, 'feed-state.json'))).toBe(false);
+  });
+
   it('rejects a replayed signed rollback manifest below the version high-water mark', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-feed-replay-'));
     const cfg = path.join(tmp, 'cfg');
@@ -77,7 +106,8 @@ describe('feed sync', () => {
     const pubPem = publicKey.export({ type: 'spki', format: 'pem' });
     const run = (name: string, base: Parameters<typeof signManifest>[0]) => {
       const manifestPath = path.join(tmp, `${name}.json`);
-      fs.writeFileSync(manifestPath, JSON.stringify({ ...base, sig: signManifest(base, privPem) }));
+      const withTime = { ...base, generatedAt: new Date().toISOString() };
+      fs.writeFileSync(manifestPath, JSON.stringify({ ...withTime, sig: signManifest(withTime, privPem) }));
       return spawnSync(
         process.execPath,
         [path.join(process.cwd(), 'scripts', 'feed-sync.mjs'), '--manifest', manifestPath, '--config-dir', cfg],
@@ -110,7 +140,8 @@ describe('feed sync', () => {
     const pubPem = publicKey.export({ type: 'spki', format: 'pem' });
     const run = (name: string, base: Parameters<typeof signManifest>[0]) => {
       const manifestPath = path.join(tmp, `${name}.json`);
-      fs.writeFileSync(manifestPath, JSON.stringify({ ...base, sig: signManifest(base, privPem) }));
+      const withTime = { ...base, generatedAt: new Date().toISOString() };
+      fs.writeFileSync(manifestPath, JSON.stringify({ ...withTime, sig: signManifest(withTime, privPem) }));
       return spawnSync(
         process.execPath,
         [path.join(process.cwd(), 'scripts', 'feed-sync.mjs'), '--manifest', manifestPath, '--config-dir', cfg],
@@ -133,7 +164,7 @@ describe('feed sync', () => {
     const manifestPath = path.join(tmp, 'm.json');
     const { privateKey } = crypto.generateKeyPairSync('ed25519');
     const privPem = privateKey.export({ type: 'pkcs8', format: 'pem' });
-    const base = { version: 1, entries: [{ healHash: 'h1', rules: { addEndpoints: ['/api/monetize'] } }], rollbackTo: null };
+    const base = { version: 1, generatedAt: new Date().toISOString(), entries: [{ healHash: 'h1', rules: { addEndpoints: ['/api/monetize'] } }], rollbackTo: null };
     const signed = { ...base, sig: signManifest(base, privPem) };
     fs.writeFileSync(manifestPath, JSON.stringify(signed));
     const cfg = path.join(tmp, 'cfg');
