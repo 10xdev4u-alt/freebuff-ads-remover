@@ -271,6 +271,18 @@ describe('RuntimeVerifier.run', () => {
     expect(internals(v).origins.size).toBe(0);
   });
 
+  it('prunes webContents destroyed after attach before probing', async () => {
+    const { wc, dbg } = makeWc();
+    const v = new RuntimeVerifier(logger());
+    expect(v.attachOne(wc)).toBe(true);
+    wc.isDestroyed = () => true;
+
+    const report = await v.run();
+    expect(v.getAttachedCount()).toBe(0);
+    expect(report.reason).toBe('no-attached-targets');
+    expect(dbg.sendCommand).not.toHaveBeenCalledWith('Runtime.evaluate', expect.anything());
+  });
+
   it('logs a detach failure without throwing', () => {
     const a = makeWc();
     a.dbg.detach = vi.fn(() => { throw new Error('nope'); });
