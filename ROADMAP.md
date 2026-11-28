@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 121; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 122; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1079,6 +1079,14 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       facts. `checkLedger` now counts unique ROADMAP wave headings and fails on
       a missing or mismatched landing claim. `tests/check-ledger.test.ts` pins
       the drift. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 122 — Release-cut marker drift
+- [x] `fix(release): reject marker package version drift` — `evaluateReleaseCut`
+      now validates `package.json` before the idempotent `none` return and fails
+      closed when the release marker version disagrees. The tag gate already
+      rejects that state, so returning `none` deadlocked the release train (no
+      cut PR and no tag). `tests/release-gate.test.ts` pins the case. No
+      `AD_ENDPOINTS` or page-API change.
 
 ---
 

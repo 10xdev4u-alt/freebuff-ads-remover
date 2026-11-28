@@ -153,17 +153,21 @@ export function evaluateReleaseCut(root, now = Date.now()) {
       `receipt payloadVersion ${selected.receipt.payloadVersion} is older than the last cut ${recorded.payloadVersion}`,
     );
   }
+  const pkg = readJson(path.join(root, 'package.json'));
+  if (!pkg.ok) return invalid('package.json is missing or corrupt');
+  const current = parseSemver(pkg.value?.version);
+  if (!current) return invalid(`package.json version ${JSON.stringify(pkg.value?.version)} is not semver`);
+  // The tag gate rejects this same inconsistency; fail closed here too so the
+  // cut gate cannot return a deadlocking "none" when versions disagree.
+  if (recorded.version !== pkg.value.version) {
+    return invalid(`release marker version ${recorded.version} != package.json ${pkg.value.version}`);
+  }
   if (selected.receipt.payloadVersion === recorded.payloadVersion && selected.receipt.artifactHash === recorded.artifactHash) {
     return {
       status: 'none',
       reason: `(${selected.receipt.payloadVersion}, artifactHash) pair matches the last cut in ${recorded.version}`,
     };
   }
-
-  const pkg = readJson(path.join(root, 'package.json'));
-  if (!pkg.ok) return invalid('package.json is missing or corrupt');
-  const current = parseSemver(pkg.value?.version);
-  if (!current) return invalid(`package.json version ${JSON.stringify(pkg.value?.version)} is not semver`);
 
   const bump = selected.receipt.payloadVersion !== recorded.payloadVersion ? 'minor' : 'patch';
   const version = bumpSemver(pkg.value.version, bump);
