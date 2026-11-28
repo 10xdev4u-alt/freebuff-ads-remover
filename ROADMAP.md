@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 124; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 125; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1103,6 +1103,15 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       differs from `config/generated-rules.json`, just as it already does for
       live receipts and the release marker. `tests/check-ledger.test.ts` pins
       the mismatch. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 125 — Preset override precedence
+- [x] `fix(config): let user overrides beat presets` — `loadConfig` previously
+      applied the preset after the stored config, silently discarding explicit
+      values like `blockTracking: false` or `surfaces.billboard: false` on every
+      load/watch. Precedence is now DEFAULT < preset < user, with surfaces
+      deep-merged in the same order. `tests/config-extra.test.ts` pins strict
+      and minimal overrides. `tests/activation.test.ts` now honours `TMPDIR`.
+      No `AD_ENDPOINTS` or page-API change.
 
 ---
 

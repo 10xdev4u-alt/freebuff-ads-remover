@@ -177,9 +177,12 @@ export function loadConfig(profileId?: string): Config {
       surfaces: { ...DEFAULT_CONFIG.surfaces, ...parsed.surfaces },
     };
     if (merged.preset !== null) {
-      Object.assign(merged, PRESETS[merged.preset]);
-      if (PRESETS[merged.preset].surfaces) {
-        merged.surfaces = { ...merged.surfaces, ...PRESETS[merged.preset].surfaces };
+      const preset = PRESETS[merged.preset];
+      // Precedence is DEFAULT < preset < explicit user config. Re-applying the
+      // parsed values here prevents the preset from clobbering user overrides.
+      Object.assign(merged, preset, parsed);
+      if (preset.surfaces) {
+        merged.surfaces = { ...preset.surfaces, ...parsed.surfaces };
       }
     }
     return configSchema.parse(merged);
