@@ -140,7 +140,10 @@ export class AdInterceptor {
         endpoint: hostBlock,
         stage: 'inventory',
       };
-      this.recordBlock(url, method, 'sponsorBreak', 'inventory', hostBlock, captureStart, dryRun);
+      const source = this.registry?.current().source ?? '';
+      const fromFeed = source.startsWith('feed')
+        && (this.registry?.current().hosts ?? []).some((host) => normalizeHost(host) === hostBlock);
+      this.recordBlock(url, method, 'sponsorBreak', 'inventory', hostBlock, captureStart, dryRun, fromFeed ? source : null);
       if (dryRun) return { blocked: false };
       return result;
     }
@@ -155,7 +158,8 @@ export class AdInterceptor {
         endpoint: DESKTOP_UPDATES_PATH,
         stage: 'inventory',
       };
-      this.recordBlock(url, method, 'sponsorBreak', 'inventory', DESKTOP_UPDATES_PATH, captureStart, dryRun);
+      // Opt-in config rule, never a feed heal, regardless of the active source.
+      this.recordBlock(url, method, 'sponsorBreak', 'inventory', DESKTOP_UPDATES_PATH, captureStart, dryRun, null);
       if (dryRun) return { blocked: false };
       return result;
     }
@@ -169,7 +173,10 @@ export class AdInterceptor {
           endpoint: pattern.pattern,
           stage: pattern.stage,
         };
-        this.recordBlock(url, method, pattern.surface, pattern.stage, pattern.pattern, captureStart, dryRun);
+        const source = this.registry?.current().source ?? '';
+        const fromFeed = source.startsWith('feed')
+          && (this.registry?.current().endpoints ?? []).includes(pattern.pattern);
+        this.recordBlock(url, method, pattern.surface, pattern.stage, pattern.pattern, captureStart, dryRun, fromFeed ? source : null);
         if (dryRun) return { blocked: false };
         return result;
       }
@@ -244,7 +251,7 @@ export class AdInterceptor {
     return targets.has(norm) ? norm : null;
   }
 
-  private recordBlock(url: string, method: string, surface: AdSurface, stage: AdStage, endpoint: string, captureStart: number, dryRun: boolean): void {
+  private recordBlock(url: string, method: string, surface: AdSurface, stage: AdStage, endpoint: string, captureStart: number, dryRun: boolean, feedSource: string | null = null): void {
     const shadow = this.shadow;
     if (shadow && shadow.isEnabled() && shadow.shouldCapture()) {
       const { path: p, origin } = ShadowCapture.scrubPath(url, this.config.shadow.scrubQuery);
@@ -259,8 +266,10 @@ export class AdInterceptor {
     if (this.blockLog) {
       this.blockLog.append({ v: 1, at: Date.now(), stage, surface, endpoint, session: 'default' });
     }
-    if (this.outcomeLog && this.registry && this.registry.current().source.startsWith('feed')) {
-      this.outcomeLog.append({ v: 1, at: Date.now(), healHash: this.registry.current().source, route: url, suppressed: true });
+    // Only a block caused by a feed-supplied rule is a feed suppression: the
+    // active registry source alone would also credit config host/update rules.
+    if (this.outcomeLog && feedSource) {
+      this.outcomeLog.append({ v: 1, at: Date.now(), healHash: feedSource, route: url, suppressed: true });
     }
   }
 
