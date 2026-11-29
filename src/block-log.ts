@@ -4,22 +4,21 @@ export interface BlockLogEntry { v: number; at: number; stage: string; surface: 
 
 export class BlockLog {
   private filePath: string;
-  private maxBytes: number;
 
-  constructor(filePath: string, maxBytes: number = 1024 * 1024) {
+  // maxBytes is retained for call-site compatibility; the log is now
+  // append-only so no size-triggered rotation can discard blocks.
+  constructor(filePath: string, _maxBytes: number = 1024 * 1024) {
     this.filePath = filePath;
-    this.maxBytes = maxBytes;
   }
 
   append(entry: BlockLogEntry): void {
     const line = JSON.stringify(entry) + '\n';
+    // Append-only: renaming the active file over <file>.1 on each overflow
+    // destroyed every block before the previous rotation, so the Paper Trail
+    // export silently disagreed with the in-memory badge total. A pre-existing
+    // .1 from older installs is still merged by read(), but never overwritten.
     try {
       fs.appendFileSync(this.filePath, line);
-      const stat = fs.statSync(this.filePath);
-      if (stat.size > this.maxBytes) {
-        const rotated = this.filePath + '.1';
-        try { fs.renameSync(this.filePath, rotated); } catch { /* ignore */ }
-      }
     } catch { /* fail open */ }
   }
 
