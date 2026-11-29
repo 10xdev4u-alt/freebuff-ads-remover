@@ -6,7 +6,17 @@ export interface IpcMainLike {
 
 const WRAPPED = Symbol('ghost-ipc-wrapped');
 
-export function wrapIpcMain(ipc: IpcMainLike, signatures: string[], fields: string[]): { uninstall: () => void } {
+export interface GhostIpcRules { signatures: string[]; fields: string[] }
+
+// Existing callers pass static arrays; the runtime passes a resolver so a
+// preset change applies to listeners already registered with Electron (which
+// cannot be unwrapped by uninstall()).
+type RulesSource = string[] | (() => GhostIpcRules);
+
+export function wrapIpcMain(ipc: IpcMainLike, source: RulesSource, staticFields: string[] = []): { uninstall: () => void } {
+  const getRules: () => GhostIpcRules = typeof source === 'function'
+    ? source
+    : () => ({ signatures: source, fields: staticFields });
   // eslint-disable-next-line @typescript-eslint/unbound-method
   const origOn = ipc.on;
   // eslint-disable-next-line @typescript-eslint/unbound-method
@@ -16,16 +26,18 @@ export function wrapIpcMain(ipc: IpcMainLike, signatures: string[], fields: stri
   }
   const wrapListener = (listener: (...args: unknown[]) => void) => (...args: unknown[]) => {
     try {
-      if (args.length > 1 && isAdContext(args[1], signatures)) {
-        args[1] = scrub(args[1], fields);
+      const rules = getRules();
+      if (args.length > 1 && isAdContext(args[1], rules.signatures)) {
+        args[1] = scrub(args[1], rules.fields);
       }
     } catch { /* fail open */ }
     listener(...args);
   };
   const wrapHandler = (handler: (...args: unknown[]) => unknown) => (...args: unknown[]) => {
     try {
-      if (args.length > 1 && isAdContext(args[1], signatures)) {
-        args[1] = scrub(args[1], fields);
+      const rules = getRules();
+      if (args.length > 1 && isAdContext(args[1], rules.signatures)) {
+        args[1] = scrub(args[1], rules.fields);
       }
     } catch { /* fail open */ }
     return handler(...args);

@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 167; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 168; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1492,6 +1492,16 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       process and enabling forged signed feed manifests. Both writes now use
       mode `0600`; public halves are unchanged. `tests/key-ceremony.test.ts`
       pins the modes. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 168 — Live ghost preset rules
+- [x] `fix(ghost): resolve preset rules at IPC call time` — the IPC wrapper
+      captured signatures/fields when a listener was registered, so switching
+      Ghost Mode presets at runtime left already-registered listeners applying
+      the old preset; downgrading to `standard` kept redacting fields. The
+      wrapper now resolves rules from the current config on each invocation,
+      while the static-array API used by tests is preserved.
+      `tests/ghost-extra.test.ts` pins a pre-registered listener after a
+      downgrade. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

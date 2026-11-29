@@ -202,6 +202,19 @@ describe('GhostRuntime', () => {
     expect(ipc.on).not.toHaveBeenCalled();
   });
 
+  it('applies a preset change to listeners registered before the change', () => {
+    const ipc = fakeIpc();
+    const rt = new GhostRuntime({ enabled: true, preset: 'aggressive' });
+    rt.activate(ipc);
+    const seen: unknown[] = [];
+    ipc.on('c', (_event: unknown, payload: unknown) => seen.push(payload));
+
+    rt.updateConfig({ enabled: true, preset: 'standard' });
+    const payload = { adSlot: 1, slotId: 'secret', impressionId: 'i' };
+    ipc.listener('c')!({}, payload);
+    expect(seen).toEqual([payload]);
+  });
+
   it('re-arms the IPC guard when re-enabled through config', () => {
     const ipc = fakeIpc();
     const originalOn = ipc.on;
