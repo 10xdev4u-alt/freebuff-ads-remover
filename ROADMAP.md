@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 159; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 160; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1420,6 +1420,15 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       baseline call it first-party. The gate now also checks raw path segments,
       agreeing with `classifyRoute()`. `tests/delta-gate-extra.test.ts` pins
       both forms. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 160 — Cleared capture dir
+- [x] `fix(capture): recompute dir when captureDir is cleared` —
+      `ShadowCapture.updateConfig()` only assigned the directory when
+      `captureDir` was truthy, so clearing it kept writing captures to the old
+      custom directory while replay/read commands looked at the default. The
+      merged config now recomputes the directory exactly as at construction.
+      `tests/shadow-capture.test.ts` pins the transition. No `AD_ENDPOINTS` or
+      page-API change.
 
 ---
 
