@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 128; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 129; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.6/94.3/91.3/95.8.
+      lines/functions/branches/statements, and the suite holds 97.6/94.3/91.3/95.9.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -1137,6 +1137,15 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `/api/admission/...`. The exemption now normalizes case, duplicate
       slashes and trailing slashes. `tests/candidates-extra.test.ts` pins five
       variants. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 129 — Sparkline quiet minutes
+- [x] `fix(dashboard): render gap minutes in sparkline` — `renderSpark` plotted
+      sparse `perMinute` buckets at even x positions, collapsing quiet minutes
+      into a flat line. It now rebuilds a contiguous minute axis (capped at 30
+      cells) with missing minutes at zero, matching the documented contract and
+      the heat row. `tests/dashboard-client-extra.test.ts` pins the gap.
+      Coverage claim refreshed to 95.9 statements. No `AD_ENDPOINTS` or
+      page-API change.
 
 ---
 
