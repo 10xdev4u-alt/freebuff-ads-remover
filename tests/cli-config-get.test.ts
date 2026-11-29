@@ -56,7 +56,34 @@ afterEach(() => {
 });
 
 describe('config-get for the launcher', () => {
-  it('reads a flat key from an explicit --dir file, not the ambient config', () => {
+  it('applies the selected preset to an explicit --dir file', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cfg-get-preset-'));
+    try {
+      const file = path.join(dir, 'config.json');
+      fs.writeFileSync(file, JSON.stringify({ preset: 'minimal' }));
+      expect(runCli(['config-get', '--dir', file, 'blockTracking'])).toBe(0);
+      expect(output()).toBe('false');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('applies schema defaults to an explicit --dir file', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cfg-get-defaults-'));
+    try {
+      const file = path.join(dir, 'config.json');
+      fs.writeFileSync(file, JSON.stringify({ logLevel: 'info' }));
+      expect(runCli(['config-get', '--dir', file, 'feed.enabled'])).toBe(0);
+      expect(output()).toBe('true');
+      vi.mocked(console.log).mockClear();
+      expect(runCli(['config-get', '--dir', file, 'inbound.enabled'])).toBe(0);
+      expect(output()).toBe('false');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('resolves a flat key from an explicit --dir file, not the ambient config', () => {
     expect(runCli(['config-get', '--dir', explicitFile, 'logLevel'])).toBe(0);
     expect(output()).toBe('error');
   });

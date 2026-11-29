@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 137; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 138; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.6/94.3/91.3/95.9.
+      lines/functions/branches/statements, and the suite holds 97.6/94.3/91.3/95.8.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -1211,6 +1211,15 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `FREEBUFF_EXTRACT_DIR`/`XDG_RUNTIME_DIR`/`$UID` expression, and the override
       is named in prose. `tests/launcher-extract.test.ts` pins the match. No
       `AD_ENDPOINTS` or page-API change.
+
+### Wave 138 — Config-get schema defaults
+- [x] `fix(cli): apply schema defaults to explicit config reads` — `config-get
+      --dir` raw-parsed the file, so a stock config reported `feed.enabled` as
+      `undefined` and the launcher's default-on feed sync never ran. Explicit
+      files now pass through `configSchema.parse` before dotted lookup; missing
+      sources still yield `undefined`. `tests/cli-config-get.test.ts` pins
+      defaults and non-regression cases. Coverage claim refreshed after the
+      shared resolver refactor. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

@@ -3,7 +3,7 @@
  * farbuff CLI — thin wrapper over library functions.
  * No reimplemented logic: every command delegates to src/*.
  */
-import { loadConfig, getConfigDir, getConfigPath } from './config.js';
+import { loadConfig, getConfigDir, getConfigPath, resolveConfigValues } from './config.js';
 import { AdInterceptor } from './interceptor.js';
 import { Logger } from './logger.js';
 import { replay } from './replay.js';
@@ -211,7 +211,11 @@ function cmdConfigGet(flags: Record<string, string | boolean>, positional: strin
     try {
       const isFile = fs.existsSync(explicit) && fs.statSync(explicit).isFile();
       const file = isFile ? explicit : path.join(explicit, 'config.json');
-      value = dotted(JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>, key);
+      const raw = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>;
+      // The launcher asks for keys that have schema defaults (e.g.
+      // feed.enabled). Apply them to the explicit file rather than printing
+      // "undefined" for a stock config that omits the section.
+      value = dotted(resolveConfigValues(raw), key);
     } catch {
       value = undefined;
     }
