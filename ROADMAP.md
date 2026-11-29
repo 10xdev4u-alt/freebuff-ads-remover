@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 135; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 136; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1194,6 +1194,14 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       rule while reporting a green receipt. It now exits 1 with a clear error,
       mirroring the `--candidates` guard. `tests/self-heal-path.test.ts` pins
       the failure. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 136 — Dispatch version normalization
+- [x] `fix(ci): normalize dispatched upstream-proof version` — manual dispatch
+      wrote a raw `v0.0.205` into `$GITHUB_OUTPUT` while the scheduled path
+      stripped the `v`; the raw value poisoned heal/live receipts and made the
+      strict semver release gate reject every cut. The manual path now strips a
+      leading `v`. `tests/workflow-cache.test.ts` executes the line against a
+      temp `$GITHUB_OUTPUT`. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

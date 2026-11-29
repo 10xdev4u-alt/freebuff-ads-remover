@@ -41,7 +41,7 @@ jobs:
         id: ver
         run: |
           if [ -n "${{ github.event.inputs.version }}" ]; then
-            echo "version=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
+            V="${{ github.event.inputs.version }}"; echo "version=${V#v}" >> $GITHUB_OUTPUT
           else
             node scripts/fetch-latest-appimage.mjs --check --json > /tmp/ver.json
             node -e "const d=require('/tmp/ver.json'); console.log('version='+d.version.replace(/^v/,''))" >> $GITHUB_OUTPUT
