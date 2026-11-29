@@ -58,16 +58,23 @@ export class StatsStore {
   }
 
   snapshot(): StatsSnapshot {
+    const at = this.now();
+    // Buckets are pruned on record, so an idle surface (or an idle store)
+    // keeps stale minutes. Apply the rolling window to what we publish too,
+    // matching the ledger's clock-anchored axis.
+    const cutoff = Math.floor(at / 60_000) - (MINUTE_WINDOW - 1);
     return {
       total: this.total,
-      at: this.now(),
+      at,
       startedAt: this.startedAt,
       byStage: { ...this.byStage },
       bySurface: { ...this.bySurface },
       byEndpoint: { ...this.byEndpoint },
       recent: this.recent.map((event) => ({ ...event })),
-      perMinute: this.perMinute.map((bucket) => ({ ...bucket })),
-      perSurfaceMinute: Object.fromEntries(Object.entries(this.perSurfaceMinute).map(([k,v]) => [k, v.map((b) => ({...b}))])) as Record<AdSurface, { minute: number; count: number }[]>,
+      perMinute: this.perMinute.filter((bucket) => bucket.minute >= cutoff).map((bucket) => ({ ...bucket })),
+      perSurfaceMinute: Object.fromEntries(
+        Object.entries(this.perSurfaceMinute).map(([k, v]) => [k, v.filter((b) => b.minute >= cutoff).map((b) => ({ ...b }))]),
+      ) as Record<AdSurface, { minute: number; count: number }[]>,
     };
   }
 

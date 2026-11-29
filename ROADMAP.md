@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 164; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 165; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1467,6 +1467,14 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       session. The boot rollback now calls `syncPatterns()`, matching the
       promotion rollback path. `tests/bootstrap-extra.test.ts` pins live
       unblocking. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 165 — Window snapshot buckets
+- [x] `fix(stats): window minute buckets at snapshot time` — buckets were
+      pruned only when a surface recorded a new block, so after 30 idle minutes
+      the surface sparks showed stale counts while the ledger heat grid and
+      global `perMinute` treated them as out of window. `snapshot()` now filters
+      both series against the same clock-derived cutoff. `tests/stats-store.test.ts`
+      pins the idle-surface case. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
