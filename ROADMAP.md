@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 150; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 151; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1337,6 +1337,17 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `tests/log-stores.test.ts`, `tests/proof-modules.test.ts` and
       `tests/outcome-report-extra.test.ts` pin the behavior. Coverage claim
       refreshed to 97.6/94.3/91.3/95.9. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 151 — Clean rollback snapshot
+- [x] `fix(rules): keep prev snapshot clean on rollback` — a promotion that
+      failed the live gate rolled back in memory but then called `save()`,
+      which rotated the rejected ruleset into `rules.prev.json`; the next
+      boot's `control-not-reached` heal restored that rejected rule into
+      production, flip-flopping forever. `save()` now takes a `rotatePrev`
+      opt-out used only on the rollback path, preserving the pre-promotion
+      known-good snapshot. `tests/promotion-extra.test.ts` pins that the heal
+      no longer restores the rejected route. No `AD_ENDPOINTS` or page-API
+      change.
 
 ---
 

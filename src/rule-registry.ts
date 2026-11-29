@@ -78,11 +78,11 @@ export class RuleRegistry {
     return prev;
   }
 
-  save(dir: string): void {
+  save(dir: string, rotatePrev = true): void {
     fs.mkdirSync(dir, { recursive: true });
     const currentPath = path.join(dir, 'rules.json');
     const prevPath = path.join(dir, 'rules.prev.json');
-    if (fs.existsSync(currentPath)) {
+    if (rotatePrev && fs.existsSync(currentPath)) {
       try { fs.copyFileSync(currentPath, prevPath); } catch { /* ignore */ }
     }
     fs.writeFileSync(currentPath, JSON.stringify(this.currentSet, null, 2));
