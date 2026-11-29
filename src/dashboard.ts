@@ -108,9 +108,9 @@ export class Dashboard {
     if (!this.active || !this.target) return;
     const snapshot = this.stats.snapshot();
     if (this.blockLog) {
-      // Cap the payload: push() runs every second and a rotated log can be ~1 MB.
-      const opts = { limit: 200 };
-      snapshot.exportLog = { json: this.blockLog.toJson(opts), csv: this.blockLog.toCsv(opts) };
+      // The download must match the badge total and /export: a 200-row cap
+      // here silently truncated the user's Paper Trail export with no marker.
+      snapshot.exportLog = { json: this.blockLog.toJson(), csv: this.blockLog.toCsv() };
     }
     const json = JSON.stringify(snapshot);
     this.target.postScript(`globalThis.farBuffShield && globalThis.farBuffShield.update(${json});`);
