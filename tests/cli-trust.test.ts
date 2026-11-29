@@ -5,8 +5,12 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { runCli } from '../src/cli.js';
 import { loadCorpus } from '../src/corpus.js';
+import { loadEffectiveRegistry, RuleRegistry } from '../src/rule-registry.js';
+import { buildTrustReport } from '../src/trust-report.js';
 
 const oldLog = console.log;
+const savedConfigDir = process.env.FREEBUFF_CONFIG_DIR;
+const tmpDirs: string[] = [];
 
 function output(): string {
   return String(vi.mocked(console.log).mock.calls.at(-1)?.[0]);
@@ -28,6 +32,9 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   expect(console.log).toBe(oldLog);
+  if (savedConfigDir === undefined) delete process.env.FREEBUFF_CONFIG_DIR;
+  else process.env.FREEBUFF_CONFIG_DIR = savedConfigDir;
+  for (const dir of tmpDirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
 });
 
 describe('farbuff trust', () => {
@@ -38,6 +45,28 @@ describe('farbuff trust', () => {
       ruleVersion: number; ruleHash: string; corpusEntries: number; reportHash: string;
     };
     expect(report.corpusEntries).toBe(expected);
+    expectHashConsistent(report);
+  });
+
+  it('attests the effective rule set, not the static baseline', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-trust-rules-'));
+    tmpDirs.push(dir);
+    process.env.FREEBUFF_CONFIG_DIR = dir;
+    fs.writeFileSync(path.join(dir, 'feed-rules.json'), JSON.stringify({
+      addHosts: [],
+      addEndpoints: ['/api/ad/trust-feed-route'],
+      addSelectors: {},
+      source: 'feed',
+    }));
+
+    expect(runCli(['trust'])).toBe(0);
+    const report = JSON.parse(output()) as {
+      ruleVersion: number; ruleHash: string; corpusEntries: number; reportHash: string;
+    };
+    const effective = buildTrustReport(loadEffectiveRegistry(dir), report.corpusEntries);
+    expect(report.ruleVersion).toBe(effective.ruleVersion);
+    expect(report.ruleHash).toBe(effective.ruleHash);
+    expect(report.ruleHash).not.toBe(new RuleRegistry().current().hash);
     expectHashConsistent(report);
   });
 
