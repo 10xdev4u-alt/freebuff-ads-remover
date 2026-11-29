@@ -14,6 +14,10 @@ if (!source || !configDir || !publicKey) {
   console.error('usage: feed-sync.mjs --manifest <file|url> --config-dir <dir> [--public-key <pem>]');
   process.exit(2);
 }
+// The kill switch freezes the feed before any manifest is read or any config
+// file is touched — including the rollback branch below, which used to run
+// first and silently overwrote rules during an incident.
+if (killSwitch) { console.log(JSON.stringify({ status: 'kill-switch' })); process.exit(0); }
 const dir = configDir;
 fs.mkdirSync(dir, { recursive: true });
 const statePath = path.join(dir, 'feed-state.json');
@@ -71,7 +75,6 @@ if (manifest.rollbackTo) {
   console.log(JSON.stringify({ status: 'rolled-back', to: manifest.rollbackTo }));
   process.exit(0);
 }
-if (killSwitch) { console.log(JSON.stringify({ status: 'kill-switch' })); process.exit(0); }
 // materialize last-good before overwriting
 const feedRulesPath = path.join(dir, 'feed-rules.json');
 if (fs.existsSync(feedRulesPath)) {
