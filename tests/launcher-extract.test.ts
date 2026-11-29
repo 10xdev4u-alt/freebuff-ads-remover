@@ -47,6 +47,15 @@ afterEach(() => {
 });
 
 describe('launch-freebuff extract_appimage', () => {
+  it('documents the launcher extract root expression', () => {
+    const docs = readFileSync(join(process.cwd(), 'docs', 'INSTALLATION.md'), 'utf8');
+    const launcher = readFileSync(script, 'utf8');
+    const expression = launcher.match(/^EXTRACT_ROOT="([^"]+)"$/m)?.[1];
+    expect(expression, 'launcher extract root not found').toBeDefined();
+    expect(docs).not.toContain('/tmp/freebuff-ads-remover-extract');
+    expect(docs).toContain(expression ?? '');
+  });
+
   it('caches a complete extraction', () => {
     const appimage = writeAppImage(
       'mkdir -p squashfs-root/resources\n: > squashfs-root/AppRun\n: > squashfs-root/resources/app.asar\nexit 0\n',
