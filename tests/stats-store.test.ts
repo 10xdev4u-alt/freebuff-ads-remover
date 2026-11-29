@@ -78,6 +78,17 @@ describe('StatsStore', () => {
     expect(snap.perMinute).toEqual([{ minute: 75, count: 1 }]);
   });
 
+  it('does not expose buckets older than the window when surfaces go idle', () => {
+    const { store, advanceTo } = makeStore(100 * MINUTE);
+    store.record({ stage: 'delivery', surface: 'billboard', endpoint: '/api/ad/impression' });
+    advanceTo(141 * MINUTE);
+    store.record({ stage: 'inventory', surface: 'partner', endpoint: '/api/ad/policy' });
+    const snap = store.snapshot();
+    expect(snap.perMinute).toEqual([{ minute: 141, count: 1 }]);
+    expect(snap.perSurfaceMinute.billboard).toEqual([]);
+    expect(snap.perSurfaceMinute.partner).toEqual([{ minute: 141, count: 1 }]);
+  });
+
   it('snapshot is a copy: external mutation cannot reach the store', () => {
     const { store } = makeStore(0);
     store.record({ stage: 'delivery', surface: 'sponsorBreak', endpoint: '/api/ad/click' });
