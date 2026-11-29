@@ -28,6 +28,19 @@ afterEach(() => {
 });
 
 describe('DomArmor iframe observers', () => {
+  it('observes a shadow root nested inside another shadow root', () => {
+    vi.stubGlobal('MutationObserver', CountingObserver);
+    const outerHost = document.createElement('div');
+    document.body.appendChild(outerHost);
+    const outer = outerHost.attachShadow({ mode: 'open' });
+    const innerHost = document.createElement('div');
+    outer.appendChild(innerHost);
+    const inner = innerHost.attachShadow({ mode: 'open' });
+
+    arm();
+    expect(observed).toContain(inner);
+  });
+
   it('observes an iframe document once across repeated sweeps', () => {
     vi.stubGlobal('MutationObserver', CountingObserver);
     const api = arm();

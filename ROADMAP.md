@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 131; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 132; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1162,6 +1162,14 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       "not an ad". A local wrapper applies Wave 128's normalized exemption to
       both call sites. `tests/audit-absolute-urls.test.ts` pins a fixture with
       base-path variants. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 132 — Nested shadow-root observers
+- [x] `fix(dom): observe nested shadow roots` — `removeRoot()` cleaned nested
+      shadow roots once but never observed them, so ads added later inside
+      nested web components or iframe shadow roots survived indefinitely. The
+      recursive sweep now calls `observeRoot` before `removeRoot`; the WeakSet
+      dedupe from Wave 91 prevents double observation. `tests/dom-remover-observers.test.ts`
+      pins the nested case. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

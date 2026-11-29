@@ -67,7 +67,7 @@ export function buildDomRemoverScript(options: DomRemoverOptions): string {
       var el = all[j];
       var sr = null;
       try { sr = el.shadowRoot; } catch (e) {}
-      if (sr) removeRoot(sr);
+      if (sr) { observeRoot(sr); removeRoot(sr); }
       if (el.tagName === 'IFRAME') {
         try {
           if (el.contentDocument) {
