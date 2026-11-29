@@ -151,4 +151,32 @@ describe('bootstrap extra', () => {
     run.mockRestore();
     warn.mockRestore();
   });
+
+  it('stops blocking a rolled-back rule in the live interceptor', async () => {
+    const bad = '/api/ad/unique-boot-rollback-route';
+    fs.writeFileSync(
+      path.join(dir, 'config.json'),
+      JSON.stringify({ verify: { runOnBoot: true, settleMs: 5, timeoutMs: 20, probeRoutes: [], controlRoutes: [] } }),
+    );
+    fs.writeFileSync(path.join(dir, 'rules.json'), JSON.stringify({
+      version: 1, endpoints: [bad], hosts: [], selectors: {}, source: 'bad-promotion', hash: 'bad',
+    }));
+    fs.writeFileSync(path.join(dir, 'rules.prev.json'), JSON.stringify({
+      version: 1, endpoints: [], hosts: [], selectors: {}, source: 'good', hash: 'good',
+    }));
+    const run = vi.spyOn(RuntimeVerifier.prototype, 'run').mockResolvedValue({
+      pass: false, reason: 'control-not-reached', targets: 0, probes: [], at: Date.now(),
+    });
+    const { session, captured } = fakeSession();
+    try {
+      expect(activate(session, undefined)).toBe(true);
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      const listener = captured();
+      let result: unknown = null;
+      listener!({ url: `https://freebuff.com${bad}`, method: 'GET' }, (r: unknown) => { result = r; });
+      expect(result).not.toEqual({ cancel: true });
+    } finally {
+      run.mockRestore();
+    }
+  });
 });

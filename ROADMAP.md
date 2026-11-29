@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 163; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 164; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1458,6 +1458,15 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       applies the same guarded decode, leaving malformed escapes on the raw
       path. `tests/candidates-extra.test.ts` pins the encoded route and the
       malformed case. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 164 — Sync after boot rollback
+- [x] `fix(bootstrap): refresh patterns after boot rollback` — on
+      `control-not-reached`, `rollbackFromDisk()` restored the good ruleset on
+      disk and in the registry but never refreshed the interceptor's cached
+      patterns, so the rolled-back rules kept blocking for the rest of the
+      session. The boot rollback now calls `syncPatterns()`, matching the
+      promotion rollback path. `tests/bootstrap-extra.test.ts` pins live
+      unblocking. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

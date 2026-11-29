@@ -179,7 +179,12 @@ export function activate(session?: unknown, electronApi?: ElectronApi): boolean 
           void runtimeVerifier.run().then((report) => {
             if (report.reason === 'control-not-reached') {
               const rolled = registry.rollbackFromDisk(getConfigDir());
-              if (rolled) logger?.warn('shield: rolled back promoted rules due to control-not-reached');
+              if (rolled) {
+                // The interceptor snapshots patterns at construction; without
+                // this the rolled-back rules keep blocking for this session.
+                interceptor?.syncPatterns();
+                logger?.warn('shield: rolled back promoted rules due to control-not-reached');
+              }
             }
           }).catch((e: unknown) => logger?.warn('Verify run failed', e));
         }, config.verify.settleMs);
