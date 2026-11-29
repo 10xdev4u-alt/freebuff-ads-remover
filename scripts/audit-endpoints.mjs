@@ -96,8 +96,14 @@ try {
 }
 const classifications = {};
 for (const r of routes) classifications[r] = classifyRoute(r);
+// classifyRoute already normalizes the ad base-path exemption; the raw legacy
+// heuristic does not. Keep the audit's two heuristics in agreement.
+const isAuditedAdRoute = (r) => {
+  const normalized = r.toLowerCase().replace(/\/{2,}/g, '/').replace(/\/+$/, '');
+  return normalized === '/api/ad' ? false : isAdRoute(r);
+};
 const candidateRoutes = [...routes].filter((r) => classifications[r].candidate).sort();
-const adRoutes = [...new Set([... [...routes].filter((r) => isAdRoute(r)), ...candidateRoutes])].sort();
+const adRoutes = [...new Set([... [...routes].filter((r) => isAuditedAdRoute(r)), ...candidateRoutes])].sort();
 // An absolute URL is an ad route only when its pathname is an `/api/` route the
 // path scan would have recognized. Classifying the full URL would let query
 // strings and host tokens (`?utm_campaign=`, `docs.example.com/guide/ad-blocking`)
@@ -107,7 +113,7 @@ const absoluteAdUrls = [...absoluteLiterals].filter((url) => {
   let path = null;
   try { path = new URL(url).pathname; } catch { return false; }
   if (!path.startsWith('/api/')) return false;
-  return isAdRoute(path) || classifyRoute(path).candidate;
+  return isAuditedAdRoute(path) || classifyRoute(path).candidate;
 }).sort();
 // Host-level discovery: a non-first-party host serving an ad-shaped route is a
 // candidate for the ad-host allowlist. Reported as an origin so the loop can

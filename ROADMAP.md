@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 130; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 131; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1154,6 +1154,14 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       an existing `auto_merge`, mirroring the hold-label exception; the gate
       still blocks them. `tests/auto-merge-gate.test.ts` pins the case. No
       `AD_ENDPOINTS` or page-API change.
+
+### Wave 131 — Audit base-path parity
+- [x] `fix(audit): align legacy heuristic with normalized base path` — the
+      audit ORed raw `isAdRoute` with the normalized classifier, so `/api//ad/`
+      appeared in `missing`/`hostCandidates` while its own classification said
+      "not an ad". A local wrapper applies Wave 128's normalized exemption to
+      both call sites. `tests/audit-absolute-urls.test.ts` pins a fixture with
+      base-path variants. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
