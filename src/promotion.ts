@@ -124,7 +124,9 @@ export class PromotionEngine {
       } else {
         if (this.rollbackOnFailure) {
           this.registry.rollback();
-          try { this.registry.save(this.configDir); } catch { /* ignore */ }
+          // Keep rules.prev.json as the pre-promotion known-good set: rotating
+          // the rejected ruleset in would let the next boot's heal restore it.
+          try { this.registry.save(this.configDir, false); } catch { /* ignore */ }
           this.interceptor?.syncPatterns();
         }
         this.state.quarantine(id, liveReason ?? 'live-gate');

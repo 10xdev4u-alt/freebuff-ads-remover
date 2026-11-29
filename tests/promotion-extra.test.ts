@@ -60,6 +60,28 @@ describe('promotion engine extra branches', () => {
     expect(engine.isQuarantined('route:/api/ad/wave29-proof')).toBe(true);
   });
 
+  it('does not poison the recovery snapshot on a rejected promotion', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-promo-prev-'));
+    const route = '/api/ad/promotion-rejected-route';
+    const engine = makeEngine(tmp, {
+      runtimeVerifier: verifier({
+        pass: false, reason: 'control-not-reached', targets: 1, probes: [], at: Date.now(),
+      }),
+    });
+    engine.beginLaunch();
+    engine.observe(`route:${route}`);
+    const results = await engine.tick();
+    expect(results[0]?.status).toBe('rolled-back');
+
+    const prevPath = path.join(tmp, 'rules.prev.json');
+    if (fs.existsSync(prevPath)) {
+      const prev = JSON.parse(fs.readFileSync(prevPath, 'utf8')) as { endpoints: string[] };
+      expect(prev.endpoints).not.toContain(route);
+    }
+    const healed = RuleRegistry.load(tmp)?.rollbackFromDisk(tmp);
+    expect(healed?.endpoints ?? []).not.toContain(route);
+  });
+
   it('promote() refuses when the engine is disabled', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-promo-'));
     const engine = makeEngine(tmp, { enabled: false });
