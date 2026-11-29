@@ -4,6 +4,7 @@
 // never be published as proof.
 import fs from 'node:fs';
 import path from 'node:path';
+import { isFreshReceipt } from './lib/live-receipt.mjs';
 
 const args = process.argv.slice(2);
 function get(flag) { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : null; }
@@ -22,6 +23,10 @@ const receipts = files
 receipts.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
 const latest = receipts[0];
 if (!latest) { console.error('no passing live-e2e receipt'); process.exit(1); }
+if (!isFreshReceipt(latest.at)) {
+  console.error('no fresh passing live-e2e receipt (missing, invalid, or older than 7d)');
+  process.exit(1);
+}
 const { file, ...receipt } = latest;
 
 fs.mkdirSync(path.dirname(out), { recursive: true });

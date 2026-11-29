@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 140; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 141; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1240,6 +1240,16 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       reaps the process tree before exiting. `tests/probe-set.test.ts` pins the
       duplicate-probe case and the script wiring. No `AD_ENDPOINTS` or page-API
       change.
+
+### Wave 141 — Fresh live proof only
+- [x] `fix(docs): reject stale live-proof receipts` — `pick-live-receipt.mjs`
+      published any `pass:true` receipt regardless of age, while `ledger-check.mjs`
+      rejected the same receipt as stale, so the live-proof page could claim a
+      passing run the gate would not trust. `scripts/lib/live-receipt.mjs` now
+      holds the shared 7-day threshold and timestamp-validity rule; the publisher
+      refuses stale or invalid receipts before writing HTML, and the ledger uses
+      the same constant. `tests/pick-live-receipt.test.ts` pins both cases and the
+      shared-rule wiring. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
