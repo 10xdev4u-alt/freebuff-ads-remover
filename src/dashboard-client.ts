@@ -833,14 +833,16 @@ import type { AdStage, BlockEvent, FarBuffShieldApi, ShieldInstallOptions, Stats
     const height = 30;
     const pad = 3;
     const minutes = buckets.map((bucket) => bucket.minute);
-    const first = Math.min(...minutes);
-    const last = Math.max(...minutes);
-    const start = Math.max(first, last - 29);
+    const lastBucket = Math.max(...minutes);
+    // Anchor to the snapshot clock, not the newest block, so trailing quiet
+    // minutes render as zero and the two time views agree on "now".
+    const end = Math.max(lastBucket, Math.floor(snapshot.at / 60_000));
+    const start = end - 29;
     const counts = new Map(buckets.map((bucket) => [bucket.minute, bucket.count]));
     // perMinute is sparse: rebuild a contiguous axis so quiet minutes render
     // as zero points instead of collapsing the gap.
     const vals: number[] = [];
-    for (let minute = start; minute <= last; minute++) vals.push(counts.get(minute) ?? 0);
+    for (let minute = start; minute <= end; minute++) vals.push(counts.get(minute) ?? 0);
     const max = Math.max(1, ...vals);
     const step = vals.length > 1 ? (width - pad * 2) / (vals.length - 1) : 0;
     const pts = vals.map(

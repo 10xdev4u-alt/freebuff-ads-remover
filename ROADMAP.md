@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 138; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 139; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1220,6 +1220,16 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       sources still yield `undefined`. `tests/cli-config-get.test.ts` pins
       defaults and non-regression cases. Coverage claim refreshed after the
       shared resolver refactor. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 139 — Sparkline snapshot anchor
+- [x] `fix(dashboard): anchor sparkline to snapshot clock` — `renderSpark()`
+      ended its minute axis at the newest bucket, so trailing quiet minutes
+      were never drawn and a recent block was pinned to "now", disagreeing
+      with the heat grid and `docs/SHIELD.md`. The axis now ends at
+      `Math.floor(snapshot.at / 60_000)`, clamped past any forward bucket, so
+      quiet minutes render as zero points. `tests/dashboard-client-extra.test.ts`
+      and `tests/dashboard-client.test.ts` pin the 30-minute window. No
+      `AD_ENDPOINTS` or page-API change.
 
 ---
 
