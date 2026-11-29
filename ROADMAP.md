@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 158; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 159; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1411,6 +1411,15 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       convention (generator, CI ledger, `sha256sum`) was rejected. Both
       verifiers now agree on raw bytes. `tests/corpus.test.ts` pins both
       directions. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 159 — Protect hyphenated segments
+- [x] `fix(delta): reject hyphenated protected route segments` — the delta
+      gate split endpoints on non-alphanumerics, so `survey-events` (the only
+      hyphenated `NOT_AD_SEGMENTS` entry) could never match; a rule blocking
+      `/api/ad/survey-events` passed the gate even though the classifier and
+      baseline call it first-party. The gate now also checks raw path segments,
+      agreeing with `classifyRoute()`. `tests/delta-gate-extra.test.ts` pins
+      both forms. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
