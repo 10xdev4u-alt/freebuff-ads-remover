@@ -113,8 +113,10 @@ export function classifyRoute(route: string, context: RouteContext = {}): Candid
   const signals: string[] = [];
   let score = 0;
 
-  // Bare base paths are navigation prefixes, not ad endpoints.
-  if (route === '/api/ad/') {
+  // Bare base paths are navigation prefixes, not ad endpoints. Normalize
+  // case, duplicate slashes and trailing slashes before comparing.
+  const basePath = route.toLowerCase().replace(/\/{2,}/g, '/').replace(/\/+$/, '');
+  if (basePath === '/api/ad') {
     return { candidate: false, confidence: 0, signals: ['ignore-base-path'] };
   }
 
