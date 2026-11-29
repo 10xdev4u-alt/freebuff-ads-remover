@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 142; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 143; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1260,6 +1260,16 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       library result shape are unchanged. `tests/cli-entrypoint.test.ts` pins
       rejection for both commands and keeps the 200 control case green. No
       `AD_ENDPOINTS` or page-API change.
+
+### Wave 143 — Trust report effective rules
+- [x] `fix(cli): attest effective rules in trust report` — `farbuff trust`
+      hashed a fresh `new RuleRegistry()`, so its `ruleVersion`/`ruleHash`
+      always attested to the static v1 baseline even when saved, shipped or
+      feed deltas were live; a self-consistent `reportHash` made the false
+      attestation look valid. The command now uses
+      `loadEffectiveRegistry(getConfigDir())`, matching bootstrap and the
+      replay gate. `tests/cli-trust.test.ts` pins the effective hash against a
+      feed delta. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

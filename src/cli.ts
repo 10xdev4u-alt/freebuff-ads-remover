@@ -15,7 +15,7 @@ import { submitMisses } from './miss-report.js';
 import { submitOutcomes } from './outcome-report.js';
 import { synthesizeDelta } from './rule-synthesis.js';
 import { buildTrustReport } from './trust-report.js';
-import { RuleRegistry } from './rule-registry.js';
+import { loadEffectiveRegistry } from './rule-registry.js';
 import { runAutopilot } from './autopilot.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -303,7 +303,9 @@ function cmdTrust(flags: Record<string, string | boolean>): number {
   const dir = (flags['dir'] as string) || path.join(process.cwd(), 'corpus');
   let corpusEntries = 0;
   try { corpusEntries = loadCorpus(dir).entries.length; } catch { /* off-repo: report zero */ }
-  const report = buildTrustReport(new RuleRegistry(), corpusEntries);
+  // Attest the rule set production actually applies, not a static baseline:
+  // saved, shipped and feed deltas must be reflected in the trust hash.
+  const report = buildTrustReport(loadEffectiveRegistry(getConfigDir()), corpusEntries);
   console.log(JSON.stringify(report, null, 2));
   return 0;
 }
