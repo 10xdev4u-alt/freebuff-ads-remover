@@ -27,4 +27,47 @@ describe('watchConfig with a profile', () => {
     expect(seen).toContain('debug');
     expect(seen).not.toContain('error');
   }, 5000);
+
+  it('reloads after an atomic rename write', async () => {
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'cfg-watch-rename-'));
+    process.env.FREEBUFF_CONFIG_DIR = base;
+    delete process.env.FREEBUFF_PROFILE;
+    try {
+      saveConfig({ ...DEFAULT_CONFIG, logLevel: 'info' });
+      const seen: string[] = [];
+      const unwatch = watchConfig((cfg) => seen.push(cfg.logLevel));
+      try {
+        const tmp = `${getConfigPath()}.tmp`;
+        fs.writeFileSync(tmp, JSON.stringify({ ...DEFAULT_CONFIG, logLevel: 'debug' }));
+        fs.renameSync(tmp, getConfigPath());
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      } finally {
+        unwatch();
+      }
+      expect(seen).toContain('debug');
+    } finally {
+      fs.rmSync(base, { recursive: true, force: true });
+    }
+  }, 5000);
+
+  it('does not recreate config when the watched file is removed', async () => {
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'cfg-watch-delete-'));
+    process.env.FREEBUFF_CONFIG_DIR = base;
+    delete process.env.FREEBUFF_PROFILE;
+    try {
+      saveConfig({ ...DEFAULT_CONFIG, logLevel: 'info' });
+      const seen: string[] = [];
+      const unwatch = watchConfig((cfg) => seen.push(cfg.logLevel));
+      try {
+        fs.unlinkSync(getConfigPath());
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      } finally {
+        unwatch();
+      }
+      expect(seen).toEqual([]);
+      expect(fs.existsSync(getConfigPath())).toBe(false);
+    } finally {
+      fs.rmSync(base, { recursive: true, force: true });
+    }
+  }, 5000);
 });
