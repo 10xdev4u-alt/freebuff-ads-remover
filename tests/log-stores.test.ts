@@ -138,6 +138,25 @@ describe('block-log json/csv', () => {
     expect(new BlockLog(f).read()).toEqual([]);
   });
 
+  it('keeps valid entries when one line is truncated mid-append', () => {
+    const f = tmpFile('block-partial-');
+    const entry = (at: number) => ({ v: 1, at, stage: 'policy', surface: 'sponsorBreak', endpoint: `/api/ad/${String(at)}`, session: 'default' });
+    fs.writeFileSync(f, [entry(1), entry(2), entry(3)].map((e) => JSON.stringify(e)).join('\n') + '\n{"v":1,"at":4,"stage":"p\n');
+    const log = new BlockLog(f);
+    expect(log.read().map((e) => e.at)).toEqual([1, 2, 3]);
+    expect(JSON.parse(log.toJson()) as unknown[]).toHaveLength(3);
+    expect(log.toCsv().split('\n')).toHaveLength(4);
+  });
+
+  it('keeps the healthy segment when the other has a truncated line', () => {
+    const f = tmpFile('block-partial-rot-');
+    const entry = (at: number) => ({ v: 1, at, stage: 'policy', surface: 'sponsorBreak', endpoint: `/api/ad/${String(at)}`, session: 'default' });
+    fs.writeFileSync(f + '.1', JSON.stringify(entry(1)) + '\n{"v":1,"at":2,"stage":"p\n');
+    fs.writeFileSync(f, JSON.stringify(entry(3)) + '\n');
+    const log = new BlockLog(f);
+    expect(log.read().map((e) => e.at)).toEqual([1, 3]);
+  });
+
   it('rotates once the file exceeds maxBytes', () => {
     const f = tmpFile('block-rot-');
     const log = new BlockLog(f, 1);

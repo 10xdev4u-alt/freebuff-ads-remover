@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 143; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 144; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.6/94.3/91.3/95.8.
+      lines/functions/branches/statements, and the suite holds 97.6/94.3/91.2/95.8.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -1262,7 +1262,7 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `AD_ENDPOINTS` or page-API change.
 
 ### Wave 143 — Trust report effective rules
-- [x] `fix(cli): attest effective rules in trust report` — `farbuff trust`
+- [x] `fix(cli): attest effective rules in trust` — `farbuff trust`
       hashed a fresh `new RuleRegistry()`, so its `ruleVersion`/`ruleHash`
       always attested to the static v1 baseline even when saved, shipped or
       feed deltas were live; a self-consistent `reportHash` made the false
@@ -1270,6 +1270,16 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `loadEffectiveRegistry(getConfigDir())`, matching bootstrap and the
       replay gate. `tests/cli-trust.test.ts` pins the effective hash against a
       feed delta. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 144 — Per-line block log reads
+- [x] `fix(dashboard): skip only corrupt block-log lines` — one truncated line
+      (a realistic crash mid-append) made `BlockLog.read()` discard every valid
+      entry in the segment, so JSON/CSV export and `/export` reported zero
+      blocks while the in-memory badge showed the real total. Parsing is now
+      per line: malformed entries are skipped while the rest survive, in both
+      the rotated and active segments. `tests/log-stores.test.ts` pins both
+      cases. Coverage claim refreshed to 97.6/94.3/91.2/95.8. No `AD_ENDPOINTS`
+      or page-API change.
 
 ---
 

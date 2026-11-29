@@ -30,8 +30,18 @@ export class BlockLog {
     for (const segment of [this.filePath + '.1', this.filePath]) {
       if (!fs.existsSync(segment)) continue;
       try {
-        const part = fs.readFileSync(segment, 'utf8').trim().split('\n').filter(Boolean)
-          .map((l) => JSON.parse(l) as BlockLogEntry);
+        // A crash mid-append can leave one truncated line. Skip only that
+        // line; discarding the whole segment would blank the export while
+        // the in-memory badge still shows the real total.
+        const part = fs.readFileSync(segment, 'utf8').split('\n')
+          .map((line) => {
+            try {
+              const parsed = JSON.parse(line) as BlockLogEntry | null;
+              return parsed && typeof parsed === 'object' && typeof parsed.at === 'number'
+                ? parsed : null;
+            } catch { return null; }
+          })
+          .filter((entry): entry is BlockLogEntry => entry !== null);
         entries = entries.concat(part);
       } catch { /* a corrupt segment contributes nothing; keep the others */ }
     }
