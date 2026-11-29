@@ -34,7 +34,7 @@ type HeldServer = {
   close: () => void;
 };
 
-async function heldServer(): Promise<HeldServer> {
+async function heldServer(status = 200): Promise<HeldServer> {
   const bodies: string[] = [];
   let first!: () => void;
   const firstRequest = new Promise<void>((resolve) => { first = resolve; });
@@ -47,7 +47,7 @@ async function heldServer(): Promise<HeldServer> {
       bodies.push(body);
       first();
       void released.then(() => {
-        res.writeHead(200, { 'content-type': 'application/json' });
+        res.writeHead(status, { 'content-type': 'application/json' });
         res.end('{"ok":true}');
       });
     });
@@ -108,7 +108,38 @@ async function relayCase(command: 'submit-misses' | 'submit-outcomes', file: str
   expect(fs.readFileSync(path.join(configDir, file), 'utf8').trim()).toBe('');
 }
 
+async function relayFailureCase(command: 'submit-misses' | 'submit-outcomes', file: string): Promise<void> {
+  const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-relay-fail-'));
+  cleanups.push(() => { fs.rmSync(configDir, { recursive: true, force: true }); });
+  const rows = [
+    { v: 1, at: 1, route: '/api/ad/x', healHash: 'h', suppressed: true },
+    { v: 1, at: 2, route: '/api/ad/y', healHash: 'h', suppressed: true },
+  ];
+  const original = rows.map((row) => JSON.stringify(row)).join('\n') + '\n';
+  fs.writeFileSync(path.join(configDir, file), original);
+
+  const server = await heldServer(500);
+  cleanups.push(server.close);
+  const closed = run([bin, command, '--url', `http://127.0.0.1:${String(server.port)}/submit`], repo, {
+    FREEBUFF_CONFIG_DIR: configDir,
+  });
+  await server.firstRequest;
+  server.release();
+  const result = await closed;
+  expect(result.code).toBe(1);
+  expect(result.stdout).toContain('"status":500');
+  expect(fs.readFileSync(path.join(configDir, file), 'utf8')).toBe(original);
+}
+
 describe('farbuff CLI entry point', () => {
+  it('exits non-zero when submit-misses is rejected', async () => {
+    await relayFailureCase('submit-misses', 'miss-log.jsonl');
+  });
+
+  it('exits non-zero when submit-outcomes is rejected', async () => {
+    await relayFailureCase('submit-outcomes', 'outcomes.jsonl');
+  });
+
   it('lets submit-misses finish before the process exits', async () => {
     await relayCase('submit-misses', 'miss-log.jsonl');
   });

@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 141; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 142; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1250,6 +1250,16 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       refuses stale or invalid receipts before writing HTML, and the ledger uses
       the same constant. `tests/pick-live-receipt.test.ts` pins both cases and the
       shared-rule wiring. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 142 — Relay rejection exit code
+- [x] `fix(cli): exit non-zero on rejected relay batches` — `submit-misses` and
+      `submit-outcomes` printed `{submitted:N,status:500}` and still exited 0,
+      so the launcher's fail-open "submit failed" warning never fired and a
+      rejected batch read as a success. Both async completions now set
+      `process.exitCode = 1` on a 4xx/5xx response; log retention and the
+      library result shape are unchanged. `tests/cli-entrypoint.test.ts` pins
+      rejection for both commands and keeps the 200 control case green. No
+      `AD_ENDPOINTS` or page-API change.
 
 ---
 
