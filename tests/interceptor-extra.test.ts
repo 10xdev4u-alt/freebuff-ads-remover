@@ -153,6 +153,21 @@ describe('AdInterceptor extra', () => {
     expect(entries[0]).toMatchObject({ healHash: 'feed:2026-01-01', suppressed: true });
   });
 
+  it('does not credit host or update blocks to an unrelated feed heal', () => {
+    const registry = new RuleRegistry();
+    registry.apply({ addEndpoints: [], addHosts: [], addSelectors: {}, source: 'feed:2026-01-01' });
+    const outcomeLog = new OutcomeLog(tmp('out-misattr-'));
+    const blockLog = new BlockLog(tmp('block-misattr-'));
+    const ic = new AdInterceptor(
+      config({ adHosts: ['ads.example.com'], blockUpdates: true }),
+      logger, new StatsStore(), null, registry, blockLog, null, null, outcomeLog,
+    );
+
+    expect(ic.intercept('https://ads.example.com/logo.png', 'GET').blocked).toBe(true);
+    expect(ic.intercept('https://freebuff.com/api/desktop/updates', 'GET').blocked).toBe(true);
+    expect(outcomeLog.read()).toEqual([]);
+  });
+
   it('records blocks in the stats, block log and shadow capture', () => {
     const stats = new StatsStore();
     const shadow = new ShadowCapture({ enabled: true, captureDir: fs.mkdtempSync(path.join(os.tmpdir(), 'cap-')) });

@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 161; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 162; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.6/94.3/91.4/95.9.
+      lines/functions/branches/statements, and the suite holds 97.7/94.3/91.4/95.9.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -1438,6 +1438,17 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       self-heal candidates. Envelopes without an install hash are now skipped;
       only identifiable installs corroborate. `tests/inbound-aggregate.test.ts`
       pins the case. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 162 — Attribute feed suppressions
+- [x] `fix(intercept): attribute outcomes to the matched rule` — `recordBlock()`
+      credited every real block to the active registry source, so config
+      `adHosts` and `blockUpdates` blocks emitted `suppressed:true` outcomes
+      carrying a feed `healHash` and inflated outbound heal reports. The
+      matched rule's provenance is now passed through: host and pattern blocks
+      are attributed only when the rule came from the feed, update blocks never
+      are. `tests/interceptor-extra.test.ts` pins the negative case while the
+      genuine feed-pattern case stays green. No `AD_ENDPOINTS` or page-API
+      change.
 
 ---
 
