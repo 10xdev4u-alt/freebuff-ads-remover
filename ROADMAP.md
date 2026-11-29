@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 127; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 128; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1129,6 +1129,14 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       is absent from the README list; the claim was updated to the
       receipt-backed versions. `tests/check-ledger.test.ts` pins the drift. No
       `AD_ENDPOINTS` or page-API change.
+
+### Wave 128 — Ad base-path normalization
+- [x] `fix(candidates): normalize ad base-path exemption` — only `/api/ad/`
+      was exempt from synthesis, so bare `/api/ad` (and case/slash variants)
+      scored high enough to be promoted; its substring match then blocked
+      `/api/admission/...`. The exemption now normalizes case, duplicate
+      slashes and trailing slashes. `tests/candidates-extra.test.ts` pins five
+      variants. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

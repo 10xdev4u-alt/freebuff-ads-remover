@@ -37,6 +37,13 @@ describe('classifyRoute', () => {
     expect(classifyRoute('/api/threads/ad')).toEqual({ candidate: false, confidence: 0, signals: ['not-ad-segment'] });
   });
 
+  it.each(['/api/ad', '/API/AD', '/api//ad', '/api/ad?x=1', '/api/ad/'])(
+    'ignores the ad base path in variant %s',
+    (route) => {
+      expect(classifyRoute(route)).toEqual({ candidate: false, confidence: 0, signals: ['ignore-base-path'] });
+    },
+  );
+
   it('never classifies a control route as a candidate', () => {
     expect(classifyRoute('/healthz')).toEqual({ candidate: false, confidence: 0, signals: ['control-list'] });
   });
