@@ -61,13 +61,26 @@ describe('launch-freebuff sanitize_env', () => {
     expect(out).toContain('PROFILE:work');
   });
 
-  it('runs before any exec of the app binary', () => {
-    const src = readFileSync(launcherPath, 'utf8');
+  it('runs before any exec of the app binary', () => {    const src = readFileSync(launcherPath, 'utf8');
     const sanitizeAt = src.indexOf('  sanitize_env\n');
     expect(sanitizeAt).toBeGreaterThan(-1);
     for (const execLine of src.match(/^  exec "/gm) ?? []) {
       expect(sanitizeAt).toBeLessThan(src.indexOf(execLine));
     }
+  });
+
+  it('resolves the config directory profile-aware like the extension', () => {
+    const resolve = (profile: string): string => {
+      const snippet = 'source "$1"; user_config_dir';
+      const r = spawnSync('bash', ['-c', snippet, '_', harness], {
+        encoding: 'utf8',
+        env: { ...process.env, FREEBUFF_CONFIG_DIR: '/tmp/far-base', FREEBUFF_PROFILE: profile },
+      });
+      return r.stdout.trim();
+    };
+    expect(resolve('work')).toBe('/tmp/far-base/profiles/work');
+    expect(resolve('default')).toBe('/tmp/far-base');
+    expect(resolve('')).toBe('/tmp/far-base');
   });
 
   it('survives a closed stdout pipe before exec', () => {
