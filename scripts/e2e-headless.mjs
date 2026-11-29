@@ -19,6 +19,7 @@ import { spawn, execSync, execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { copyFileSync, readFileSync } from 'node:fs';
 import { applyFeed } from './feed-apply.mjs';
+import { missingCorpusAds } from './lib/probe-set.mjs';
 
 const args = process.argv.slice(2);
 function get(flag) {
@@ -290,10 +291,11 @@ if (!report || !report.pass) {
   killTree();
   process.exit(1);
 }
-// Truncated-set guard: every corpus ad route must have been probed.
-const probedAds = (report.probes || []).filter((p) => p.kind === 'ad').map((p) => p.route);
-if (probedAds.length < corpusAds.length) {
-  console.error('TRUNCATED PROBE SET:', probedAds.length, 'of', corpusAds.length);
+// Truncated-set guard: every distinct corpus ad route must have been probed.
+const missingAds = missingCorpusAds(report, corpusAds);
+if (missingAds.length) {
+  console.error('TRUNCATED PROBE SET:', missingAds.length, 'of', corpusAds.length, missingAds.join(','));
+  killTree();
   process.exit(1);
 }
 if (promote) {

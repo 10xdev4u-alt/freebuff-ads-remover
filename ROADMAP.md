@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 139; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 140; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1230,6 +1230,16 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       quiet minutes render as zero points. `tests/dashboard-client-extra.test.ts`
       and `tests/dashboard-client.test.ts` pin the 30-minute window. No
       `AD_ENDPOINTS` or page-API change.
+
+### Wave 140 — Distinct probe-set guard
+- [x] `fix(e2e): verify distinct probed corpus routes` — the truncated-set
+      guard compared raw probe counts against the corpus, but the verifier emits
+      one probe per (webContents × route), so duplicates from two windows could
+      make a half-probed corpus pass. `scripts/lib/probe-set.mjs` now checks set
+      membership and returns the missing routes; `e2e-headless.mjs` uses it and
+      reaps the process tree before exiting. `tests/probe-set.test.ts` pins the
+      duplicate-probe case and the script wiring. No `AD_ENDPOINTS` or page-API
+      change.
 
 ---
 
