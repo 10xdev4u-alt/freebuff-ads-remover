@@ -7,11 +7,14 @@ import { describe, it, expect, beforeAll } from 'vitest';
 const repo = path.resolve(__dirname, '..');
 const fixture = path.join(repo, 'tests', 'fixtures', 'payload-absolute', 'resources');
 
-type Audit = { routes: { absolute: string[]; hostCandidates: string[]; missing: string[] }; pass: boolean };
+type Audit = {
+  routes: { absolute: string[]; hostCandidates: string[]; missing: string[]; classifications: Record<string, { candidate: boolean }> };
+  pass: boolean;
+};
 
-function runAudit(extraArgs = ''): Audit {
+function runAudit(extraArgs = '', resources = fixture): Audit {
   try {
-    const out = execSync(`node scripts/audit-endpoints.mjs ${JSON.stringify(fixture)} --json${extraArgs}`, { cwd: repo, encoding: 'utf8' });
+    const out = execSync(`node scripts/audit-endpoints.mjs ${JSON.stringify(resources)} --json${extraArgs}`, { cwd: repo, encoding: 'utf8' });
     return JSON.parse(out) as Audit;
   } catch (e) {
     // Exit 1 is the normal "gaps found" signal; anything without a stdout report
@@ -89,5 +92,15 @@ describe('audit absolute ad URLs', () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it('ignores normalized ad base-path variants', () => {
+    const basePathResources = path.join(repo, 'tests', 'fixtures', 'payload-base-path', 'resources');
+    const audit = runAudit('', basePathResources);
+    expect(audit.routes.classifications['/api//ad/']?.candidate).toBe(false);
+    expect(audit.routes.missing).toEqual([]);
+    expect(audit.routes.absolute).toEqual([]);
+    expect(audit.routes.hostCandidates).toEqual([]);
+    expect(audit.pass).toBe(true);
   });
 });
