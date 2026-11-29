@@ -1,7 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { Dashboard, loadPackageVersion } from '../src/dashboard.js';
 import { StatsStore } from '../src/stats-store.js';
 import { Logger } from '../src/logger.js';
+import { BlockLog } from '../src/block-log.js';
 import type { ElectronAppLike } from '../src/electron-bridge.js';
 
 const APP_URL = 'http://127.0.0.1:5174/';
@@ -90,6 +94,47 @@ describe('Dashboard', () => {
     expect(code).toContain('billboard');
     expect(code).toContain('version');
     dashboard.deactivate();
+  });
+
+  it('exports every logged block, not just the latest 200', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dash-export-'));
+    try {
+      const logPath = path.join(dir, 'block-log.jsonl');
+      const rows = Array.from({ length: 250 }, (_, i) => ({
+        v: 1,
+        at: i + 1,
+        stage: 'delivery',
+        surface: 'sponsorBreak',
+        endpoint: `/api/ad/${String(i)}`,
+        session: 'default',
+      }));
+      fs.writeFileSync(logPath, rows.map((row) => JSON.stringify(row)).join('\n') + '\n');
+      for (let i = 0; i < rows.length; i++) {
+        store.record({ stage: 'delivery', surface: 'sponsorBreak', endpoint: `/api/ad/${String(i)}` });
+      }
+
+      const app = makeApp();
+      const wc = makeWebContents();
+      const dashboard = new Dashboard(store, logger, {
+        clientSource: CLIENT_SOURCE,
+        blockLog: new BlockLog(logPath),
+      });
+      dashboard.activate(app, () => [wc]);
+      dashboard.push();
+
+      const code = String(wc.executeJavaScript.mock.calls.at(-1)?.[0]);
+      const match = code.match(/farBuffShield\.update\(([\s\S]*)\);$/);
+      const snapshot = JSON.parse(match?.[1] ?? '{}') as {
+        total: number;
+        exportLog: { json: string; csv: string };
+      };
+      expect(snapshot.total).toBe(250);
+      expect(JSON.parse(snapshot.exportLog.json) as unknown[]).toHaveLength(250);
+      expect(snapshot.exportLog.csv.split('\n')).toHaveLength(251);
+      dashboard.deactivate();
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('loads the package version as a string', () => {

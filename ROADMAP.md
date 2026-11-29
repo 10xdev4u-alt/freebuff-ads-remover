@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 147; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 148; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.6/94.3/91.2/95.8.
+      lines/functions/branches/statements, and the suite holds 97.7/94.3/91.3/95.9.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -1302,13 +1302,22 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       change.
 
 ### Wave 147 — Observe ad-class changes
-- [x] `fix(dom): sweep nodes whose ad class appears later` — `observeRoot()`
+- [x] `fix(dom): observe late ad class changes` — `observeRoot()`
       watched only `childList`, so a node inserted as neutral and later given
       an ad class never triggered another sweep; on the hosted workspace,
       where CSS fallback is off, the ad stayed visible. The observer now also
       watches `class` and `data-ad-surface` attribute changes, with `schedule()`
       still batching passes. `tests/dom-remover-runtime.test.ts` pins the
       post-insertion class update. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 148 — Complete dashboard exports
+- [x] `fix(dashboard): export the full block log` — the dashboard capped
+      `snapshot.exportLog` at the last 200 entries, so JSON/CSV downloads were
+      silently incomplete while the badge and `/export` showed all rows. The
+      snapshot now builds exports from the full log. `tests/dashboard.test.ts`
+      pins a 250-row log whose download matches `snapshot.total`. Coverage
+      claim refreshed to 97.7/94.3/91.3/95.9. No `AD_ENDPOINTS` or page-API
+      change.
 
 ---
 
