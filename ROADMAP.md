@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 166; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 167; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1484,6 +1484,14 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       version. The path list now includes `package-lock.json`, and a test pins
       it against every file the bump writes. No `AD_ENDPOINTS` or page-API
       change.
+
+### Wave 167 — Private keys at 0600
+- [x] `fix(keys): write ceremony private keys owner-only` — `key-ceremony.mjs`
+      created the root and intermediate signing private keys with the default
+      `0644`, exposing the threat model's top-value asset to every local
+      process and enabling forged signed feed manifests. Both writes now use
+      mode `0600`; public halves are unchanged. `tests/key-ceremony.test.ts`
+      pins the modes. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
