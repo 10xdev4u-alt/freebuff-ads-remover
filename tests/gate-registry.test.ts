@@ -85,6 +85,16 @@ describe('runGate effective rules', () => {
     expect(after.pass).toBe(true);
   });
 
+  it('replays against a deterministic baseline, not the user config', () => {
+    fs.writeFileSync(path.join(configDir, 'config.json'), JSON.stringify({
+      preset: 'minimal', blockTracking: false, enabled: true,
+    }));
+    const report = runGate(realCorpus);
+    expect(report.pass).toBe(true);
+    expect(report.recall).toBe(1);
+    expect(report.missedAds).toEqual([]);
+  });
+
   it('still passes the real corpus with no or corrupt saved rules', () => {
     expect(RuleRegistry.load(configDir)).toBeNull();
     expect(runGate(realCorpus).pass).toBe(true);
