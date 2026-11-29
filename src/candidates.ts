@@ -110,6 +110,10 @@ export function classifyRoute(route: string, context: RouteContext = {}): Candid
   // Query/hash values are ordinary user data (utm_campaign=promo, ref=sponsor).
   // Strip them so ad tokens there cannot turn a control route into an ad.
   route = route.split(/[?#]/)[0] ?? route;
+  // matchRoute() decodes before matching; without the same decode here an
+  // encoded ad route is blocked but classified as a non-ad, blinding the
+  // miss-log/promotion and audit loops. Malformed escapes keep the raw path.
+  try { route = decodeURIComponent(route); } catch { /* score raw path */ }
   const signals: string[] = [];
   let score = 0;
 

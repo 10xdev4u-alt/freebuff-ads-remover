@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 162; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 163; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1449,6 +1449,15 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       are. `tests/interceptor-extra.test.ts` pins the negative case while the
       genuine feed-pattern case stays green. No `AD_ENDPOINTS` or page-API
       change.
+
+### Wave 163 — Decode before classifying
+- [x] `fix(candidates): percent-decode routes before scoring` — `matchRoute()`
+      decoded paths before matching but `classifyRoute()` did not, so an
+      encoded ad route was blocked while being reported as a non-ad; the
+      miss-log/promotion and audit loops could not see it. The classifier now
+      applies the same guarded decode, leaving malformed escapes on the raw
+      path. `tests/candidates-extra.test.ts` pins the encoded route and the
+      malformed case. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
