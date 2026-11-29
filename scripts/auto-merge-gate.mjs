@@ -32,16 +32,17 @@ function allowedBranch(ref) {
 }
 
 /**
- * Cheap prefilter for PRs that look like the bot train. Hold labels are
- * deliberately NOT excluded here: a held PR with auto-merge already enabled
- * must still reach evaluateBotPr so the runner can revoke it.
+ * Cheap prefilter for PRs that look like the bot train. Hold labels and an
+ * already-enabled auto_merge are deliberately NOT excluded here: a held or
+ * opted-out PR with auto-merge on must still reach evaluateBotPr so the runner
+ * can revoke it.
  */
 export function isBotTrainPr(pr) {
   if (!pr || pr.state !== 'open' || pr.draft || pr.merged) return false;
   if (pr.author?.login !== BOT_AUTHOR || pr.base?.ref !== 'main') return false;
   if (!allowedBranch(pr.head?.ref)) return false;
   const labels = Array.isArray(pr.labels) ? pr.labels.map((l) => l.name) : [];
-  return labels.includes('bot-train');
+  return labels.includes('bot-train') || Boolean(pr.auto_merge);
 }
 
 /**

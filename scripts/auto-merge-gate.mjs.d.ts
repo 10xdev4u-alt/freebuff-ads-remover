@@ -9,6 +9,7 @@ export interface BotPrInput {
     base: { ref: string };
     head: { ref: string; sha: string };
     labels: Array<{ name: string }>;
+    auto_merge?: unknown;
   };
   reviews: Array<{
     user: { login: string };

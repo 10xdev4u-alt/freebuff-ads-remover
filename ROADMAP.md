@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 129; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 130; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1146,6 +1146,14 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       the heat row. `tests/dashboard-client-extra.test.ts` pins the gap.
       Coverage claim refreshed to 95.9 statements. No `AD_ENDPOINTS` or
       page-API change.
+
+### Wave 130 — Auto-merge opt-out
+- [x] `fix(auto-merge): let opted-out PRs reach revocation` — removing the
+      `bot-train` label skipped the PR before the runner's `ghDisableAuto`
+      path, leaving auto-merge enabled. `isBotTrainPr` now also admits PRs with
+      an existing `auto_merge`, mirroring the hold-label exception; the gate
+      still blocks them. `tests/auto-merge-gate.test.ts` pins the case. No
+      `AD_ENDPOINTS` or page-API change.
 
 ---
 

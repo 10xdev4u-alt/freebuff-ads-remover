@@ -17,6 +17,7 @@ function fixture() {
       base: { ref: 'main' },
       head: { ref: 'ci/feed-publish', sha: headSha },
       labels: [{ name: 'bot-train' }],
+      auto_merge: null as unknown,
     },
     reviews: [
       { user: { login: '10xdev4u-alt' }, state: 'APPROVED', submitted_at: new Date(now - 1000).toISOString(), commit_id: undefined as string | undefined, completed_at: undefined as string | undefined },
@@ -257,5 +258,13 @@ describe('isBotTrainPr', () => {
     // so it can revoke auto-merge that was enabled before the hold.
     expect(isBotTrainPr(held.pr)).toBe(true);
     expect(blockers(held).join(' ')).toMatch(/do-not-merge|hold|blocked/);
+  });
+
+  it('keeps an opted-out PR with auto-merge as a candidate so it can be revoked', () => {
+    const f = fixture();
+    f.pr.labels = [];
+    f.pr.auto_merge = { enabled_by: { login: '10xdev4u-alt' }, merge_method: 'merge' };
+    expect(isBotTrainPr(f.pr)).toBe(true);
+    expect(blockers(f).join(' ')).toMatch(/bot-train/);
   });
 });
