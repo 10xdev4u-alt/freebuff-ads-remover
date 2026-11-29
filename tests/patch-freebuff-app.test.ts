@@ -60,6 +60,24 @@ describe('patch-freebuff-app', () => {
     expect(main.match(/freebuff-ads-remover:begin/g)).toHaveLength(1);
   });
 
+  it('re-patches a loader whose entry require only appears in a comment', async () => {
+    const entry = '/tmp/extension-entry.js';
+    const payload = join(root, 'payload');
+    writeFileSync(join(payload, 'electron', 'main.cjs'), [
+      'console.log("boot");',
+      '// freebuff-ads-remover:begin-deadbeef',
+      `// stale loader: require("${entry}") was commented out by a bad edit`,
+      '// freebuff-ads-remover:end',
+    ].join('\n') + '\n');
+    await createPackageWithOptions(payload, join(resources, 'app.asar'), {});
+
+    expect(runPatch(entry)).not.toContain('already patched');
+    const main = extractFile(join(resources, 'app.asar'), 'electron/main.cjs').toString('utf8');
+    expect(main).not.toContain('stale loader');
+    expect(main).toContain(`require("${entry}")`);
+    expect(main).toContain('// freebuff-ads-remover:end');
+  });
+
   it('refuses to promote a corrupt app.asar.orig', () => {
     const asar = join(resources, 'app.asar');
     const orig = join(resources, 'app.asar.orig');

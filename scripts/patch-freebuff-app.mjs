@@ -23,6 +23,8 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync,
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
+import { parse } from 'acorn';
+import { hasLiveLoader } from './lib/injection-check.mjs';
 
 const MARKER_PREFIX = '// freebuff-ads-remover:begin';
 function makeMarker() {
@@ -111,7 +113,15 @@ async function main() {
 
   if (patched) {
     dropLegacyAppDir();
-    if (current.includes('require(') && current.includes(entry)) {
+    // Agree with check-injection's AST validation: a substring match can be
+    // a comment, which the integrity gate rejects. If the loader is not
+    // genuinely live, fall through and re-bake instead of no-op'ing forever.
+    let live = false;
+    try {
+      const ast = parse(current, { ecmaVersion: 'latest', sourceType: 'script', allowHashBang: true });
+      live = hasLiveLoader(current, ast, entry);
+    } catch { /* unparseable main is not a live loader */ }
+    if (live) {
       console.log('[patch-freebuff-app] already patched');
       return;
     }
