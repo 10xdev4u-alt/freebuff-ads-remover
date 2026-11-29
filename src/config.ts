@@ -160,6 +160,24 @@ export const PRESETS: Record<Preset, Partial<ExtensionConfig>> = {
   },
 };
 
+export function resolveConfigValues(raw: Partial<Config>): Config {
+  const merged: Config = {
+    ...DEFAULT_CONFIG,
+    ...raw,
+    surfaces: { ...DEFAULT_CONFIG.surfaces, ...raw.surfaces },
+  };
+  if (merged.preset !== null) {
+    const preset = PRESETS[merged.preset];
+    // Precedence is DEFAULT < preset < explicit user config. Re-applying the
+    // parsed values here prevents the preset from clobbering user overrides.
+    Object.assign(merged, preset, raw);
+    if (preset.surfaces) {
+      merged.surfaces = { ...preset.surfaces, ...raw.surfaces };
+    }
+  }
+  return configSchema.parse(merged);
+}
+
 export function loadConfig(profileId?: string): Config {
   const configPath = getConfigPath(profileId);
 
@@ -169,23 +187,7 @@ export function loadConfig(profileId?: string): Config {
   }
 
   try {
-    const raw = readFileSync(configPath, 'utf-8');
-    const parsed = JSON.parse(raw) as Partial<Config>;
-    const merged: Config = {
-      ...DEFAULT_CONFIG,
-      ...parsed,
-      surfaces: { ...DEFAULT_CONFIG.surfaces, ...parsed.surfaces },
-    };
-    if (merged.preset !== null) {
-      const preset = PRESETS[merged.preset];
-      // Precedence is DEFAULT < preset < explicit user config. Re-applying the
-      // parsed values here prevents the preset from clobbering user overrides.
-      Object.assign(merged, preset, parsed);
-      if (preset.surfaces) {
-        merged.surfaces = { ...preset.surfaces, ...parsed.surfaces };
-      }
-    }
-    return configSchema.parse(merged);
+    return resolveConfigValues(JSON.parse(readFileSync(configPath, 'utf-8')) as Partial<Config>);
   } catch {
     return { ...DEFAULT_CONFIG };
   }
