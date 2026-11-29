@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 132; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 133; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1170,6 +1170,14 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       recursive sweep now calls `observeRoot` before `removeRoot`; the WeakSet
       dedupe from Wave 91 prevents double observation. `tests/dom-remover-observers.test.ts`
       pins the nested case. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 133 — Feed-sync cwd independence
+- [x] `fix(cli): resolve feed-sync from package root` — `cmdFeedSync` spawned
+      `<cwd>/scripts/feed-sync.mjs`, so `farbuff feed-sync` failed with
+      `MODULE_NOT_FOUND` outside the package root and applied no rules. It now
+      uses `__dirname`-based resolution like `cmdUpdate`/`cmdDoctor`.
+      `tests/cli.test.ts` pins invocation from another cwd. No `AD_ENDPOINTS`
+      or page-API change.
 
 ---
 

@@ -54,6 +54,22 @@ describe('feed kill switch', () => {
     else process.env.FREEBUFF_CONFIG_DIR = oldDir;
   }
 
+  it('resolves feed-sync from the package root, not the caller cwd', () => {
+    const { dir, pub, manifestPath } = setup(false);
+    const original = process.cwd();
+    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-feed-cwd-'));
+    try {
+      process.chdir(elsewhere);
+      expect(feedSync(dir, pub, manifestPath)).toBe(0);
+      expect(fs.existsSync(path.join(dir, 'feed-rules.json'))).toBe(true);
+    } finally {
+      process.chdir(original);
+      restoreEnv();
+      fs.rmSync(dir, { recursive: true, force: true });
+      fs.rmSync(elsewhere, { recursive: true, force: true });
+    }
+  });
+
   it('honours feed.killSwitch from config', () => {
     const { dir, pub, manifestPath } = setup(true);
     try {
