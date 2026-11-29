@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 136; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 137; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1202,6 +1202,15 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       strict semver release gate reject every cut. The manual path now strips a
       leading `v`. `tests/workflow-cache.test.ts` executes the line against a
       temp `$GITHUB_OUTPUT`. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 137 — Installation path truth
+- [x] `docs(install): use the launcher extract root expression` — INSTALLATION.md
+      hardcoded `/tmp/freebuff-ads-remover-extract`, which the launcher has not
+      used since wave 58; its manual-launch and uninstall commands therefore
+      failed on every default install. Both blocks now use the launcher's own
+      `FREEBUFF_EXTRACT_DIR`/`XDG_RUNTIME_DIR`/`$UID` expression, and the override
+      is named in prose. `tests/launcher-extract.test.ts` pins the match. No
+      `AD_ENDPOINTS` or page-API change.
 
 ---
 

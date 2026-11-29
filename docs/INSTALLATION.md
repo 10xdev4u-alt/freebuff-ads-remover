@@ -41,11 +41,13 @@ status 1 the moment the app-wide flag is present.
 ## Option 2: Manual launch
 
 If Freebuff is already patched (any previous launcher run), you can start the
-extracted binary directly:
+extracted binary directly (set `FREEBUFF_EXTRACT_DIR` to override the extract
+root):
 
 ```bash
+EXTRACT_ROOT="${FREEBUFF_EXTRACT_DIR:-${XDG_RUNTIME_DIR:-/tmp}/freebuff-ads-remover-$UID/extract}"
 FREEBUFF_ADS_REMOVER_ENTRY="$PWD/dist/bootstrap.js" \
-  /tmp/freebuff-ads-remover-extract/squashfs-root/freebuff --no-sandbox
+  "$EXTRACT_ROOT/squashfs-root/freebuff" --no-sandbox
 ```
 
 ## Verification
@@ -91,8 +93,9 @@ Freebuff `< 0.0.186`; newer builds refuse the app-wide
 
 ```bash
 # Restore the original app payload (keeps your Freebuff install intact)
-mv /tmp/freebuff-ads-remover-extract/squashfs-root/resources/app.asar.orig \
-   /tmp/freebuff-ads-remover-extract/squashfs-root/resources/app.asar
+EXTRACT_ROOT="${FREEBUFF_EXTRACT_DIR:-${XDG_RUNTIME_DIR:-/tmp}/freebuff-ads-remover-$UID/extract}"
+mv "$EXTRACT_ROOT/squashfs-root/resources/app.asar.orig" \
+   "$EXTRACT_ROOT/squashfs-root/resources/app.asar"
 
 # Remove extension state
 rm -rf ~/.config/freebuff-ads-remover
