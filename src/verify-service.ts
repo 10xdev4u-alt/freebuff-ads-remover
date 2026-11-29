@@ -59,7 +59,9 @@ export async function startVerifyService(
 
   const server = http.createServer((req, res) => {
     const host = req.headers.host ?? '';
-    if (host && !/^127\.0\.0\.1(:\d+)?$|^localhost(:\d+)?$/.test(host)) {
+    // Fail closed: an absent Host (HTTP/1.0) must not bypass the rebinding
+    // defense on the unauthenticated /health endpoint.
+    if (!/^127\.0\.0\.1(:\d+)?$|^localhost(:\d+)?$/.test(host)) {
       res.statusCode = 403;
       res.end('forbidden');
       return;

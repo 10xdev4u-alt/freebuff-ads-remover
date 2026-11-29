@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/restrict-template-expressions */
 import { describe, it, expect, vi } from 'vitest';
 import http from 'node:http';
+import net from 'node:net';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -27,7 +28,36 @@ function rawRequest(port: number, url: string, headers: Record<string, string>):
   });
 }
 
+function rawHttp10(port: number, request: string): Promise<{ status: number; body: string }> {
+  return new Promise((resolve, reject) => {
+    const socket = net.createConnection({ host: '127.0.0.1', port });
+    let data = '';
+    socket.on('connect', () => { socket.write(request); });
+    socket.on('data', (chunk: Buffer) => { data += chunk.toString(); });
+    socket.on('error', reject);
+    socket.on('close', () => {
+      const [head, ...rest] = data.split('\r\n\r\n');
+      const status = Number((head ?? '').split(' ')[1] ?? 0);
+      resolve({ status, body: rest.join('\r\n\r\n') });
+    });
+  });
+}
+
 describe('verify-service endpoints', () => {
+  it('rejects an HTTP/1.0 request without a Host header', async () => {
+    const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } as any;
+    const verifier = { run: vi.fn(), getLastReport: vi.fn() } as any;
+    const dir = tmp('vs-nohost-');
+    const h = await startVerifyService({ enabled: true, port: 0, tokenPath: path.join(dir, 'verify.json') }, verifier, logger, '1.0.0');
+    try {
+      const result = await rawHttp10(h?.port as number, 'GET /health HTTP/1.0\r\nUser-Agent: raw\r\n\r\n');
+      expect(result.status).toBe(403);
+      expect(result.body).toBe('forbidden');
+    } finally {
+      await h?.close();
+    }
+  });
+
   it('returns null when disabled', async () => {
     const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } as any;
     const verifier = { run: vi.fn(), getLastReport: vi.fn() } as any;

@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 156; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 157; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.6/94.3/91.3/95.9.
+      lines/functions/branches/statements, and the suite holds 97.6/94.3/91.4/95.9.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -1394,6 +1394,15 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       first-party route. Both sides are now normalized before lookup.
       `tests/audit-delta-check.test.ts` pins both variants. No `AD_ENDPOINTS` or
       page-API change.
+
+### Wave 157 — Fail-closed Host guard
+- [x] `fix(verify): reject requests with no Host header` — the loopback guard
+      short-circuited when Host was absent, so an HTTP/1.0 request could reach
+      the unauthenticated `/health` endpoint with 200, violating the documented
+      DNS-rebinding defense. An empty Host now fails the regex and gets 403.
+      `tests/verify-service-extra.test.ts` pins the raw-socket case. Coverage
+      claim refreshed to 97.6/94.3/91.4/95.9. No `AD_ENDPOINTS` or page-API
+      change.
 
 ---
 
