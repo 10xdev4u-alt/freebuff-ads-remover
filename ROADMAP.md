@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 144; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 145; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1280,6 +1280,16 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       the rotated and active segments. `tests/log-stores.test.ts` pins both
       cases. Coverage claim refreshed to 97.6/94.3/91.2/95.8. No `AD_ENDPOINTS`
       or page-API change.
+
+### Wave 145 — Deterministic replay gate
+- [x] `fix(gate): replay with a deterministic baseline config` — `runGate()`
+      built its interceptor from the user's on-disk config, so the legitimate
+      `minimal` preset (or `enabled:false`) made the gate report
+      `missed-golden-ads` for shipped rules, and reading config also wrote one
+      when absent. The gate now uses `DEFAULT_CONFIG` for interception while
+      still loading the effective rule registry from the profile.
+      `tests/gate-registry.test.ts` pins a minimal-preset config that no longer
+      changes the verdict. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
