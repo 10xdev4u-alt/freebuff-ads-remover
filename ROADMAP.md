@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 145; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 146; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1290,6 +1290,16 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       still loading the effective rule registry from the profile.
       `tests/gate-registry.test.ts` pins a minimal-preset config that no longer
       changes the verdict. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 146 — Feed kill switch first
+- [x] `fix(feed): check kill switch before rollback` — `feed-sync.mjs` handled a
+      signed `rollbackTo` manifest before the kill switch, so a validly signed
+      rollback overwrote rules and advanced the version high-water mark even
+      when the user had frozen the feed; later fix manifests were then skipped
+      as `up-to-date`. The kill switch now exits before any manifest is read or
+      config file touched. `tests/feed.test.ts` pins unchanged rules and state
+      under a signed rollback with the switch on. No `AD_ENDPOINTS` or page-API
+      change.
 
 ---
 

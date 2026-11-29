@@ -159,6 +159,34 @@ describe('feed sync', () => {
     expect(state.version).toBe(6);
   });
 
+  it('honours the kill switch for a signed rollback manifest', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-feed-kill-'));
+    const cfg = path.join(tmp, 'cfg');
+    fs.mkdirSync(cfg, { recursive: true });
+    const rulesPath = path.join(cfg, 'feed-rules.json');
+    const statePath = path.join(cfg, 'feed-state.json');
+    fs.writeFileSync(rulesPath, JSON.stringify({ addEndpoints: ['/api/current'] }));
+    fs.writeFileSync(statePath, JSON.stringify({ version: 5 }));
+
+    const { privateKey, publicKey } = crypto.generateKeyPairSync('ed25519');
+    const privPem = privateKey.export({ type: 'pkcs8', format: 'pem' });
+    const pubPem = publicKey.export({ type: 'spki', format: 'pem' });
+    const manifestPath = path.join(tmp, 'rollback.json');
+    const base = { version: 6, generatedAt: new Date().toISOString(), rollbackTo: '5', entries: [] };
+    fs.writeFileSync(manifestPath, JSON.stringify({ ...base, sig: signManifest(base, privPem) }));
+
+    const r = spawnSync(
+      process.execPath,
+      [path.join(process.cwd(), 'scripts', 'feed-sync.mjs'), '--manifest', manifestPath, '--config-dir', cfg],
+      { env: { ...process.env, FEED_PUBLIC_KEY: pubPem, FREEBUFF_FEED_KILL_SWITCH: 'true' }, encoding: 'utf8' },
+    );
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain('kill-switch');
+    expect(r.stdout).not.toContain('rolled-back');
+    expect(JSON.parse(fs.readFileSync(rulesPath, 'utf8')) as { addEndpoints: string[] }).toEqual({ addEndpoints: ['/api/current'] });
+    expect(JSON.parse(fs.readFileSync(statePath, 'utf8')) as { version: number }).toEqual({ version: 5 });
+  });
+
   it('keeps the previous rules when the manifest signature is invalid', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-feed-'));
     const manifestPath = path.join(tmp, 'm.json');
