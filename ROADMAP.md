@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 154; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 155; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.7/94.3/91.4/95.9.
+      lines/functions/branches/statements, and the suite holds 97.6/94.3/91.3/95.9.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -1375,6 +1375,16 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       types, guarded by `existsSync` so deleting the file does not materialize
       a default config. `tests/config-profile-watch.test.ts` pins both cases.
       No `AD_ENDPOINTS` or page-API change.
+
+### Wave 155 — Append-only block log
+- [x] `fix(log): stop rotation from discarding older blocks` — `BlockLog.append()`
+      renamed the active file over `<file>.1` on every size overflow, so the
+      second rotation destroyed the previous segment and the Paper Trail export
+      permanently lost older blocks while the badge still counted them.
+      Appends are now unbounded; `read()` still merges a legacy `.1` from older
+      installs but never overwrites it. `tests/log-stores.test.ts` pins repeated
+      overflows. Coverage claim refreshed to 97.6/94.3/91.3/95.9. No
+      `AD_ENDPOINTS` or page-API change.
 
 ---
 

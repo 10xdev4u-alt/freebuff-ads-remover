@@ -171,12 +171,22 @@ describe('block-log json/csv', () => {
     expect(log.read().map((e) => e.at)).toEqual([1, 3]);
   });
 
-  it('rotates once the file exceeds maxBytes', () => {
+  it('keeps appending past maxBytes instead of overwriting rotated blocks', () => {
     const f = tmpFile('block-rot-');
     const log = new BlockLog(f, 1);
     log.append({ v: 1, at: 1, stage: 'a', surface: 's', endpoint: '/1', session: 'd' });
     log.append({ v: 1, at: 2, stage: 'b', surface: 's', endpoint: '/2', session: 'd' });
-    expect(fs.existsSync(f + '.1')).toBe(true);
+    expect(fs.existsSync(f + '.1')).toBe(false);
+    expect(log.read().map((e) => e.at)).toEqual([1, 2]);
+  });
+
+  it('does not drop older blocks after repeated size overflows', () => {
+    const f = tmpFile('block-rot-loss-');
+    const log = new BlockLog(f, 80);
+    for (let at = 1; at <= 4; at++) {
+      log.append({ v: 1, at, stage: 'a', surface: 's', endpoint: '/x', session: 'd' });
+    }
+    expect(log.read().map((e) => e.at)).toEqual([1, 2, 3, 4]);
   });
 
   it('reads rotated entries as well as the active file', () => {
