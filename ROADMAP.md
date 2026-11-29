@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 155; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 156; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1385,6 +1385,15 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       installs but never overwrites it. `tests/log-stores.test.ts` pins repeated
       overflows. Coverage claim refreshed to 97.6/94.3/91.3/95.9. No
       `AD_ENDPOINTS` or page-API change.
+
+### Wave 156 — Normalized delta cross-check
+- [x] `fix(ci): reject normalized baseline non-ad deltas` — `audit-delta-check.mjs`
+      compared generated endpoints to the baseline by exact string, but the
+      runtime matcher lowercases and collapses duplicate slashes, so
+      `/API/CHAT` and `/api//chat` passed the gate while blocking the real
+      first-party route. Both sides are now normalized before lookup.
+      `tests/audit-delta-check.test.ts` pins both variants. No `AD_ENDPOINTS` or
+      page-API change.
 
 ---
 

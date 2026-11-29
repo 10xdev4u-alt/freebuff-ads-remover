@@ -73,6 +73,16 @@ describe('checkAuditDeltas', () => {
     expect(findings).toContain('generated-rules delta blocks known-good route: /api/chat');
   });
 
+  it.each(['/API/CHAT', '/api//chat'])('rejects a normalized variant of a baseline non-ad route (%s)', (endpoint) => {
+    const { root } = makeFixture();
+    fs.writeFileSync(
+      path.join(root, 'config', 'generated-rules.json'),
+      JSON.stringify({ addEndpoints: [endpoint], addSelectors: {}, source: 'variant' }),
+    );
+    const findings = checkAuditDeltas(root, deps).findings;
+    expect(findings).toContain(`generated-rules delta blocks known-good route: ${endpoint}`);
+  });
+
   it('rejects a delta that blocks a control route', () => {
     const { root } = makeFixture();
     fs.writeFileSync(
