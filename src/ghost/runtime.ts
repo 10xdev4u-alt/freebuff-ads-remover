@@ -25,10 +25,16 @@ export class GhostRuntime {
     if (!this.config.enabled) return;
     if (this.active) return;
     if (this.ipc) {
-      const rules = rulesForPreset(this.config.preset);
-      const sigs = rules.filter((r) => r.context === 'postMessage').map((r) => r.match.signature);
-      const fields = rules.flatMap((r) => r.fields ?? []);
-      this.ipcHandle = wrapIpcMain(this.ipc, sigs, fields);
+      // Resolve the preset on every invocation: uninstall() cannot unwrap
+      // listeners already registered with Electron, so capturing rules here
+      // would keep an old opt-out/in in force after a config change.
+      this.ipcHandle = wrapIpcMain(this.ipc, () => {
+        const rules = rulesForPreset(this.config.preset);
+        return {
+          signatures: rules.filter((r) => r.context === 'postMessage').map((r) => r.match.signature),
+          fields: rules.flatMap((r) => r.fields ?? []),
+        };
+      });
     }
     this.active = true;
   }
