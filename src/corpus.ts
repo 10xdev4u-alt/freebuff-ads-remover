@@ -26,11 +26,14 @@ export interface Manifest {
 export function loadCorpus(corpusDir: string): { entries: GoldenEntry[]; manifest: Manifest } {
   const jsonlPath = path.join(corpusDir, 'golden.jsonl');
   const manifestPath = path.join(corpusDir, 'manifest.json');
-  const raw = fs.readFileSync(jsonlPath, 'utf8').trim().split('\n').filter(Boolean);
+  const bytes = fs.readFileSync(jsonlPath);
+  const raw = bytes.toString('utf8').trim().split('\n').filter(Boolean);
   const entries = raw.map((l) => EntrySchema.parse(JSON.parse(l)));
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as Manifest;
-  // verify hash
-  const hash = crypto.createHash('sha256').update(raw.join('\n') + '\n').digest('hex');
+  // Hash the bytes we actually read: the corpus generator, the CI ledger and
+  // sha256sum all use raw bytes. A normalized line-join hid blank-line tampering
+  // and rejected corpora whose manifest used that documented convention.
+  const hash = crypto.createHash('sha256').update(bytes).digest('hex');
   if (hash !== manifest.sha256) {
     throw new Error(`corpus hash mismatch: expected ${manifest.sha256}, got ${hash}`);
   }

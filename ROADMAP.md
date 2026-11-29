@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 157; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 158; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1403,6 +1403,14 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `tests/verify-service-extra.test.ts` pins the raw-socket case. Coverage
       claim refreshed to 97.6/94.3/91.4/95.9. No `AD_ENDPOINTS` or page-API
       change.
+
+### Wave 158 — Hash corpus bytes
+- [x] `fix(corpus): verify the raw golden.jsonl bytes` — `loadCorpus()` hashed a
+      normalized line-join, so blank-line/whitespace tampering passed
+      `farbuff corpus` while a manifest hashed with the repo's own raw-bytes
+      convention (generator, CI ledger, `sha256sum`) was rejected. Both
+      verifiers now agree on raw bytes. `tests/corpus.test.ts` pins both
+      directions. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
