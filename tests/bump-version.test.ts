@@ -51,6 +51,24 @@ const base = {
   date: '2026-11-24',
 };
 
+describe('release-cut transport', () => {
+  it('includes every bumped file in the release-cut PR paths', () => {
+    const root = fixture();
+    const bumped = applyVersionBump(root, base).files;
+    const workflow = fs.readFileSync(
+      path.join(process.cwd(), '.github', 'workflows', 'release-cut.yml'), 'utf8',
+    );
+    const start = workflow.indexOf('add-paths: |');
+    expect(start, 'add-paths block not found').toBeGreaterThan(-1);
+    const paths: string[] = [];
+    for (const line of workflow.slice(start).split('\n').slice(1)) {
+      if (!line.trim() || /^\S/.test(line)) break;
+      paths.push(line.trim());
+    }
+    for (const file of bumped) expect(paths, `${file} missing from add-paths`).toContain(file);
+  });
+});
+
 describe('applyVersionBump', () => {
   it('updates every version surface and writes the cut marker', () => {
     const root = fixture();

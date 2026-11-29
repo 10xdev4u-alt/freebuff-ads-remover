@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 165; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 166; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1475,6 +1475,15 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       global `perMinute` treated them as out of window. `snapshot()` now filters
       both series against the same clock-derived cutoff. `tests/stats-store.test.ts`
       pins the idle-surface case. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 166 — Ship the bumped lockfile
+- [x] `fix(ci): include lockfile in release-cut paths` — `bump-version.mjs`
+      wrote the new version to `package-lock.json`, but `release-cut.yml`'s
+      `add-paths` omitted it, so the auto-cut PR discarded that change and the
+      published tarball paired a new tag/SBOM with the previous lockfile
+      version. The path list now includes `package-lock.json`, and a test pins
+      it against every file the bump writes. No `AD_ENDPOINTS` or page-API
+      change.
 
 ---
 
