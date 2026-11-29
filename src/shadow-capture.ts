@@ -129,6 +129,8 @@ export class ShadowCapture {
 
   updateConfig(patch: Partial<ShadowConfig>): void {
     this.config = { ...this.config, ...patch };
-    if (patch.captureDir) this.dir = patch.captureDir;
+    // An empty captureDir means "use the default", exactly as at construction;
+    // only assigning patch.captureDir would strand captures in the old dir.
+    this.dir = this.config.captureDir || path.join(getConfigDir(), 'captures');
   }
 }

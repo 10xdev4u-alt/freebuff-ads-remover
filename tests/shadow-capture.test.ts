@@ -28,6 +28,33 @@ describe('ShadowCapture', () => {
     sc.record({ at: Date.now(), method: 'GET', path: '/x', originHash: 'h', session: 's', decision: { blocked: false }, ms: 0 });
     expect(fs.existsSync(path.join(tmp, 'capture.jsonl'))).toBe(false);
   });
+  it('returns to the default capture dir when captureDir is cleared', () => {
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'sc-clear-'));
+    const oldDir = process.env.FREEBUFF_CONFIG_DIR;
+    const oldProfile = process.env.FREEBUFF_PROFILE;
+    process.env.FREEBUFF_CONFIG_DIR = path.join(base, 'cfg');
+    delete process.env.FREEBUFF_PROFILE;
+    try {
+      const custom = path.join(base, 'custom');
+      const sc = new ShadowCapture({ enabled: true, captureDir: custom });
+      const entry = {
+        at: 1, method: 'GET', path: '/before', originHash: 'h', session: 's',
+        decision: { blocked: false }, ms: 0,
+      };
+      sc.record(entry);
+      sc.updateConfig({ captureDir: '' });
+      sc.record({ ...entry, path: '/after' });
+
+      expect(fs.readFileSync(path.join(custom, 'capture.jsonl'), 'utf8')).not.toContain('/after');
+      expect(fs.readFileSync(path.join(base, 'cfg', 'captures', 'capture.jsonl'), 'utf8')).toContain('/after');
+    } finally {
+      if (oldDir === undefined) delete process.env.FREEBUFF_CONFIG_DIR;
+      else process.env.FREEBUFF_CONFIG_DIR = oldDir;
+      if (oldProfile !== undefined) process.env.FREEBUFF_PROFILE = oldProfile;
+      fs.rmSync(base, { recursive: true, force: true });
+    }
+  });
+
   it('dryRun flag', () => {
     const sc = new ShadowCapture({ enabled: true, dryRun: true });
     expect(sc.isDryRun()).toBe(true);
