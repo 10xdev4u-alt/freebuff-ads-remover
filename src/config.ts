@@ -207,8 +207,12 @@ export function watchConfig(onChange: (config: Config) => void, profileId?: stri
     mkdirSync(configDir, { recursive: true });
   }
 
-  const watcher = watch(configDir, (eventType, filename) => {
-    if (filename === 'config.json' && eventType === 'change') {
+  const configPath = getConfigPath(profileId);
+  const watcher = watch(configDir, (_eventType, filename) => {
+    // Editors and atomic savers replace config.json via rename, which fs.watch
+    // reports as 'rename'. Only the delete-away case must be ignored: loadConfig
+    // materializes a default config when the file is missing.
+    if (filename === 'config.json' && existsSync(configPath)) {
       onChange(loadConfig(profileId));
     }
   });

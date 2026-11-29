@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 153; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 154; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1360,12 +1360,21 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       No `AD_ENDPOINTS` or page-API change.
 
 ### Wave 153 — Shortcut focus return
-- [x] `fix(client): restore focus when shortcut closes panel` — the close
+- [x] `fix(client): return focus on shortcut close` — the close
       button returned focus to the badge, but Alt+Shift+D left the active
       element inside the now-hidden panel, breaking keyboard and screen-reader
       navigation. The shortcut now mirrors the button on the closing branch.
       `tests/dashboard-client-shortcut.test.ts` pins the focus transition. No
       `AD_ENDPOINTS` or page-API change.
+
+### Wave 154 — Watch atomic config writes
+- [x] `fix(config): reload config.json after atomic rename` — `watchConfig()`
+      only handled `'change'`, so editors and atomic savers that replace
+      `config.json` by rename emitted `'rename'` and were silently ignored;
+      settings stayed stale until restart. The watcher now accepts both event
+      types, guarded by `existsSync` so deleting the file does not materialize
+      a default config. `tests/config-profile-watch.test.ts` pins both cases.
+      No `AD_ENDPOINTS` or page-API change.
 
 ---
 
