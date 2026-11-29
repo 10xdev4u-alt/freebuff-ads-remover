@@ -37,6 +37,11 @@ describe('classifyRoute', () => {
     expect(classifyRoute('/api/threads/ad')).toEqual({ candidate: false, confidence: 0, signals: ['not-ad-segment'] });
   });
 
+  it('percent-decodes the path before scoring like the blocker does', () => {
+    expect(classifyRoute('/api/%61d/policy')).toEqual(classifyRoute('/api/ad/policy'));
+    expect(() => classifyRoute('/api/ad/%ZZbreak')).not.toThrow();
+  });
+
   it.each(['/api/ad', '/API/AD', '/api//ad', '/api/ad?x=1', '/api/ad/'])(
     'ignores the ad base path in variant %s',
     (route) => {
