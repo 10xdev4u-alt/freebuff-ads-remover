@@ -34,6 +34,13 @@ describe('miss-log', () => {
     expect(new MissLog(f).read()).toEqual([]);
   });
 
+  it('keeps valid miss entries when one line is truncated', () => {
+    const f = tmpFile('miss-partial-');
+    const row = (at: number) => JSON.stringify({ v: 1, at, route: `/api/ad/${String(at)}` });
+    fs.writeFileSync(f, [row(1), row(2), row(3)].join('\n') + '\n{"v":1,"at":4,"route":\n');
+    expect(new MissLog(f).read().map((e) => e.at)).toEqual([1, 2, 3]);
+  });
+
   it('reads entries from both rotated and active segments', () => {
     const f = tmpFile('miss-merge-');
     const log = new MissLog(f, 80);
@@ -79,6 +86,13 @@ describe('outcome-log', () => {
     const f = tmpFile('out-bad-');
     fs.writeFileSync(f, '{broken\n');
     expect(new OutcomeLog(f).read()).toEqual([]);
+  });
+
+  it('keeps valid outcome entries when one line is truncated', () => {
+    const f = tmpFile('out-partial-');
+    const row = (at: number) => JSON.stringify({ v: 1, at, healHash: 'h', route: `/api/ad/${String(at)}`, suppressed: true });
+    fs.writeFileSync(f, [row(1), row(2), row(3)].join('\n') + '\n{"v":1,"at":4,"healHash":\n');
+    expect(new OutcomeLog(f).read().map((e) => e.at)).toEqual([1, 2, 3]);
   });
 
   it('fails open when the path is unwritable', () => {

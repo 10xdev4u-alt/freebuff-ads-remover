@@ -8,7 +8,15 @@ export function readMissLogLines(filePath: string): string[] {
   for (const segment of [filePath + '.1', filePath]) {
     if (!fs.existsSync(segment)) continue;
     try {
-      lines = lines.concat(fs.readFileSync(segment, 'utf8').trim().split('\n').filter(Boolean));
+      // Skip only malformed lines: a crash mid-append must not make the
+      // accumulated envelopes undrainable. Filtering here also covers the
+      // submit path, which must truncate the same filtered list it posted.
+      lines = lines.concat(fs.readFileSync(segment, 'utf8').split('\n').filter((line) => {
+        try {
+          const parsed = JSON.parse(line) as unknown;
+          return parsed !== null && typeof parsed === 'object';
+        } catch { return false; }
+      }));
     } catch { /* skip an unreadable segment */ }
   }
   return lines;
