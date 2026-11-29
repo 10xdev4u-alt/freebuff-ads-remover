@@ -27,6 +27,21 @@ describe('inbound aggregate', () => {
     expect(res.candidates.map((c) => c.route)).toContain('/api/monetize');
   });
 
+  it('does not count unidentified envelopes as installs', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-in-'));
+    const envelopes = [
+      { route: '/api/monetize', host: '127.0.0.1', method: 'POST', installIdHash: 'a' },
+      { route: '/api/monetize', host: '127.0.0.1', method: 'POST', installIdHash: 'b' },
+      { route: '/api/monetize', host: '127.0.0.1', method: 'POST' },
+    ];
+    const input = path.join(tmp, 'env.json');
+    fs.writeFileSync(input, JSON.stringify({ envelopes }));
+    const out = path.join(tmp, 'cand.json');
+    execSync(`node scripts/inbound-aggregate.mjs --input ${JSON.stringify(input)} --out ${JSON.stringify(out)} --min-installs 3`, { cwd: repo, encoding: 'utf8' });
+    const res = JSON.parse(fs.readFileSync(out, 'utf8')) as { candidates: { route: string; installs: number }[] };
+    expect(res.candidates).toEqual([]);
+  });
+
   it('vetoes control routes', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-in-'));
     const envelopes = Array.from({ length: 3 }, (_, i) => ({ route: '/healthz', host: '127.0.0.1', method: 'POST', installIdHash: String(i) }));

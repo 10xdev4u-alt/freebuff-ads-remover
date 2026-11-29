@@ -27,10 +27,14 @@ try { classifyRoute = require('../dist/candidates.js').classifyRoute; } catch (e
 const groups = new Map();
 for (const e of envelopes) {
   if (!e || typeof e.route !== 'string') continue;
+  // Corroboration means distinct identifiable installs. A missing hash cannot
+  // be attributed; minting "unknown" inflated counts and could promote routes
+  // that never reached the required install threshold.
+  if (typeof e.installIdHash !== 'string' || !e.installIdHash) continue;
   const key = `${e.route}|${e.host ?? ''}|${e.method ?? 'POST'}`;
   if (!groups.has(key)) groups.set(key, { route: e.route, host: e.host, method: e.method, installs: new Set(), envelopes: [] });
   const g = groups.get(key);
-  g.installs.add(e.installIdHash ?? 'unknown');
+  g.installs.add(e.installIdHash);
   g.envelopes.push(e);
 }
 
