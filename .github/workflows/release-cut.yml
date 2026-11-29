@@ -76,6 +76,7 @@ jobs:
             If another release PR is open, merge the newest version first.
           add-paths: |
             package.json
+            package-lock.json
             README.md
             CHANGELOG.md
             index.html
