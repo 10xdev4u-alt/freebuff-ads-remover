@@ -96,7 +96,15 @@ export function buildDomRemoverScript(options: DomRemoverOptions): string {
     if (!root || observedRoots.has(root)) return;
     try {
       var obs = new MutationObserver(schedule);
-      obs.observe(root, { childList: true, subtree: true });
+      // A page update can turn a neutral node into an ad by changing an
+      // attribute after insertion. Watch only the attributes our selectors
+      // use; schedule() already batches passes per animation frame.
+      obs.observe(root, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['class', 'data-ad-surface'],
+      });
       observers.push(obs);
       observedRoots.add(root);
     } catch (e) {}
