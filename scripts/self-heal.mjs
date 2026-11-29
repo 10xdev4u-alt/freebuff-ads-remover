@@ -91,7 +91,12 @@ if (candidates) {
 // 2. Load existing artifact for cumulative merge.
 let existing = null;
 if (genRulesExisting && fs.existsSync(genRulesExisting)) {
-  try { existing = JSON.parse(fs.readFileSync(genRulesExisting, 'utf8')); } catch { existing = null; }
+  try {
+    existing = JSON.parse(fs.readFileSync(genRulesExisting, 'utf8'));
+  } catch (e) {
+    console.error('existing artifact unreadable:', genRulesExisting, e.message);
+    process.exit(1);
+  }
 }
 
 // 3. Synthesize + gate via autopilot (load existing into registry first).

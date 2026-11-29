@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 134; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 135; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1186,6 +1186,14 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `FREEBUFF_PROFILE`. A new `user_config_dir` helper mirrors `src/config.ts`;
       config-get and feed-sync now use the resolved dir. `tests/launcher-env.test.ts`
       pins profile/default/unset cases. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 135 — Self-heal existing artifact guard
+- [x] `fix(self-heal): fail closed on corrupt existing artifact` — a corrupt
+      `--existing` file was swallowed as "no prior rules", so self-heal wrote a
+      cumulative artifact that silently dropped every previously promoted
+      rule while reporting a green receipt. It now exits 1 with a clear error,
+      mirroring the `--candidates` guard. `tests/self-heal-path.test.ts` pins
+      the failure. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
