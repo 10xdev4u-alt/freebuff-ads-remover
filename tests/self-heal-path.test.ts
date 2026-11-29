@@ -100,6 +100,16 @@ describe('self-heal install paths', () => {
     await expectHealthy(makeInstall(segment));
   });
 
+  it('fails closed when the existing artifact is unreadable', async () => {
+    const install = makeInstall('corrupt-existing');
+    const bad = path.join(install.copy, 'out', 'bad.json');
+    fs.writeFileSync(bad, '{ not json');
+    const result = await run(install, ['--existing', bad]);
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain('existing artifact unreadable');
+    expect(fs.existsSync(path.join(install.copy, 'out', 'generated-rules.json'))).toBe(false);
+  });
+
   it('cleans .heal-tmp when a control route aborts the heal', async () => {
     const install = makeInstall('failure');
     const seed = path.join(install.copy, 'out', 'seed.json');
