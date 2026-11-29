@@ -39,4 +39,53 @@ describe('pick-live-receipt HTML output', () => {
       fs.rmSync(root, { recursive: true, force: true });
     }
   });
+
+  it('refuses to publish a passing receipt older than 7 days', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'proof-stale-'));
+    try {
+      const receiptsDir = path.join(root, 'receipts');
+      fs.mkdirSync(receiptsDir, { recursive: true });
+      fs.writeFileSync(path.join(receiptsDir, 'live-stale.json'), JSON.stringify({
+        at: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
+        pass: true,
+        provenance: 'live-e2e',
+        probes: 5,
+      }));
+      const out = path.join(root, 'proof', 'index.html');
+      const run = spawnSync(process.execPath, [script, '--receipts', receiptsDir, '--out', out], { encoding: 'utf8' });
+      expect(run.status).toBe(1);
+      expect(run.stderr).toContain('no fresh passing live-e2e receipt');
+      expect(fs.existsSync(out)).toBe(false);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('refuses to publish a receipt with a missing or invalid timestamp', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'proof-badat-'));
+    try {
+      const receiptsDir = path.join(root, 'receipts');
+      fs.mkdirSync(receiptsDir, { recursive: true });
+      fs.writeFileSync(path.join(receiptsDir, 'live-badat.json'), JSON.stringify({
+        at: 'not-a-date', pass: true, provenance: 'live-e2e', probes: 5,
+      }));
+      const out = path.join(root, 'proof', 'index.html');
+      const run = spawnSync(process.execPath, [script, '--receipts', receiptsDir, '--out', out], { encoding: 'utf8' });
+      expect(run.status).toBe(1);
+      expect(fs.existsSync(out)).toBe(false);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('shares the 7-day freshness threshold with the ledger gate', () => {
+    const scripts = path.join(process.cwd(), 'scripts');
+    const publisher = fs.readFileSync(path.join(scripts, 'pick-live-receipt.mjs'), 'utf8');
+    const ledger = fs.readFileSync(path.join(scripts, 'ledger-check.mjs'), 'utf8');
+    expect(publisher).toContain("from './lib/live-receipt.mjs'");
+    expect(publisher).toContain('isFreshReceipt(');
+    expect(ledger).toContain("from './lib/live-receipt.mjs'");
+    expect(ledger).toContain('RECEIPT_MAX_AGE_MS');
+    expect(ledger).not.toContain('7 * 24 * 60 * 60 * 1000');
+  });
 });

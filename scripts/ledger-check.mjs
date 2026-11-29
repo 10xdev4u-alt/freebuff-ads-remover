@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
+import { RECEIPT_MAX_AGE_MS, receiptAgeMs as ageMs } from './lib/live-receipt.mjs';
 
 const PINNED_PUBLIC_KEY = '-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAXPPjDp264OD7EOmZY7//cV2rXyP1rNbWnJvHu2I34EI=\n-----END PUBLIC KEY-----';
 
@@ -22,13 +23,6 @@ async function defaultVerifyManifest(manifest, publicKey) {
 function readJson(file) {
   try { return { ok: true, value: JSON.parse(fs.readFileSync(file, 'utf8')) }; }
   catch { return { ok: false, value: null }; }
-}
-
-// NaN for a missing or unparseable timestamp, so a freshness check cannot be
-// skipped by omitting the field.
-function ageMs(ts) {
-  const t = Date.parse(ts);
-  return Number.isFinite(t) ? Date.now() - t : NaN;
 }
 
 function receiptList(root, dir) {
@@ -152,7 +146,7 @@ export async function checkLedger(root, deps = {}) {
       }
       if (baseline.generatedAt) {
         const age = Date.now() - Date.parse(baseline.generatedAt);
-        if (age > 7 * 24 * 60 * 60 * 1000) warn('endpoint baseline is stale');
+        if (age > RECEIPT_MAX_AGE_MS) warn('endpoint baseline is stale');
       }
     }
   }
@@ -173,7 +167,7 @@ export async function checkLedger(root, deps = {}) {
     // A missing or unparseable timestamp must not read as fresh.
     const liveAge = ageMs(latestLive.at);
     if (!Number.isFinite(liveAge)) fail('live receipt has a missing or invalid timestamp');
-    else if (liveAge > 7 * 24 * 60 * 60 * 1000) fail('live receipt is stale (>7d)');
+    else if (liveAge > RECEIPT_MAX_AGE_MS) fail('live receipt is stale (>7d)');
     if (latestLive.provenance !== 'live-e2e') fail('live receipt missing provenance: live-e2e');
     if (latestLive.pass !== true) fail('live receipt did not pass');
     if (!Number.isFinite(latestLive.probes) || latestLive.probes <= 0) fail('live receipt has no probes');
@@ -203,7 +197,7 @@ export async function checkLedger(root, deps = {}) {
       if (!valid) fail('feed manifest signature invalid');
       const feedAge = ageMs(value.generatedAt);
       if (!Number.isFinite(feedAge)) fail('feed manifest has a missing or invalid generatedAt');
-      else if (feedAge > 7 * 24 * 60 * 60 * 1000) fail('feed manifest stale (>7d)');
+      else if (feedAge > RECEIPT_MAX_AGE_MS) fail('feed manifest stale (>7d)');
       // feed healHash must match a committed receipt
       const hashes = receiptList(root, receiptsDir).filter((r) => r.ok).map((r) => r.value.artifactHash);
       if (value.entries && value.entries[0] && !hashes.includes(value.entries[0].healHash)) {
@@ -302,7 +296,7 @@ export async function checkLedger(root, deps = {}) {
           }
           const markerAge = ageMs(mr.value?.at);
           if (!Number.isFinite(markerAge)) fail('release marker receipt has a missing or invalid timestamp');
-          else if (markerAge > 7 * 24 * 60 * 60 * 1000) fail('release marker receipt is stale (>7d)');
+          else if (markerAge > RECEIPT_MAX_AGE_MS) fail('release marker receipt is stale (>7d)');
           else if (markerAge < -5 * 60 * 1000) fail('release marker receipt is in the future');
           if (mr.value?.corpusHash !== `sha256:${hash}`) {
             fail('release marker receipt corpus hash mismatch');
