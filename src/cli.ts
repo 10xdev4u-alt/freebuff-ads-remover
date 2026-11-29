@@ -178,6 +178,9 @@ function cmdSubmitOutcomes(flags: Record<string, string | boolean>): number {
   const maxBatch = Number(flags['max-batch'] ?? 100);
   submitOutcomes(url, maxBatch).then((r) => {
     console.log(JSON.stringify(r));
+    // A rejected batch is not a success: let the launcher's fail-open warning
+    // fire instead of reporting a zero exit for a 4xx/5xx response.
+    if (r.status >= 400) process.exitCode = 1;
   }).catch((e: unknown) => { console.error(e); process.exit(1); });
   return 0;
 }
@@ -188,6 +191,9 @@ function cmdSubmitMisses(flags: Record<string, string | boolean>): number {
   const maxBatch = Number(flags['max-batch'] ?? 100);
   submitMisses(url, maxBatch).then((r) => {
     console.log(JSON.stringify(r));
+    // A rejected batch is not a success: let the launcher's fail-open warning
+    // fire instead of reporting a zero exit for a 4xx/5xx response.
+    if (r.status >= 400) process.exitCode = 1;
   }).catch((e: unknown) => { console.error(e); process.exit(1); });
   return 0;
 }
