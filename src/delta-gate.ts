@@ -22,7 +22,12 @@ export function verifyDelta(
   // that have no corpus sentinel.
   const protectedCollision = (delta.addEndpoints).some((ep) => {
     const segs = ep.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    // NOT_AD_SEGMENTS includes hyphenated entries (survey-events), which the
+    // alphanumeric tokenizer can never produce. Match the classifier's
+    // raw-path-segment check as well, or a known first-party route slips by.
+    const pathSegs = ep.toLowerCase().split(/[/?#]/).filter(Boolean);
     return segs.some((seg) => NOT_AD_SEGMENTS.has(seg))
+      || pathSegs.some((seg) => NOT_AD_SEGMENTS.has(seg))
       || [...CORE_ROUTES].some((route) => matchRoute('https://freebuff.com' + route, ep));
   });
   if (protectedCollision) {

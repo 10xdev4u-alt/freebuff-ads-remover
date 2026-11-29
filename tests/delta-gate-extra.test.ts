@@ -39,6 +39,18 @@ describe('verifyDelta branches', () => {
     expect(gate.reason).toBe('protected-route-collision');
   });
 
+  it('rejects a hyphenated protected segment like the classifier does', () => {
+    for (const ep of ['/api/survey-events', '/api/ad/survey-events']) {
+      const gate = verifyDelta(
+        { addEndpoints: [ep], addSelectors: {}, source: 'test' },
+        new RuleRegistry(),
+        realCorpus,
+      );
+      expect(gate.pass, ep).toBe(false);
+      expect(gate.reason, ep).toBe('protected-route-collision');
+    }
+  });
+
   it('rejects prefix, case and slash variants of a protected route', () => {
     for (const ep of ['/api/conf', '/API/CONFIG', '/api//config']) {
       const gate = verifyDelta(
