@@ -229,6 +229,16 @@ redirect_own_output() {
   exec >>"$FREEBUFF_LOG" 2>&1
 }
 
+# Mirror src/config.ts: any non-default profile lives in <base>/profiles/<id>.
+user_config_dir() {
+  local base="${FREEBUFF_CONFIG_DIR:-$HOME/.config/freebuff-ads-remover}"
+  if [[ -n "${FREEBUFF_PROFILE:-}" && "${FREEBUFF_PROFILE}" != "default" ]]; then
+    printf '%s/profiles/%s\n' "$base" "$FREEBUFF_PROFILE"
+  else
+    printf '%s\n' "$base"
+  fi
+}
+
 # Environment variables that can change, break, or hijack the patched app and
 # the node/bun children it spawns. The .desktop entry launches us from the GUI
 # session, so anything exported there reaches Electron and its orchestrator
@@ -363,14 +373,15 @@ main() {
 
     # Feed sync (opt-in): fetch + verify + materialize a signed heal manifest.
     # Fail-open: any failure leaves the existing rules in place.
-    USER_CONFIG="${FREEBUFF_CONFIG_DIR:-$HOME/.config/freebuff-ads-remover}/config.json"
+    USER_CONFIG_DIR="$(user_config_dir)"
+    USER_CONFIG="$USER_CONFIG_DIR/config.json"
     FEED_ENABLED="$("$NODE_BIN" "$EXTENSION_DIR/bin/farbuff.mjs" config-get --dir "$USER_CONFIG" feed.enabled 2>/dev/null || echo false)"
     FEED_URL="$("$NODE_BIN" "$EXTENSION_DIR/bin/farbuff.mjs" config-get --dir "$USER_CONFIG" feed.url 2>/dev/null || echo "")"
     FEED_KEY="$("$NODE_BIN" "$EXTENSION_DIR/bin/farbuff.mjs" config-get --dir "$USER_CONFIG" feed.publicKey 2>/dev/null || echo "")"
     FEED_PREV_KEY="$("$NODE_BIN" "$EXTENSION_DIR/bin/farbuff.mjs" config-get --dir "$USER_CONFIG" feed.previousPublicKey 2>/dev/null || echo "")"
     FEED_KILL="$("$NODE_BIN" "$EXTENSION_DIR/bin/farbuff.mjs" config-get --dir "$USER_CONFIG" feed.killSwitch 2>/dev/null || echo false)"
     if [[ "$FEED_ENABLED" == "true" ]]; then
-      FEED_PUBLIC_KEY="$FEED_KEY" FEED_PREVIOUS_PUBLIC_KEY="$FEED_PREV_KEY" FREEBUFF_FEED_KILL_SWITCH="$FEED_KILL" "$NODE_BIN" "$EXTENSION_DIR/scripts/feed-sync.mjs" --manifest "${FREEBUFF_FEED_URL:-$FEED_URL}" --config-dir "${FREEBUFF_CONFIG_DIR:-$HOME/.config/freebuff-ads-remover}" || echo "Feed sync failed; continuing with existing rules." >&2
+      FEED_PUBLIC_KEY="$FEED_KEY" FEED_PREVIOUS_PUBLIC_KEY="$FEED_PREV_KEY" FREEBUFF_FEED_KILL_SWITCH="$FEED_KILL" "$NODE_BIN" "$EXTENSION_DIR/scripts/feed-sync.mjs" --manifest "${FREEBUFF_FEED_URL:-$FEED_URL}" --config-dir "$USER_CONFIG_DIR" || echo "Feed sync failed; continuing with existing rules." >&2
     fi
 
     # Inbound relay (opt-in): submit redacted miss envelopes. Fail-open.

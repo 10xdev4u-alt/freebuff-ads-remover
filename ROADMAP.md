@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 133; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 134; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1178,6 +1178,14 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       uses `__dirname`-based resolution like `cmdUpdate`/`cmdDoctor`.
       `tests/cli.test.ts` pins invocation from another cwd. No `AD_ENDPOINTS`
       or page-API change.
+
+### Wave 134 — Launcher profile config path
+- [x] `fix(launcher): resolve config dir with profile` — the launcher read feed,
+      inbound and outbound settings from the base config and wrote feed rules
+      there, while the extension loads `<base>/profiles/<id>` for a non-default
+      `FREEBUFF_PROFILE`. A new `user_config_dir` helper mirrors `src/config.ts`;
+      config-get and feed-sync now use the resolved dir. `tests/launcher-env.test.ts`
+      pins profile/default/unset cases. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
