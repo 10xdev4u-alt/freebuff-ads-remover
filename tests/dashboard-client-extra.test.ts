@@ -231,6 +231,16 @@ describe('dashboard client extra', () => {
     expect(canvas.width).toBe(120);
   });
 
+  it('renders quiet minutes as zero points in the sparkline', () => {
+    api().install({ hideSelectors: HIDE_SELECTORS });
+    const snap = emptySnapshot();
+    snap.perMinute = [{ minute: 40, count: 5 }, { minute: 42, count: 5 }];
+    api().update(snap);
+    const points = (shadowEl('.spark-line').getAttribute('points') ?? '').split(/\s+/);
+    expect(points).toHaveLength(3);
+    expect(points[1]?.split(',')[1]).toBe('27.0');
+  });
+
   it('renders the heat grid from per-minute buckets', () => {
     api().install({ hideSelectors: HIDE_SELECTORS });
     const snap = emptySnapshot();

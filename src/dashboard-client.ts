@@ -832,9 +832,17 @@ import type { AdStage, BlockEvent, FarBuffShieldApi, ShieldInstallOptions, Stats
     const width = 72;
     const height = 30;
     const pad = 3;
-    const vals = buckets.map((bucket) => bucket.count);
+    const minutes = buckets.map((bucket) => bucket.minute);
+    const first = Math.min(...minutes);
+    const last = Math.max(...minutes);
+    const start = Math.max(first, last - 29);
+    const counts = new Map(buckets.map((bucket) => [bucket.minute, bucket.count]));
+    // perMinute is sparse: rebuild a contiguous axis so quiet minutes render
+    // as zero points instead of collapsing the gap.
+    const vals: number[] = [];
+    for (let minute = start; minute <= last; minute++) vals.push(counts.get(minute) ?? 0);
     const max = Math.max(1, ...vals);
-    const step = buckets.length > 1 ? (width - pad * 2) / (buckets.length - 1) : 0;
+    const step = vals.length > 1 ? (width - pad * 2) / (vals.length - 1) : 0;
     const pts = vals.map(
       (v, i) => `${(pad + i * step).toFixed(1)},${(height - pad - (v / max) * (height - pad * 2)).toFixed(1)}`,
     );
