@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 151; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 152; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1348,6 +1348,16 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       known-good snapshot. `tests/promotion-extra.test.ts` pins that the heal
       no longer restores the rejected route. No `AD_ENDPOINTS` or page-API
       change.
+
+### Wave 152 — AST-aware re-patch
+- [x] `fix(patch): re-bake a loader that is not genuinely live` — the patcher
+      treated "begin marker and entry substring anywhere" as already patched,
+      so a mangled loader that `check-injection.mjs` rejected was never
+      re-patched; the app relaunched unpatched every boot. `scripts/lib/injection-check.mjs`
+      now shares `requireOffsets`/`hasLiveLoader` with both scripts, and the
+      patcher's fast path only returns for a real in-block `require("<entry>")`
+      call. `tests/patch-freebuff-app.test.ts` pins the comment-only fixture.
+      No `AD_ENDPOINTS` or page-API change.
 
 ---
 
