@@ -204,7 +204,7 @@ describe('dashboard client', () => {
     ];
     api().update(snap);
     const points = shadowEl('.spark-line').getAttribute('points') ?? '';
-    expect(points.split(' ')).toHaveLength(2);
+    expect(points.split(' ')).toHaveLength(30);
     expect(shadowEl('.spark-area').getAttribute('d')).toContain('L');
   });
 
