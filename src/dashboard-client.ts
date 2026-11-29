@@ -735,7 +735,10 @@ import type { AdStage, BlockEvent, FarBuffShieldApi, ShieldInstallOptions, Stats
         if (editable) return;
       }
       event.preventDefault();
-      setOpen(s, s.bound.panel.hasAttribute('hidden'));
+      const opening = s.bound.panel.hasAttribute('hidden');
+      setOpen(s, opening);
+      // Match the close button: don't strand focus inside a hidden panel.
+      if (!opening) s.bound.badge.focus();
     };
     s.shortcut = onShortcut;
     s.host.ownerDocument.addEventListener('keydown', onShortcut);

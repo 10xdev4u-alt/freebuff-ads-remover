@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 152; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 153; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.6/94.3/91.3/95.9.
+      lines/functions/branches/statements, and the suite holds 97.7/94.3/91.4/95.9.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -1350,7 +1350,7 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       change.
 
 ### Wave 152 — AST-aware re-patch
-- [x] `fix(patch): re-bake a loader that is not genuinely live` — the patcher
+- [x] `fix(patch): AST-check the live loader` — the patcher
       treated "begin marker and entry substring anywhere" as already patched,
       so a mangled loader that `check-injection.mjs` rejected was never
       re-patched; the app relaunched unpatched every boot. `scripts/lib/injection-check.mjs`
@@ -1358,6 +1358,14 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       patcher's fast path only returns for a real in-block `require("<entry>")`
       call. `tests/patch-freebuff-app.test.ts` pins the comment-only fixture.
       No `AD_ENDPOINTS` or page-API change.
+
+### Wave 153 — Shortcut focus return
+- [x] `fix(client): restore focus when shortcut closes panel` — the close
+      button returned focus to the badge, but Alt+Shift+D left the active
+      element inside the now-hidden panel, breaking keyboard and screen-reader
+      navigation. The shortcut now mirrors the button on the closing branch.
+      `tests/dashboard-client-shortcut.test.ts` pins the focus transition. No
+      `AD_ENDPOINTS` or page-API change.
 
 ---
 

@@ -52,6 +52,17 @@ describe('in-page dashboard shortcut', () => {
     expect(shadowEl('.badge').getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('returns focus to the badge when the shortcut closes the panel', () => {
+    press();
+    const ledger = shadowEl('[data-view-btn="ledger"]');
+    ledger.focus();
+    expect(document.querySelector('#far-shield-host')?.shadowRoot?.activeElement).toBe(ledger);
+
+    press();
+    expect(api().isOpen()).toBe(false);
+    expect(document.querySelector('#far-shield-host')?.shadowRoot?.activeElement).toBe(shadowEl('.badge'));
+  });
+
   it('ignores key events that are not the exact combo', () => {
     const wrong: Partial<KeyboardEventInit>[] = [
       { altKey: false, shiftKey: false },
