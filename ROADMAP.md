@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 160; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 161; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1429,6 +1429,15 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       merged config now recomputes the directory exactly as at construction.
       `tests/shadow-capture.test.ts` pins the transition. No `AD_ENDPOINTS` or
       page-API change.
+
+### Wave 161 — Honest install corroboration
+- [x] `fix(inbound): skip envelopes without an install id` — the aggregator
+      folded hashless envelopes into a synthetic `"unknown"` install, so a
+      route seen by two installs plus one unidentified envelope reported three
+      installs and could pass `minInstalls`, inflating the triage issue and
+      self-heal candidates. Envelopes without an install hash are now skipped;
+      only identifiable installs corroborate. `tests/inbound-aggregate.test.ts`
+      pins the case. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
