@@ -46,6 +46,18 @@ describe('submitOutcomes', () => {
     expect(fs.readFileSync(logPath(), 'utf8')).toBe('');
   });
 
+  it('submits valid envelopes past a truncated line', async () => {
+    fs.writeFileSync(logPath(), `${envelope('/api/ad/a')}\n${envelope('/api/ad/b')}\n{"v":1,"at":3,"healHash":\n`);
+    const fetchMock = vi.fn((_url: string, _init?: { body?: string }) => Promise.resolve({ ok: true, status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await submitOutcomes('https://example.com/outcomes', 10);
+    expect(result).toEqual({ submitted: 2, status: 200 });
+    const body = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)) as { envelopes: { route: string }[] };
+    expect(body.envelopes.map((e) => e.route)).toEqual(['/api/ad/a', '/api/ad/b']);
+    expect(fs.readFileSync(logPath(), 'utf8')).toBe('');
+  });
+
   it('returns 204 when the log has no entries', async () => {
     fs.writeFileSync(logPath(), '\n\n');
     const result = await submitOutcomes('https://example.com/outcomes', 10);

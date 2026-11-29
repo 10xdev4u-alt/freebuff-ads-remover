@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 149; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 150; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.7/94.3/91.3/95.9.
+      lines/functions/branches/statements, and the suite holds 97.6/94.3/91.3/95.9.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -1320,12 +1320,23 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       change.
 
 ### Wave 149 — Audit script package path
-- [x] `fix(cli): resolve audit helper from install dir` — `cmdAudit()` built
+- [x] `fix(cli): resolve audit helper from package` — `cmdAudit()` built
       the helper path from `process.cwd()`, so an installed `farbuff audit`
       failed with `Cannot find module` from any directory other than the repo
       root. It now resolves from `__dirname` and spawns `process.execPath`,
       matching `update` and `feed-sync`. `tests/cli-entrypoint.test.ts` pins
       the command from an unrelated cwd. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 150 — Drainable relay logs
+- [x] `fix(relay): skip corrupt lines in miss/outcome logs` — one truncated
+      JSONL line made `MissLog`/`OutcomeLog` readers return `[]` and made both
+      submit paths throw before the POST, so valid envelopes could never drain
+      and the logs were never truncated. The shared readers now filter to
+      well-formed JSON objects, fixing `read()` and both submit paths together;
+      truncation uses the same filtered list, so no valid line is re-sent.
+      `tests/log-stores.test.ts`, `tests/proof-modules.test.ts` and
+      `tests/outcome-report-extra.test.ts` pin the behavior. Coverage claim
+      refreshed to 97.6/94.3/91.3/95.9. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

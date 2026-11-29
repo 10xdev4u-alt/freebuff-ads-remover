@@ -61,6 +61,21 @@ describe('miss-report', () => {
     expect(fs.readFileSync(log, 'utf8')).toBe('');
   });
 
+  it('submits valid envelopes past a truncated line', async () => {
+    const log = path.join(dir, 'miss-log.jsonl');
+    fs.writeFileSync(log, [
+      JSON.stringify({ v: 1, at: 1, route: '/api/ad/a' }),
+      JSON.stringify({ v: 1, at: 2, route: '/api/ad/b' }),
+      '{"v":1,"at":3,"route":',
+    ].join('\n') + '\n');
+    const fetchMock = vi.fn((_url: string, _init?: { body?: string }) => Promise.resolve({ ok: true, status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(submitMisses('https://example.test/submit', 10)).resolves.toEqual({ submitted: 2, status: 200 });
+    const body = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)) as { envelopes: unknown[] };
+    expect(body.envelopes).toHaveLength(2);
+    expect(fs.readFileSync(log, 'utf8')).toBe('');
+  });
+
   it('keeps the log when the submit fails', async () => {
     const log = path.join(dir, 'miss-log.jsonl');
     fs.writeFileSync(log, JSON.stringify({ v: 1, route: '/api/ad/a' }) + '\n');
