@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 126; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 127; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1121,6 +1121,14 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       HTML-significant characters are now JSON `\u` escapes, preserving parsing.
       `tests/pick-live-receipt.test.ts` pins the inert output. No `AD_ENDPOINTS`
       or page-API change.
+
+### Wave 127 — README verified-live truth
+- [x] `fix(ledger): gate README verified-live versions` — the FAQ named
+      0.0.169/170/186 while receipts prove 0.0.201/204/205, and no gate read
+      the claim. `checkLedger` now fails when the current live payload version
+      is absent from the README list; the claim was updated to the
+      receipt-backed versions. `tests/check-ledger.test.ts` pins the drift. No
+      `AD_ENDPOINTS` or page-API change.
 
 ---
 

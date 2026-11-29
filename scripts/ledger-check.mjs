@@ -259,6 +259,11 @@ export async function checkLedger(root, deps = {}) {
     const pkgVersion = pkg.value.version;
     const readmeBadge = readme.match(/version-(\d+\.\d+\.\d+)-blue/);
     if (readmeBadge && readmeBadge[1] !== pkgVersion) fail(`README badge ${readmeBadge[1]} != package ${pkgVersion}`);
+    const verifiedLive = readme.match(/Verified live on ([^;\n]+)/);
+    if (!verifiedLive) fail('README verified-live claim not found');
+    else if (latestLive?.payloadVersion && !verifiedLive[1].includes('`' + latestLive.payloadVersion + '`')) {
+      fail(`README verified-live versions missing current payload ${latestLive.payloadVersion}`);
+    }
     const changelog = read('CHANGELOG.md');
     const changelogTop = changelog.match(/## \[(\d+\.\d+\.\d+)\]/);
     if (changelogTop && changelogTop[1] !== pkgVersion) fail(`CHANGELOG top ${changelogTop[1]} != package ${pkgVersion}`);
