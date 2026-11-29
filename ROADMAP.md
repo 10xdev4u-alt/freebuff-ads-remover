@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 148; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 149; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1318,6 +1318,14 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       pins a 250-row log whose download matches `snapshot.total`. Coverage
       claim refreshed to 97.7/94.3/91.3/95.9. No `AD_ENDPOINTS` or page-API
       change.
+
+### Wave 149 — Audit script package path
+- [x] `fix(cli): resolve audit helper from install dir` — `cmdAudit()` built
+      the helper path from `process.cwd()`, so an installed `farbuff audit`
+      failed with `Cannot find module` from any directory other than the repo
+      root. It now resolves from `__dirname` and spawns `process.execPath`,
+      matching `update` and `feed-sync`. `tests/cli-entrypoint.test.ts` pins
+      the command from an unrelated cwd. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

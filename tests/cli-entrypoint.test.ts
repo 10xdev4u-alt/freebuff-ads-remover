@@ -170,6 +170,15 @@ describe('farbuff CLI entry point', () => {
     expect(result.stderr).toBe('');
   });
 
+  it('resolves the audit script from the install dir, not cwd', async () => {
+    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-audit-cwd-'));
+    cleanups.push(() => { fs.rmSync(elsewhere, { recursive: true, force: true }); });
+    const result = await run([bin, 'audit', path.join(elsewhere, 'missing-resources')], elsewhere, {});
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain('usage: audit-endpoints.mjs');
+    expect(result.stderr).not.toContain('Cannot find module');
+  });
+
   it('preserves command exit codes', async () => {
     const unknown = await run([bin, 'unknown-command'], repo, {});
     expect(unknown.code).toBe(2);

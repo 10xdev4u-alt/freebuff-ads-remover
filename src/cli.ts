@@ -271,8 +271,10 @@ function cmdConfigExport(flags: Record<string, string | boolean>): number {
 function cmdAudit(positional: string[]): number {
   const resources = positional[0];
   /* v8 ignore next */ if (!resources) { console.error('Usage: farbuff audit <resources-dir>'); return 2; }
-  // delegate to script via child process
-  const r = spawnSync('node', [path.join(process.cwd(), 'scripts', 'audit-endpoints.mjs'), resources], { stdio: 'inherit' });
+  // cli.js is compiled into dist/, so resolve the helper from the package
+  // root like update/feed-sync do; cwd made audits fail for installed users.
+  const script = path.join(__dirname, '..', 'scripts', 'audit-endpoints.mjs');
+  const r = spawnSync(process.execPath, [script, resources], { stdio: 'inherit' });
   return r.status ?? 1;
 }
 
