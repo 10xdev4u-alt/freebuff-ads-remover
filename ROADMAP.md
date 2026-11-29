@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 146; Freebuff 0.0.205).
+Last updated: 2026-11-29 (Wave 147; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1300,6 +1300,15 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       config file touched. `tests/feed.test.ts` pins unchanged rules and state
       under a signed rollback with the switch on. No `AD_ENDPOINTS` or page-API
       change.
+
+### Wave 147 — Observe ad-class changes
+- [x] `fix(dom): sweep nodes whose ad class appears later` — `observeRoot()`
+      watched only `childList`, so a node inserted as neutral and later given
+      an ad class never triggered another sweep; on the hosted workspace,
+      where CSS fallback is off, the ad stayed visible. The observer now also
+      watches `class` and `data-ad-surface` attribute changes, with `schedule()`
+      still batching passes. `tests/dom-remover-runtime.test.ts` pins the
+      post-insertion class update. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

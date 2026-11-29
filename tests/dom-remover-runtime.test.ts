@@ -54,6 +54,21 @@ describe('DomArmor runtime lifecycle', () => {
     expect(api.stats.removed).toBe(2);
   });
 
+  it('removes a node whose class becomes an ad selector after insertion', async () => {
+    const api = arm(['.ad']);
+    const el = ad('placeholder');
+    document.body.appendChild(el);
+    await flush();
+    expect(el.parentNode).not.toBeNull();
+
+    // A page update mutates an attribute on an existing node; no childList
+    // mutation happens, so the remover must observe attributes too.
+    el.className = 'ad';
+    await flush();
+    expect(el.parentNode).toBeNull();
+    expect(api.stats.removed).toBe(1);
+  });
+
   it('does not let a torn-down instance act after popstate', async () => {
     const api = arm(['.old']);
     await flush();
