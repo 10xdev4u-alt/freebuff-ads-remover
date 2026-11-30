@@ -67,6 +67,7 @@ let runtimeVerifier: RuntimeVerifier | null = null;
 let ghostRuntime: GhostRuntime | null = null;
 let verifyService: VerifyServiceHandle | null = null;
 let verifyTimer: ReturnType<typeof setTimeout> | null = null;
+let promotionEngine: PromotionEngine | null = null;
 const crashGuard = createCrashGuard();
 
 // Machine-readable proof that activate() reached its success path. The load
@@ -117,11 +118,12 @@ export function activate(session?: unknown, electronApi?: ElectronApi): boolean 
     const missLog = new MissLog(getConfigDir() + '/miss-log.jsonl');
     const outcomeLog = new OutcomeLog(getConfigDir() + '/outcomes.jsonl');
     const registry = loadEffectiveRegistry(getConfigDir());
-    const promotionEngine = new PromotionEngine({ promoteAfter: config.shield.promoteAfter, enabled: config.shield.autoHeal, registry, statePath: getConfigDir() + '/shield-state.json', maxPromotedRules: config.shield.maxPromotedRules, rollbackOnFailure: config.shield.rollbackOnFailure, corpusDir: path.join(__dirname, '..', 'corpus'), configDir: getConfigDir() });
-    promotionEngine.beginLaunch();
+    const engine = new PromotionEngine({ promoteAfter: config.shield.promoteAfter, enabled: config.shield.autoHeal, registry, statePath: getConfigDir() + '/shield-state.json', maxPromotedRules: config.shield.maxPromotedRules, rollbackOnFailure: config.shield.rollbackOnFailure, corpusDir: path.join(__dirname, '..', 'corpus'), configDir: getConfigDir() });
+    promotionEngine = engine;
+    engine.beginLaunch();
     // Promotion engine (opt-in via shield.autoHeal).
-    interceptor = new AdInterceptor(config, logger, statsStore, shadowCapture, registry, blockLog, missLog, (route) => { promotionEngine.observe('route:' + route); void promotionEngine.tick(); }, outcomeLog);
-    promotionEngine.setInterceptor(interceptor);
+    interceptor = new AdInterceptor(config, logger, statsStore, shadowCapture, registry, blockLog, missLog, (route) => { engine.observe('route:' + route); void engine.tick(); }, outcomeLog);
+    engine.setInterceptor(interceptor);
     cssInjector = new CssInjector(config, logger, registry);
     dashboard = new Dashboard(statsStore, logger, { enabled: config.dashboard, blockLog });
     electronHook = new ElectronHook(interceptor, cssInjector, logger, dashboard, config.domRemoval, config);
@@ -228,6 +230,9 @@ export function deactivate(): void {
     electronHook?.deactivate();
     ghostRuntime?.deactivate();
     unwatchConfig?.();
+    // Observations are debounced; flush them before quit so this launch counts
+    // and the next boot can meet promoteAfter without an extra launch.
+    promotionEngine?.stateStore().flush();
     logger?.info('Freebuff Ads Remover deactivated');
   } catch (err) {
     console.error('[freebuff-ads-remover] Deactivation failed:', err);
@@ -242,6 +247,7 @@ export function deactivate(): void {
     dashboard = null;
     ghostRuntime = null;
     unwatchConfig = null;
+    promotionEngine = null;
   }
 }
 
