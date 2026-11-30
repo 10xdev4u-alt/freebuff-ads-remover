@@ -89,6 +89,29 @@ describe('logger formatting and file sink', () => {
     expect(fs.readFileSync(file, 'utf8')).toContain('[INFO] file line');
   });
 
+  it('writes logs under the configured profile dir', () => {
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'fb-log-cfg-'));
+    const oldDir = process.env.FREEBUFF_CONFIG_DIR;
+    const oldProfile = process.env.FREEBUFF_PROFILE;
+    const home = tempHome();
+    process.env.FREEBUFF_CONFIG_DIR = base;
+    process.env.FREEBUFF_PROFILE = 'work';
+    try {
+      const logger = new Logger('info', true);
+      logger.info('profile line');
+      const file = path.join(base, 'profiles', 'work', 'extension.log');
+      expect(logger.getLogPath()).toBe(file);
+      expect(fs.existsSync(file)).toBe(true);
+      expect(fs.existsSync(path.join(home, '.config', 'freebuff-ads-remover', 'extension.log'))).toBe(false);
+    } finally {
+      if (oldDir === undefined) delete process.env.FREEBUFF_CONFIG_DIR;
+      else process.env.FREEBUFF_CONFIG_DIR = oldDir;
+      if (oldProfile === undefined) delete process.env.FREEBUFF_PROFILE;
+      else process.env.FREEBUFF_PROFILE = oldProfile;
+      fs.rmSync(base, { recursive: true, force: true });
+    }
+  });
+
   it('swallows a failing file write', () => {
     tempHome();
     const dir = path.join(process.env.HOME as string, '.config', 'freebuff-ads-remover');
