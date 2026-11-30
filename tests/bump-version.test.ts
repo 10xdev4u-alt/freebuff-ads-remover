@@ -18,7 +18,7 @@ function makeFixture() {
   }, null, 2) + '\n');
   write(
     'README.md',
-    '# Title\n\n[![Version: 1.27.0](https://img.shields.io/badge/version-1.27.0-blue)](CHANGELOG.md)\n\n| [Changelog](CHANGELOG.md) | Release history (current: `1.27.0`) |\n\nbody\n',
+    '# Title\n\n[![Version: 1.27.0](https://img.shields.io/badge/version-1.27.0-blue)](CHANGELOG.md)\n\n| [Changelog](CHANGELOG.md) | Release history (current: `1.27.0`) |\n\nAppImage builds. Verified live on `0.0.204` and `0.0.205`; current.\n\nbody\n',
   );
   write(
     'CHANGELOG.md',
@@ -140,6 +140,8 @@ describe('applyVersionBump', () => {
       '<span class="line" data-l="✓ verified against Freebuff 0.0.206">✓ verified against Freebuff 0.0.206</span>',
     );
     expect(html).not.toMatch(/verified against Freebuff 0\.0\.205/);
+    const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+    expect(readme).toMatch(/Verified live on [^;\n]*`0\.0\.206`/);
     expect(html.match(/verified against Freebuff 0\.0\.206/g)).toHaveLength(3);
     expect(html).toContain('<p>untouched</p>');
   });

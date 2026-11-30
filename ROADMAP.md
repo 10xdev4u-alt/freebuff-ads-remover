@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 203; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 204; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1770,6 +1770,14 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       proof read that as "no ads observed". It now exits non-zero without
       writing. `tests/inbound-aggregate.test.ts` pins the missing-build case.
       No `AD_ENDPOINTS` or page-API change.
+
+### Wave 204 — Bump verified-live versions
+- [x] `fix(release): include verified-live list in version bumps` — `bump-version.mjs`
+      updated the badge, docs table, index and marker but not the README FAQ's
+      "Verified live on" list, so the next payload cut produced a release PR that
+      failed the repo's own ledger gate. The bump now appends the new payload
+      idempotently. `tests/bump-version.test.ts` pins both cases. No
+      `AD_ENDPOINTS` or page-API change.
 
 ---
 
