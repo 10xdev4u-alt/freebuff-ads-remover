@@ -116,6 +116,32 @@ describe('verify-service endpoints', () => {
     await h?.close();
   });
 
+  it('routes health and report with query strings', async () => {
+    const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } as any;
+    const report = { pass: true, probes: [], reason: undefined };
+    const verifier = {
+      run: vi.fn().mockResolvedValue(report),
+      getLastReport: vi.fn().mockReturnValue(report),
+    } as any;
+    const dir = tmp('vs-query-');
+    const h = await startVerifyService(
+      { enabled: true, port: 0, tokenPath: path.join(dir, 'verify.json') }, verifier, logger, '9.9.9',
+    );
+    try {
+      const port = h?.port as number;
+      const health = await get(port, '/health?probe=1');
+      expect(health.status).toBe(200);
+      expect((await health.json() as { ok: boolean }).ok).toBe(true);
+
+      const rep = await get(port, '/report?probe=1', {
+        headers: { authorization: `Bearer ${h?.token}` },
+      });
+      expect(rep.status).toBe(200);
+    } finally {
+      await h?.close();
+    }
+  });
+
   it('reports no-report-yet and 500 on a failing verifier', async () => {
     const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } as any;
     const verifier = {
