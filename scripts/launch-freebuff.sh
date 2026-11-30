@@ -386,8 +386,9 @@ main() {
 
     # Inbound relay (opt-in): submit redacted miss envelopes. Fail-open.
     INBOUND_ENABLED="$("$NODE_BIN" "$EXTENSION_DIR/bin/farbuff.mjs" config-get --dir "$USER_CONFIG" inbound.enabled 2>/dev/null || echo false)"
-    if [[ "$INBOUND_ENABLED" == "true" && -n "${FREEBUFF_INBOUND_URL:-}" ]]; then
-      "$NODE_BIN" "$EXTENSION_DIR/bin/farbuff.mjs" submit-misses --url "$FREEBUFF_INBOUND_URL" >/dev/null 2>&1 || echo "Inbound submit failed; continuing." >&2
+    INBOUND_URL="${FREEBUFF_INBOUND_URL:-$("$NODE_BIN" "$EXTENSION_DIR/bin/farbuff.mjs" config-get --dir "$USER_CONFIG" inbound.submitUrl 2>/dev/null || echo "")}"
+    if [[ "$INBOUND_ENABLED" == "true" && -n "$INBOUND_URL" ]]; then
+      "$NODE_BIN" "$EXTENSION_DIR/bin/farbuff.mjs" submit-misses --url "$INBOUND_URL" >/dev/null 2>&1 || echo "Inbound submit failed; continuing." >&2
     fi
 
     # patch_resources reports its own failure; keep the documented fail-open
@@ -396,8 +397,9 @@ main() {
 
     # Outbound relay (opt-in): submit wild outcome envelopes. Fail-open.
     OUTBOUND_ENABLED="$("$NODE_BIN" "$EXTENSION_DIR/bin/farbuff.mjs" config-get --dir "$USER_CONFIG" outbound.enabled 2>/dev/null || echo false)"
-    if [[ "$OUTBOUND_ENABLED" == "true" && -n "${FREEBUFF_OUTBOUND_URL:-}" ]]; then
-      "$NODE_BIN" "$EXTENSION_DIR/bin/farbuff.mjs" submit-outcomes --url "$FREEBUFF_OUTBOUND_URL" >/dev/null 2>&1 || echo "Outbound submit failed; continuing." >&2
+    OUTBOUND_URL="${FREEBUFF_OUTBOUND_URL:-$("$NODE_BIN" "$EXTENSION_DIR/bin/farbuff.mjs" config-get --dir "$USER_CONFIG" outbound.submitUrl 2>/dev/null || echo "")}"
+    if [[ "$OUTBOUND_ENABLED" == "true" && -n "$OUTBOUND_URL" ]]; then
+      "$NODE_BIN" "$EXTENSION_DIR/bin/farbuff.mjs" submit-outcomes --url "$OUTBOUND_URL" >/dev/null 2>&1 || echo "Outbound submit failed; continuing." >&2
     fi
 
     # Integrity check: confirm the loader marker survived into the repacked asar.
