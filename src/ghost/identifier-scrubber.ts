@@ -23,14 +23,23 @@ export function isAdContext(payload: unknown, signatures: string[]): boolean {
 }
 
 export function scrubPayload(payload: unknown, fields: string[]): unknown {
-  if (!payload || typeof payload !== 'object') return payload;
-  const clone = Array.isArray(payload) ? [...(payload as unknown[])] : { ...(payload as Record<string, unknown>) };
-  for (const f of fields) {
-    if (Object.prototype.hasOwnProperty.call(clone, f)) {
-      (clone as Record<string, unknown>)[f] = '[redacted]';
+  // Ad-context detection is deep (JSON.stringify), so redaction must be deep
+  // too. Reuse cloned nodes for cycles to keep circular payloads safe.
+  const visited = new WeakMap<object, unknown>();
+  const walk = (value: unknown): unknown => {
+    if (!value || typeof value !== 'object') return value;
+    const seen = visited.get(value);
+    if (seen) return seen;
+    const clone: Record<string, unknown> = Array.isArray(value)
+      ? [...(value as unknown[])] as unknown as Record<string, unknown>
+      : { ...(value as Record<string, unknown>) };
+    visited.set(value, clone);
+    for (const key of Object.keys(clone)) {
+      clone[key] = fields.includes(key) ? '[redacted]' : walk(clone[key]);
     }
-  }
-  return clone;
+    return clone;
+  };
+  return walk(payload);
 }
 
 export function installScrubber(signatures: string[], fields: string[], host: { postMessage: (m: unknown, t?: string, tr?: Transferable[]) => void } = (globalThis as unknown as { window: { postMessage: (m: unknown, t?: string, tr?: Transferable[]) => void } }).window): { uninstall: () => void } {

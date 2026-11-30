@@ -107,6 +107,28 @@ describe('identifier scrubber', () => {
     expect(out).not.toBe(original);
   });
 
+  it('redacts identifiers nested inside an ad-context payload', () => {
+    const msg = {
+      event: 'impression',
+      ctx: { adSlot: 'slot-42', slotId: 'SECRET', impressionId: 'IMP' },
+    };
+    const out = scrubPayload(msg, ['slotId', 'impressionId', 'clientId']) as {
+      ctx: { slotId: string; impressionId: string; adSlot: string };
+    };
+    expect(out.ctx.slotId).toBe('[redacted]');
+    expect(out.ctx.impressionId).toBe('[redacted]');
+    expect(out.ctx.adSlot).toBe('slot-42');
+    expect(msg.ctx.slotId).toBe('SECRET');
+  });
+
+  it('redacts nested identifiers without hanging on circular payloads', () => {
+    const msg: Record<string, unknown> = { adSlot: 'x', ctx: { slotId: 'SECRET' } };
+    msg.self = msg;
+    const out = scrubPayload(msg, ['slotId']) as { ctx: { slotId: string }; self: unknown };
+    expect(out.ctx.slotId).toBe('[redacted]');
+    expect(out.self).toBe(out);
+  });
+
   it('installs a postMessage scrubber that can be uninstalled once', () => {
     const sent: unknown[] = [];
     const host = { postMessage: (m: unknown) => sent.push(m) };
