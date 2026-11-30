@@ -16,6 +16,14 @@ describe('discovery extra branches', () => {
     expect(discover(entries, 3)).toHaveLength(0);
   });
 
+  it('does not propose protected first-party segments as ad candidates', () => {
+    const entries = [
+      ...Array.from({ length: 3 }, () => entry('/api/threads/recent')),
+      ...Array.from({ length: 3 }, () => entry('/api/profile/ads')),
+    ];
+    expect(discover(entries, 3)).toEqual([]);
+  });
+
   it('sorts candidates by count descending', () => {
     const entries = [
       entry('/api/ad/common'),

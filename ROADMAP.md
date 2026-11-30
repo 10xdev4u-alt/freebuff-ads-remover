@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 180; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 181; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1601,12 +1601,20 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       pins both stale and current cases. No `AD_ENDPOINTS` or page-API change.
 
 ### Wave 180 — Route verify by pathname
-- [x] `fix(verify): ignore query strings when routing endpoints` — the loopback
+- [x] `fix(verify): route by pathname only` — the loopback
       service matched `req.url` exactly, so `/health?probe=1` returned 401 and
       `/report?x=1` 404 with a valid token, while `/export` already parsed its
       query. Routing now uses the pathname for health/verify/report.
       `tests/verify-service-extra.test.ts` pins the query cases. Coverage claim
       refreshed to 97.7/94.3/91.2/95.9. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 181 — Protect discovery segments
+- [x] `fix(discover): skip classifier-protected first-party segments` — the
+      token regex matched "ad" inside "threads", so `farbuff discover` proposed
+      `/api/threads/*` and `/api/profile/*` as sponsorBreak candidates even
+      though the classifier treats them as definitively non-ad. Discovery now
+      reuses `NOT_AD_SEGMENTS`. `tests/discovery-extra.test.ts` pins both cases.
+      No `AD_ENDPOINTS` or page-API change.
 
 ---
 
