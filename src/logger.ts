@@ -1,6 +1,6 @@
 import { appendFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { homedir } from 'node:os';
+import { getConfigDir } from './config.js';
 
 type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
@@ -57,7 +57,7 @@ export class Logger {
   constructor(level: LogLevel = 'info', logToFile = true) {
     this.level = level;
     this.logToFile = logToFile;
-    this.logPath = join(homedir(), '.config', 'freebuff-ads-remover', 'extension.log');
+    this.logPath = join(getConfigDir(), 'extension.log');
   }
 
   setLevel(level: LogLevel): void {
@@ -112,7 +112,7 @@ export class Logger {
 
   private writeToFile(line: string): void {
     try {
-      const dir = join(homedir(), '.config', 'freebuff-ads-remover');
+      const dir = getConfigDir();
       if (!existsSync(dir)) {
         mkdirSync(dir, { recursive: true });
       }
