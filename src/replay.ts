@@ -6,7 +6,7 @@ import type { ShadowEntry } from './shadow-capture.js';
 
 export interface ReplayMatcher {
   /** Returns true if the URL/path should be blocked. */
-  isBlocked(path: string): boolean;
+  isBlocked(path: string, endpoint?: string): boolean;
   endpoints: number;
 }
 
@@ -30,7 +30,9 @@ export function replay(entries: ShadowEntry[], matcher: ReplayMatcher, opts?: { 
 
   for (const e of entries) {
     const wasAd = e.decision.blocked;
-    const candidateBlocks = matcher.isBlocked(e.path);
+    // Host-rule blocks are only reproducible with the host the capture
+    // recorded in decision.endpoint; the scrubbed origin hash cannot recover it.
+    const candidateBlocks = matcher.isBlocked(e.path, e.decision.endpoint);
     if (wasAd) {
       ads++;
       if (candidateBlocks) adsBlocked++;
