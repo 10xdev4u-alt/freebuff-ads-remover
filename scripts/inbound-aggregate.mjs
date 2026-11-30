@@ -20,8 +20,15 @@ const envelopes = Array.isArray(data) ? data : (data.envelopes ?? []);
 const CONTROL = new Set(['/healthz', '/api/account/usage', '/api/user/me', '/api/auth/session', '/api/config']);
 
 let classifyRoute;
-try { classifyRoute = require('../dist/candidates.js').classifyRoute; } catch (e) { 
-  classifyRoute = (r) => ({ candidate: false, confidence: 0, signals: [] });
+try { classifyRoute = require('../dist/candidates.js').classifyRoute; } catch (e) {
+  // A missing build must not look like "no ads observed": that empty artifact
+  // is consumed as proof by upstream-proof and self-heal.
+  console.error('classifier unavailable (build dist/):', e.message);
+  process.exit(1);
+}
+if (typeof classifyRoute !== 'function') {
+  console.error('classifier unavailable: build dist/');
+  process.exit(1);
 }
 
 const groups = new Map();

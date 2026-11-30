@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 202; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 203; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1756,12 +1756,20 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       saved-rule collision. No `AD_ENDPOINTS` or page-API change.
 
 ### Wave 202 — Preserve state across re-mount
-- [x] `fix(dashboard): keep session state on recovery re-mount` — when the host
+- [x] `fix(dashboard): preserve session state on re-mount` — when the host
       was removed, `update()` re-mounted a fresh state that zeroed the "hidden
       in page" counter and closed the panel. Recovery now carries counters and
       open state; ordinary installs still start clean.
       `tests/dashboard-client.test.ts` pins both. Coverage claim refreshed to
       97.7/94.3/91.2/95.9. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 203 — Fail closed without a classifier
+- [x] `fix(inbound): fail when the classifier build is missing` — the aggregator
+      stubbed `classifyRoute` to reject every route when `dist/candidates.js`
+      was absent, then wrote a plausible empty artifact and exited 0; upstream
+      proof read that as "no ads observed". It now exits non-zero without
+      writing. `tests/inbound-aggregate.test.ts` pins the missing-build case.
+      No `AD_ENDPOINTS` or page-API change.
 
 ---
 
