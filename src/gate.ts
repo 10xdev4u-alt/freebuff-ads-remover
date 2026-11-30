@@ -9,6 +9,7 @@ import { getConfigDir } from './config.js';
 import { DEFAULT_CONFIG } from './types.js';
 import { Logger } from './logger.js';
 import { loadEffectiveRegistry, type RuleRegistry } from './rule-registry.js';
+import { hasProtectedCollision } from './protected-routes.js';
 
 export interface GateReport {
   corpus: { entries: number; ads: number; controls: number; version: string };
@@ -27,8 +28,15 @@ export function runGate(corpusDir: string, registry?: RuleRegistry): GateReport 
   // The gate verifies rules, not the local user's toggles: a preset or an
   // enabled:false in config.json must not turn shipped rules into false misses.
   // Only the rule registry is profile-dependent, not the interception config.
+  const effective = registry ?? loadEffectiveRegistry(getConfigDir());
+  // The golden corpus only carries a subset of the known first-party controls,
+  // so corpus recall/precision alone can green-light a rule that blocks login
+  // or profile routes. Use the same guard as verifyDelta.
+  if (hasProtectedCollision(effective.current().endpoints)) {
+    return { corpus: { entries: entries.length, ads: 0, controls: 0, version: String(manifest.version) }, candidate: { endpoints: 0 }, recall: 0, precision: 0, missedAds: [], falsePositives: [], pass: false, reason: 'protected-route-collision' };
+  }
   const interceptor = new AdInterceptor(
-    DEFAULT_CONFIG, logger, undefined, undefined, registry ?? loadEffectiveRegistry(getConfigDir()),
+    DEFAULT_CONFIG, logger, undefined, undefined, effective,
   );
 
   const goldenAds = entries.filter((e) => e.label === 'ad');

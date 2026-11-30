@@ -1,6 +1,6 @@
 import { loadCorpus } from './corpus.js';
-import { CORE_ROUTES, NOT_AD_SEGMENTS, isFirstPartyHost } from './candidates.js';
-import { matchRoute } from './url-match.js';
+import { isFirstPartyHost } from './candidates.js';
+import { hasProtectedCollision } from './protected-routes.js';
 import type { RuleDelta } from './rule-registry.js';
 import { RuleRegistry } from './rule-registry.js';
 import { AdInterceptor } from './interceptor.js';
@@ -17,20 +17,9 @@ export function verifyDelta(
 ): { pass: boolean; reason: string | undefined; recall: number; precision: number; missed: string[]; fps: string[] } {
   const { entries } = loadCorpus(corpusDir);
 
-  // Use the same normalized substring predicate as the runtime matcher: an
-  // exact-match check would let prefixes/case/slash variants block core routes
-  // that have no corpus sentinel.
-  const protectedCollision = (delta.addEndpoints).some((ep) => {
-    const segs = ep.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-    // NOT_AD_SEGMENTS includes hyphenated entries (survey-events), which the
-    // alphanumeric tokenizer can never produce. Match the classifier's
-    // raw-path-segment check as well, or a known first-party route slips by.
-    const pathSegs = ep.toLowerCase().split(/[/?#]/).filter(Boolean);
-    return segs.some((seg) => NOT_AD_SEGMENTS.has(seg))
-      || pathSegs.some((seg) => NOT_AD_SEGMENTS.has(seg))
-      || [...CORE_ROUTES].some((route) => matchRoute('https://freebuff.com' + route, ep));
-  });
-  if (protectedCollision) {
+  // Shared with runGate: an exact-match check would let prefixes/case/slash
+  // variants block core routes that have no corpus sentinel.
+  if (hasProtectedCollision(delta.addEndpoints)) {
     return { pass: false, reason: 'protected-route-collision', recall: 0, precision: 0, missed: [], fps: [] };
   }
 
