@@ -130,6 +130,19 @@ describe('bootstrap extra', () => {
     expect(() => activate(session, undefined)).not.toThrow();
   });
 
+  it('disposes the runtime verifier on deactivate', () => {
+    fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ verify: { enabled: true } }));
+    const dispose = vi.spyOn(RuntimeVerifier.prototype, 'dispose');
+    const { session } = fakeSession();
+    try {
+      expect(activate(session, undefined)).toBe(true);
+      deactivate();
+      expect(dispose).toHaveBeenCalledTimes(1);
+    } finally {
+      dispose.mockRestore();
+    }
+  });
+
   it('flushes debounced shield observations on deactivate', () => {
     fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ shield: { autoHeal: true, promoteAfter: 2 } }));
     const { session, captured } = fakeSession();

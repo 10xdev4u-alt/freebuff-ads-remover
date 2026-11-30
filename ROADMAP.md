@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 188; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 189; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1665,12 +1665,20 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       the flag. No `AD_ENDPOINTS` or page-API change.
 
 ### Wave 188 — Scope the sponsored catch-all
-- [x] `fix(css): exclude dedicated sponsored surfaces from catch-all` — the
+- [x] `fix(css): scope the sponsored catch-all` — the
       `sponsoredCard` selector `[class*="sponsored-"]` also matched
       `sponsored-task`/`sponsored-run` ads after those surfaces were disabled,
       so per-surface opt-outs were ignored across hiding layers. The catch-all
       now excludes both dedicated prefixes. `tests/per-surface-scoping.test.ts`
       pins the disabled/enabled cases. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 189 — Dispose verifier on quit
+- [x] `fix(bootstrap): dispose runtime verifier on deactivate` — `detachAll()`
+      detached debuggers but left the `web-contents-created` listener installed,
+      so new windows kept re-attaching CDP after deactivation. `deactivate()`
+      now also calls `dispose()`, removing that listener.
+      `tests/bootstrap-extra.test.ts` pins the call. No `AD_ENDPOINTS` or
+      page-API change.
 
 ---
 

@@ -227,6 +227,9 @@ export function deactivate(): void {
     if (verifyTimer) clearTimeout(verifyTimer);
     verifyService?.close().catch(() => {});
     runtimeVerifier?.detachAll();
+    // detachAll only detaches debuggers; the web-contents-created listener
+    // installed by watch() needs dispose() or new windows keep re-attaching.
+    runtimeVerifier?.dispose();
     electronHook?.deactivate();
     ghostRuntime?.deactivate();
     unwatchConfig?.();
