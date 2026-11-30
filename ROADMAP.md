@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 177; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 178; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1583,6 +1583,14 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       v1 tracking patterns now carry their canonical stage and outrank the
       prefix. `tests/interceptor.test.ts` pins the stage and stats counts. No
       `AD_ENDPOINTS` or page-API change.
+
+### Wave 178 — Replay host blocks
+- [x] `fix(replay): reconstruct host-rule blocks from captured endpoint` —
+      replay rebuilt every request as `https://x<path>`, so a host-based block
+      was reported as a missed ad against the very rule set that produced the
+      capture. The matcher now receives `decision.endpoint` and uses it as the
+      host when it is not a path. `tests/replay.test.ts` pins the fixed-point
+      case. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

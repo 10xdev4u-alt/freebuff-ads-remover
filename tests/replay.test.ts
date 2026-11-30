@@ -1,10 +1,45 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { replay } from '../src/replay.js';
+import { runCli } from '../src/cli.js';
 import type { ShadowEntry } from '../src/shadow-capture.js';
 
 function entry(path: string, blocked: boolean): ShadowEntry {
   return { v: 1, at: 1, method: 'GET', path, originHash: 'h', session: 's', decision: { blocked }, ms: 1 };
 }
+
+describe('replay host-based blocks', () => {
+  it('does not report a host block as missed against the same rule set', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'replay-host-'));
+    const oldDir = process.env.FREEBUFF_CONFIG_DIR;
+    process.env.FREEBUFF_CONFIG_DIR = dir;
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ enabled: true, adHosts: ['ads.example.com'] }));
+      const capture = path.join(dir, 'capture.jsonl');
+      fs.writeFileSync(capture, JSON.stringify({
+        v: 1, at: 1, method: 'GET', path: '/logo.png', originHash: 'h', session: 's',
+        decision: { blocked: true, endpoint: 'ads.example.com' }, ms: 1,
+      }) + '\n');
+      const rc = runCli(['replay', '--capture', capture]);
+      const report = JSON.parse(String(log.mock.calls.at(-1)?.[0] ?? '{}')) as {
+        capture: { ads: number }; recall: number; pass: boolean; missedAds: unknown[];
+      };
+      expect(rc).toBe(0);
+      expect(report.capture.ads).toBe(1);
+      expect(report.missedAds).toEqual([]);
+      expect(report.recall).toBe(1);
+      expect(report.pass).toBe(true);
+    } finally {
+      log.mockRestore();
+      if (oldDir === undefined) delete process.env.FREEBUFF_CONFIG_DIR;
+      else process.env.FREEBUFF_CONFIG_DIR = oldDir;
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
 
 describe('replay', () => {
   it('perfect precision and recall', () => {

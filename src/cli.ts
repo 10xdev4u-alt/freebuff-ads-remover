@@ -118,7 +118,12 @@ function cmdReplay(flags: Record<string, string | boolean>): number {
   const logger = new Logger('error', false);
   const interceptor = new AdInterceptor(config, logger);
   const matcher = {
-    isBlocked: (p: string) => interceptor.intercept(`https://x${p}`).blocked,
+    isBlocked: (p: string, endpoint?: string) => {
+      // Path-rule endpoints start with '/', so keep the synthetic host; host
+      // rules are bare hostnames and must use the captured endpoint to fire.
+      const host = endpoint && !endpoint.startsWith('/') ? endpoint : 'x';
+      return interceptor.intercept(`https://${host}${p}`).blocked;
+    },
     endpoints: ((interceptor as unknown as { patterns?: unknown[] }).patterns?.length) ?? 0,
   };
   const report = replay(entries as never, matcher, { recallFloor: config.shadow.recallFloor, precisionFloor: config.shadow.precisionFloor });
