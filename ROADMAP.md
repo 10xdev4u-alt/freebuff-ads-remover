@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 179; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 180; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.7/94.3/91.3/95.9.
+      lines/functions/branches/statements, and the suite holds 97.7/94.3/91.2/95.9.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -1593,12 +1593,20 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       case. No `AD_ENDPOINTS` or page-API change.
 
 ### Wave 179 — Scope auto-merge runs by SHA
-- [x] `fix(automerge): ignore stale workflow runs on bot branches` — the
+- [x] `fix(automerge): scope pending runs by sha` — the
       dispatcher's pending-run guard keyed only on branch and `total_count`, so
       a queued run from an older commit suppressed the check dispatch on the
       current head and stalled the bot release train. It now matches
       `head_sha` and pages through up to 100 runs. `tests/auto-merge-bot.test.ts`
       pins both stale and current cases. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 180 — Route verify by pathname
+- [x] `fix(verify): ignore query strings when routing endpoints` — the loopback
+      service matched `req.url` exactly, so `/health?probe=1` returned 401 and
+      `/report?x=1` 404 with a valid token, while `/export` already parsed its
+      query. Routing now uses the pathname for health/verify/report.
+      `tests/verify-service-extra.test.ts` pins the query cases. Coverage claim
+      refreshed to 97.7/94.3/91.2/95.9. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

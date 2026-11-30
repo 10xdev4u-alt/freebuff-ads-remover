@@ -58,6 +58,9 @@ export async function startVerifyService(
   }
 
   const server = http.createServer((req, res) => {
+    // Query strings are ordinary cache-busters/tracing params: route on the
+    // pathname only, as the /export branch already does.
+    const pathname = (req.url ?? '').split('?')[0] ?? '';
     const host = req.headers.host ?? '';
     // Fail closed: an absent Host (HTTP/1.0) must not bypass the rebinding
     // defense on the unauthenticated /health endpoint.
@@ -67,7 +70,7 @@ export async function startVerifyService(
       return;
     }
 
-    if (req.url === '/health' && req.method === 'GET') {
+    if (pathname === '/health' && req.method === 'GET') {
       res.setHeader('content-type', 'application/json');
       res.end(JSON.stringify({ ok: true, version: appVersion, appVersion }));
       return;
@@ -80,7 +83,7 @@ export async function startVerifyService(
       return;
     }
 
-    if (req.url === '/verify' && req.method === 'POST') {
+    if (pathname === '/verify' && req.method === 'POST') {
       void verifier
         .run()
         .then((report: VerificationReport) => {
@@ -94,7 +97,7 @@ export async function startVerifyService(
       return;
     }
 
-    if (req.url === '/report' && req.method === 'GET') {
+    if (pathname === '/report' && req.method === 'GET') {
       const report = verifier.getLastReport();
       res.setHeader('content-type', 'application/json');
       res.end(JSON.stringify(report ?? { pass: false, reason: 'no-report-yet' }));
