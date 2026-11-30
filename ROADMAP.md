@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 182; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 183; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1617,12 +1617,21 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       No `AD_ENDPOINTS` or page-API change.
 
 ### Wave 182 — Bind artifact despite stale corpus
-- [x] `fix(ledger): keep artifact binding independent of corpus drift` — the
+- [x] `fix(ledger): bind artifact despite stale corpus` — the
       shipped-artifact check was an `else if` after the stale-corpus warning, so
       a live-proof page with an old corpus hash could bind to any artifact and
       still pass `ledger:check`. The binding now runs independently whenever the
       page matches a committed receipt. `tests/check-ledger.test.ts` pins the
       stale-corpus + wrong-artifact case. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 183 — Ignore no-op rule deltas
+- [x] `fix(rules): skip version bump for empty deltas` — `RuleRegistry.apply()`
+      always incremented version, rewrote source and pushed rollback history,
+      even for the shipped empty delta, so a clean install reported a rule
+      version that never existed and trust attestation drifted. Empty deltas
+      now return the current set unchanged. `tests/rule-registry.test.ts` pins
+      the no-op; the feed-outcome test now adds a real feed rule. Coverage
+      claim refreshed to 97.7/94.3/91.2/95.9. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
