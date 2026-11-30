@@ -127,11 +127,26 @@ export function applyVersionBump(root, options) {
     `$1${version}`,
   );
   // The docs table repeats the current release; keep it in step with the badge.
-  const readmeFinal = swap(
+  const readmeTable = swap(
     readmeOut,
     'README.md',
     /(Release history \(current: `)\d+\.\d+\.\d+(`\))/g,
     `$1${version}$2`,
+  );
+  // The ledger gate requires the newest live payload in the FAQ list, so the
+  // bump must extend it or the auto-cut PR fails its own release check.
+  const readmeFinal = swap(
+    readmeTable,
+    'README.md',
+    /(Verified live on )([^;\n]+)(;)/,
+    (_match, prefix, list, suffix) => {
+      const versions = [...list.matchAll(/`(\d+\.\d+\.\d+)`/g)].map((m) => m[1]);
+      if (!versions.includes(payloadVersion)) versions.push(payloadVersion);
+      const rendered = versions.map((v, i) =>
+        (i === versions.length - 1 && versions.length > 1 ? 'and ' : '') + `\`${v}\``,
+      ).join(', ');
+      return prefix + rendered + suffix;
+    },
   );
 
   const changelogText = readText(root, 'CHANGELOG.md');
