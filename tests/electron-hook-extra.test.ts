@@ -29,11 +29,21 @@ function makeWebRequest() {
     errorOccurred: [],
   };
   return {
-    onBeforeRequest: vi.fn((_filter: unknown, l?: Listener) => { if (l) listeners.beforeRequest.push(l); }),
-    onHeadersReceived: vi.fn((l: Listener) => { listeners.headersReceived.push(l); }),
-    onBeforeRedirect: vi.fn((l: Listener) => { listeners.beforeRedirect.push(l); }),
-    onCompleted: vi.fn((l: Listener) => { listeners.completed.push(l); }),
-    onErrorOccurred: vi.fn((l: Listener) => { listeners.errorOccurred.push(l); }),
+    onBeforeRequest: vi.fn((_filter: unknown, l?: Listener | null) => {
+      if (l) listeners.beforeRequest.push(l); else listeners.beforeRequest.length = 0;
+    }),
+    onHeadersReceived: vi.fn((l: Listener | null) => {
+      if (l) listeners.headersReceived.push(l); else listeners.headersReceived.length = 0;
+    }),
+    onBeforeRedirect: vi.fn((l: Listener | null) => {
+      if (l) listeners.beforeRedirect.push(l); else listeners.beforeRedirect.length = 0;
+    }),
+    onCompleted: vi.fn((l: Listener | null) => {
+      if (l) listeners.completed.push(l); else listeners.completed.length = 0;
+    }),
+    onErrorOccurred: vi.fn((l: Listener | null) => {
+      if (l) listeners.errorOccurred.push(l); else listeners.errorOccurred.length = 0;
+    }),
     listeners,
   };
 }
@@ -264,6 +274,9 @@ describe('ElectronHook extra', () => {
     hook.activate({ defaultSession: makeSession(webRequest) }, { app, webContents: { getAllWebContents: () => [] } });
     hook.deactivate();
     expect(webRequest.onBeforeRequest).toHaveBeenCalledWith(null, null);
+    expect(webRequest.listeners).toEqual({
+      beforeRequest: [], headersReceived: [], beforeRedirect: [], completed: [], errorOccurred: [],
+    });
     expect(app.removeListener).toHaveBeenCalledWith('web-contents-created', expect.any(Function));
     expect(app.removeListener).toHaveBeenCalledWith('session-created', expect.any(Function));
     expect(hook.getSessionCount()).toBe(0);
