@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 199; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 200; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1747,6 +1747,13 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       rollover manifest was rejected with "signature invalid" while the
       launcher accepted the same manifest. `tests/cli.test.ts` pins the
       rollover-signed CLI path. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 200 — Protect routes in the replay gate
+- [x] `fix(gate): apply the protected-route guard in runGate` — `runGate()`
+      passed a saved rule set that `verifyDelta()` rejected, because the golden
+      corpus carries fewer first-party controls than the known set. The guard
+      is now a shared helper used by both gates. `tests/gate.test.ts` pins the
+      saved-rule collision. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
