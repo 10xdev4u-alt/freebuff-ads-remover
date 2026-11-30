@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 192; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 194; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1697,12 +1697,19 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       No `AD_ENDPOINTS` or page-API change.
 
 ### Wave 192 — Pin E2E to base profile
-- [x] `fix(e2e): clear inherited FREEBUFF_PROFILE in the harness` — the harness
+- [x] `fix(e2e): clear inherited profile env` — the harness
       wrote config to the base dir while the launched app and
       `check-runtime-load` resolved `<base>/profiles/<profile>`, causing false
       verify timeouts and a load receipt checked in the wrong directory. It now
       deletes the inherited profile. `tests/launcher-env.test.ts` pins the
       harness source. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 194 — Feed-sync failures exit non-zero
+- [x] `fix(cli): fail feed-sync on signal-killed child` — `cmdFeedSync()`
+      defaulted a null child status to 0, so a signal-killed or spawn-failed
+      feed sync reported success while no rules were applied. The default is
+      now 1, matching `cmdUpdate`. `tests/cli-entrypoint.test.ts` runs a fixture
+      whose feed-sync child self-terminates. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

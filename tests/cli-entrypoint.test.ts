@@ -191,6 +191,27 @@ describe('farbuff CLI entry point', () => {
     expect(result.code).toBe(1);
   });
 
+  it('reports a signal-killed feed-sync as failure', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-feedsync-signal-'));
+    cleanups.push(() => { fs.rmSync(root, { recursive: true, force: true }); });
+    const binDir = path.join(root, 'bin');
+    fs.mkdirSync(binDir);
+    const testBin = path.join(binDir, 'farbuff.mjs');
+    fs.copyFileSync(bin, testBin);
+    fs.cpSync(path.join(repo, 'dist'), path.join(root, 'dist'), { recursive: true });
+    const scripts = path.join(root, 'scripts');
+    fs.mkdirSync(scripts);
+    fs.writeFileSync(path.join(scripts, 'feed-sync.mjs'), "process.kill(process.pid, 'SIGTERM');\n");
+    const configDir = path.join(root, 'config');
+    fs.mkdirSync(configDir);
+    fs.writeFileSync(path.join(configDir, 'config.json'), '{}');
+
+    const result = await run([
+      testBin, 'feed-sync', '--url', 'http://example.invalid/manifest.json', '--dir', configDir,
+    ], root, { FREEBUFF_CONFIG_DIR: configDir });
+    expect(result.code).toBe(1);
+  });
+
   it('resolves the audit script from the install dir, not cwd', async () => {
     const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-audit-cwd-'));
     cleanups.push(() => { fs.rmSync(elsewhere, { recursive: true, force: true }); });

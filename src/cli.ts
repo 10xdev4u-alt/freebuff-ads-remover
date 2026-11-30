@@ -176,7 +176,8 @@ function cmdFeedSync(flags: Record<string, string | boolean>): number {
     encoding: 'utf8',
     stdio: 'inherit',
   });
-  return r.status ?? 0;
+  // A signal-killed or spawn-failed child has status null; that is not success.
+  return r.status ?? 1;
 }
 
 function cmdSubmitOutcomes(flags: Record<string, string | boolean>): number {
