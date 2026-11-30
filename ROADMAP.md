@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 172; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 173; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1540,6 +1540,14 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       candidates to hostnames and merges them into `routes.hosts`.
       `tests/cli.test.ts` pins the emitted `addHosts` delta. No `AD_ENDPOINTS`
       or page-API change.
+
+### Wave 173 — Hide raw surface sparks
+- [x] `fix(dashboard): hide unstyled surface spark text` — each Top Surfaces
+      row appended a fourth `.surface-spark` child into a three-column grid;
+      with no CSS rule it displayed raw comma-separated counts and narrowed the
+      bar. The data is still exposed via `data-spark`, but the text is hidden.
+      `tests/dashboard-client-extra.test.ts` pins both the attribute and the
+      computed display. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

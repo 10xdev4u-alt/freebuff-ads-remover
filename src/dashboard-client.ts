@@ -365,6 +365,9 @@ import type { AdStage, BlockEvent, FarBuffShieldApi, ShieldInstallOptions, Stats
 .surface-bar { height: 4px; border-radius: 2px; background: var(--far-surface-2); overflow: hidden; }
 .surface-fill { display: block; height: 100%; background: var(--far-accent); border-radius: 2px; transition: width 0.4s ease; }
 .surface-count { text-align: right; color: var(--far-txt-2); font-weight: 650; font-variant-numeric: tabular-nums; }
+/* The per-surface buckets are exposed via data-spark for replay/consumers,
+   but the row grid has only three columns: hide the raw comma text. */
+.surface-spark { display: none; }
 .endpoint-row {
   display: grid;
   grid-template-columns: 1fr 30px;
