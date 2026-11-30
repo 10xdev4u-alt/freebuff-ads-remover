@@ -110,6 +110,15 @@ describe('config-export CLI', () => {
     expect(fs.readFileSync(getConfigPath(), 'utf8')).toBe(before);
   });
 
+  it('refuses to overwrite another profile config', () => {
+    saveProfile('dev', { logLevel: 'error' });
+    saveProfile('work', { logLevel: 'warn' });
+    const devPath = getConfigPath('dev');
+    const before = fs.readFileSync(devPath, 'utf8');
+    expect(runCli(['config-export', '--out', devPath, '--profile', 'work'])).toBe(2);
+    expect(fs.readFileSync(devPath, 'utf8')).toBe(before);
+  });
+
   it('does not create config.json for a missing profile', () => {
     saveConfig(DEFAULT_CONFIG);
     expect(runCli(['config-export', '--out', out(), '--profile', 'dev'])).toBe(2);

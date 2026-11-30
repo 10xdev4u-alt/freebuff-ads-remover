@@ -255,7 +255,17 @@ function cmdConfigExport(flags: Record<string, string | boolean>): number {
     return 2;
   }
   const live = getConfigPath(profile);
-  if (!fs.existsSync(live) || path.resolve(destination) === path.resolve(live)) {
+  // A backup path is often another profile's config.json. Overwriting it
+  // would destroy that profile's settings (and its feed trust-root keys), so
+  // protect the default config and every enumerable profile config.
+  const protectedPaths = new Set([path.resolve(getConfigPath()), path.resolve(getConfigPath('default')), path.resolve(live)]);
+  try {
+    const profilesDir = path.join(getConfigDir(), 'profiles');
+    for (const entry of fs.readdirSync(profilesDir, { withFileTypes: true })) {
+      if (entry.isDirectory()) protectedPaths.add(path.resolve(profilesDir, entry.name, 'config.json'));
+    }
+  } catch { /* no profiles directory */ }
+  if (!fs.existsSync(live) || protectedPaths.has(path.resolve(destination))) {
     console.error(CONFIG_EXPORT_USAGE);
     return 2;
   }

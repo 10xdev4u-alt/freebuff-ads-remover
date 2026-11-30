@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 173; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 174; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1548,6 +1548,15 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       bar. The data is still exposed via `data-spark`, but the text is hidden.
       `tests/dashboard-client-extra.test.ts` pins both the attribute and the
       computed display. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 174 — Protect every profile config
+- [x] `fix(cli): refuse cross-profile config-export targets` — the export guard
+      compared `--out` only against the selected profile's own config, so a
+      backup path pointing at another profile silently replaced its settings
+      and stripped its feed trust-root keys with exit 0. The destination is now
+      checked against the default config and every enumerable profile config.
+      `tests/cli-config-export.test.ts` pins the cross-profile case. No
+      `AD_ENDPOINTS` or page-API change.
 
 ---
 
