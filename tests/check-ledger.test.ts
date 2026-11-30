@@ -23,7 +23,7 @@ function makeFixture() {
   const corpusHash = sha(corpus);
   const now = new Date().toISOString();
   const liveReceipt = { at: now, payloadVersion: '0.0.204', provenance: 'live-e2e', pass: true, probes: 5, artifactHash, corpusHash };
-  write('README.md', 'npm test # vitest, 1 tests\n![version-1.2.3-blue](x)\nVerified live on `0.0.204`;\n');
+  write('README.md', 'npm test # vitest, 1 tests\n![version-1.2.3-blue](x)\nVerified live on `0.0.204`;\n# -> 1/1 ad routes blocked\n');
   write('index.html', [
     '<span class="ver-pill">v1.2.3</span>',
     '<span class="eyebrow">v1.2.3 · verified against Freebuff 0.0.204</span>',
@@ -235,6 +235,14 @@ describe('ledger gate', () => {
     fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('<strong>1 tests</strong>', '<strong>2 tests</strong>'));
     const r = await checkLedger(f.root, deps);
     expect(r.findings).toContain('landing hero test count 2 != actual 1');
+  });
+
+  it('fails when the README audit example ad-route count is stale', async () => {
+    const f = fixture();
+    const p = path.join(f.root, 'README.md');
+    fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('# -> 1/1', '# -> 2/2'));
+    const r = await checkLedger(f.root, deps);
+    expect(r.findings).toContain('README ad-route example 2/2 != corpus 1/1');
   });
 
   it('fails when the landing ad-route claim is stale', async () => {
