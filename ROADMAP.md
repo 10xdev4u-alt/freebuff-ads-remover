@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 187; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 188; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1657,12 +1657,20 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       and circular payloads. No `AD_ENDPOINTS` or page-API change.
 
 ### Wave 187 — Stamp feed publish time
-- [x] `fix(ci): publish manifests with a fresh generatedAt` — `feed-publish.yml`
+- [x] `fix(ci): stamp feed publish time` — `feed-publish.yml`
       omitted `--generated-at`, so `feed-build.mjs` stamped the manifest with
       the matching receipt's old `at`; after 7 days every client and the ledger
       rejected the freshly published, correctly signed manifest. The workflow
       now passes the publish timestamp. `tests/pick-live-receipt.test.ts` pins
       the flag. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 188 — Scope the sponsored catch-all
+- [x] `fix(css): exclude dedicated sponsored surfaces from catch-all` — the
+      `sponsoredCard` selector `[class*="sponsored-"]` also matched
+      `sponsored-task`/`sponsored-run` ads after those surfaces were disabled,
+      so per-surface opt-outs were ignored across hiding layers. The catch-all
+      now excludes both dedicated prefixes. `tests/per-surface-scoping.test.ts`
+      pins the disabled/enabled cases. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

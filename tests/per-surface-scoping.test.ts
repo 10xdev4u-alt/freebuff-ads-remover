@@ -93,6 +93,26 @@ describe('per-surface CSS scoping', () => {
     expect(injector.getInjectedSurfaces()).toEqual(['all']);
   });
 
+  it('does not hide disabled sponsored sub-surfaces via the card catch-all', async () => {
+    const t = { insertCSS: vi.fn().mockResolvedValue('key'), removeCSS: vi.fn().mockResolvedValue(undefined) };
+    const injector = new CssInjector(
+      withSurfaces({ sponsoredTask: false, sponsoredRun: false, billboard: false }), logger, new RuleRegistry(),
+    );
+    await injector.activate(t);
+    const selectors = t.insertCSS.mock.calls.map((c) => String(c[0]).replace(/\s*\{[^}]*\}\s*$/, '')).join(',');
+    const matches = (cls: string): boolean => {
+      const el = document.createElement('div');
+      el.className = cls;
+      document.body.appendChild(el);
+      const result = el.matches(selectors);
+      el.remove();
+      return result;
+    };
+    expect(matches('sponsored-task-card')).toBe(false);
+    expect(matches('sponsored-run-banner')).toBe(false);
+    expect(matches('sponsored-proposal-card')).toBe(true);
+  });
+
   it('does not use the global rule when a surface is disabled in the registry', async () => {
     const t = { insertCSS: vi.fn().mockResolvedValue('key'), removeCSS: vi.fn().mockResolvedValue(undefined) };
     const selectors = Object.fromEntries(

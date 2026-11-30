@@ -402,7 +402,7 @@ export const AD_CSS_SELECTORS: Record<AdSurface, string[]> = {
     '[class*="ad-report-dialog"]',
     // 0.0.196 hosted workspace: proposal/setup/thread ads all share the
     // sponsored-* prefix (sponsored-proposal, sponsored-setup-card, etc.)
-    '[class*="sponsored-"]',
+    '[class*="sponsored-"]:not([class*="sponsored-task"]):not([class*="sponsored-run"])',
     '[class*="tab-sponsored"]',
     '[class*="ad-banner"]',
     '[class*="ad-with-reward"]',
