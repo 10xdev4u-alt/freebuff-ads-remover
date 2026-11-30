@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 197; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 198; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1733,6 +1733,13 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       cancelled after deactivation. The other four events are now cleared and
       `chainTrackers` is emptied. `tests/electron-hook-extra.test.ts` pins all
       five listener arrays empty. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 198 — Parse inline CLI flags
+- [x] `fix(cli): accept --flag=value syntax` — `parseArgs()` treated
+      `--dir=<file>` as a flag named `dir=<file>`, consuming the config key and
+      printing `undefined` with exit 0; `export --format=csv` likewise emitted
+      JSON. The parser now splits on `=`. `tests/cli-config-get.test.ts` pins
+      the inline form. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

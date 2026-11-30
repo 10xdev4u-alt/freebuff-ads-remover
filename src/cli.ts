@@ -28,6 +28,12 @@ function parseArgs(argv: string[]): { cmd: string; flags: Record<string, string 
   for (let i = 1; i < argv.length; i++) {
     const a = argv[i] ?? '';
     if (a.startsWith('--')) {
+      // Support the common --flag=value form; the next-token form stays as-is.
+      const eq = a.indexOf('=');
+      if (eq !== -1) {
+        flags[a.slice(2, eq)] = a.slice(eq + 1);
+        continue;
+      }
       const key = a.slice(2);
       const next = argv[i + 1];
       if (next && !next.startsWith('--')) { flags[key] = next; i++; }
