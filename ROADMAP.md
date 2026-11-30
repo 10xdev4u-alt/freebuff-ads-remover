@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 170; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 171; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.7/94.3/91.4/95.9.
+      lines/functions/branches/statements, and the suite holds 97.7/94.3/91.3/95.9.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -1520,6 +1520,16 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       the allowed/control record sites are gated; block records (including
       dry-run would-blocks) still capture. `tests/interceptor-extra.test.ts`
       pins the opt-out. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 171 — Validate runtime deltas
+- [x] `fix(rules): validate deltas at load time` —
+      `loadGeneratedRules()` cast arbitrary JSON to `RuleDelta`, so a mistyped
+      `addEndpoints` string iterated per character and could block every route
+      including first-party APIs. The loader now applies the same shape rules
+      as the CI gate and returns `null` for malformed deltas.
+      `tests/rule-registry.test.ts` pins both the rejection and the effective
+      registry staying at baseline. Coverage claim refreshed to 97.7/94.3/91.3/95.9.
+      No `AD_ENDPOINTS` or page-API change.
 
 ---
 

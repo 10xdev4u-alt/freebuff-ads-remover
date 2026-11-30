@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { RuleRegistry, baseRuleSet, hashRuleSet } from '../src/rule-registry.js';
+import { RuleRegistry, baseRuleSet, hashRuleSet, loadEffectiveRegistry } from '../src/rule-registry.js';
 import type { RuleSet } from '../src/rule-registry.js';
 import { synthesizeDelta } from '../src/rule-synthesis.js';
 import { loadGeneratedRules } from '../src/generated-rules.js';
@@ -201,6 +201,22 @@ describe('loadGeneratedRules', () => {
     const bad = path.join(dir, 'bad.json');
     fs.writeFileSync(bad, '{broken');
     expect(loadGeneratedRules(bad)).toBeNull();
+  });
+
+  it('rejects a delta whose addEndpoints is a string', () => {
+    const dir = tmpDir('gen-badshape-');
+    const file = path.join(dir, 'rules.json');
+    fs.writeFileSync(file, JSON.stringify({ addEndpoints: '/api/ad/evil', addSelectors: {}, source: 'feed' }));
+    expect(loadGeneratedRules(file)).toBeNull();
+  });
+
+  it('does not apply a malformed delta through loadEffectiveRegistry', () => {
+    const dir = tmpDir('gen-badapply-');
+    fs.writeFileSync(path.join(dir, 'generated-rules.json'), JSON.stringify({
+      addEndpoints: '/api/ad/evil', addSelectors: {}, source: 'feed',
+    }));
+    const registry = loadEffectiveRegistry(dir, path.join(dir, 'absent-shipped.json'));
+    expect(registry.current().endpoints).toEqual(baseRuleSet().endpoints);
   });
 
   it('loads a valid delta and honours the environment override', () => {
