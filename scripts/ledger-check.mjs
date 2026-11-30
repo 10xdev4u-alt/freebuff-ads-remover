@@ -234,12 +234,17 @@ export async function checkLedger(root, deps = {}) {
             && r.value.probes === value.probes
             && r.value.corpusHash === value.corpusHash);
         if (!real) fail('live-proof page does not match a committed passing live-e2e receipt');
-        else if (value.corpusHash && value.corpusHash !== 'sha256:' + hash) {
-          warn('live-proof page describes an older corpus; the nightly publish refreshes it');
-        } else if (exists('config/generated-rules.json')) {
-          const shipped = 'sha256:' + crypto.createHash('sha256').update(fs.readFileSync(artifactPath)).digest('hex');
-          if (value.artifactHash !== shipped) {
-            fail('live-proof page receipt artifactHash does not match shipped artifact');
+        else {
+          if (value.corpusHash && value.corpusHash !== 'sha256:' + hash) {
+            warn('live-proof page describes an older corpus; the nightly publish refreshes it');
+          }
+          // Independent of the corpus warning: a stale corpus must not mask a
+          // proof page that binds to an artifact other than the one shipping.
+          if (exists('config/generated-rules.json')) {
+            const shipped = 'sha256:' + crypto.createHash('sha256').update(fs.readFileSync(artifactPath)).digest('hex');
+            if (value.artifactHash !== shipped) {
+              fail('live-proof page receipt artifactHash does not match shipped artifact');
+            }
           }
         }
       }
