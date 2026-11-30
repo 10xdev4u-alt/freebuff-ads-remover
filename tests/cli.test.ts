@@ -98,6 +98,35 @@ describe('feed kill switch', () => {
     }
   });
 
+  it('accepts a manifest signed by the configured previous key', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-feed-rollover-'));
+    const current = crypto.generateKeyPairSync('ed25519');
+    const previous = crypto.generateKeyPairSync('ed25519');
+    const currentPub = current.publicKey.export({ type: 'spki', format: 'pem' });
+    const previousPub = previous.publicKey.export({ type: 'spki', format: 'pem' });
+    const previousPriv = previous.privateKey.export({ type: 'pkcs8', format: 'pem' });
+    const oldPrev = process.env.FEED_PREVIOUS_PUBLIC_KEY;
+    delete process.env.FEED_PREVIOUS_PUBLIC_KEY;
+    try {
+      fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({
+        feed: { publicKey: currentPub, previousPublicKey: previousPub },
+      }));
+      const manifestPath = path.join(dir, 'manifest.json');
+      const manifest = {
+        version: 1,
+        generatedAt: new Date().toISOString(),
+        entries: [{ healHash: 'h', rules: { addEndpoints: ['/api/ad/rollover-probe'] } }],
+      };
+      fs.writeFileSync(manifestPath, JSON.stringify({ ...manifest, sig: signManifest(manifest, previousPriv) }));
+      expect(feedSync(dir, currentPub, manifestPath)).toBe(0);
+      expect(fs.existsSync(path.join(dir, 'feed-rules.json'))).toBe(true);
+    } finally {
+      if (oldPrev !== undefined) process.env.FEED_PREVIOUS_PUBLIC_KEY = oldPrev;
+      restoreEnv();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('honours feed.killSwitch from config', () => {
     const { dir, pub, manifestPath } = setup(true);
     try {
