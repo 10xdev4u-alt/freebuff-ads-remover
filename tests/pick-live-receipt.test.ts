@@ -6,6 +6,15 @@ import path from 'node:path';
 
 const script = path.join(process.cwd(), 'scripts', 'pick-live-receipt.mjs');
 
+describe('feed publish workflow', () => {
+  it('stamps published manifests with the publish time', () => {
+    const workflow = fs.readFileSync(
+      path.join(process.cwd(), '.github', 'workflows', 'feed-publish.yml'), 'utf8',
+    );
+    expect(workflow).toContain('--generated-at');
+  });
+});
+
 describe('pick-live-receipt HTML output', () => {
   it('neutralizes HTML-significant characters while preserving JSON', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'proof-xss-'));

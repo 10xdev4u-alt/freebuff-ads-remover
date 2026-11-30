@@ -33,7 +33,7 @@ jobs:
           cache: 'npm'
       - run: npm ci && npm run build
       - name: Build manifest
-        run: node scripts/feed-build.mjs --artifact config/generated-rules.json --receipts receipts --out feed/manifest.json --version ${{ github.run_number }}
+        run: node scripts/feed-build.mjs --artifact config/generated-rules.json --receipts receipts --out feed/manifest.json --version ${{ github.run_number }} --generated-at "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
       - name: Sign manifest
         env:
           FEED_SIGNING_PRIVATE_KEY: ${{ secrets.FEED_SIGNING_PRIVATE_KEY }}

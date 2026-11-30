@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 186; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 187; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1649,12 +1649,20 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       claim refreshed to 97.7/94.3/91.3/95.9. No `AD_ENDPOINTS` or page-API change.
 
 ### Wave 186 — Scrub nested ad identifiers
-- [x] `fix(ghost): redact identifiers at any payload depth` — Ghost Mode detected
+- [x] `fix(ghost): redact nested ad identifiers` — Ghost Mode detected
       ad context deeply but redacted only top-level properties, so nested
       `slotId`/`impressionId` values were forwarded to the ad script unchanged.
       `scrubPayload()` now walks nested objects and arrays with cycle-safe
       cloning. `tests/ghost-extra.test.ts` pins nested redaction, immutability
       and circular payloads. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 187 — Stamp feed publish time
+- [x] `fix(ci): publish manifests with a fresh generatedAt` — `feed-publish.yml`
+      omitted `--generated-at`, so `feed-build.mjs` stamped the manifest with
+      the matching receipt's old `at`; after 7 days every client and the ledger
+      rejected the freshly published, correctly signed manifest. The workflow
+      now passes the publish timestamp. `tests/pick-live-receipt.test.ts` pins
+      the flag. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
