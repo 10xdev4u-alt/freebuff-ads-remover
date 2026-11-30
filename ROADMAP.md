@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 200; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 202; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.7/94.3/91.3/95.9.
+      lines/functions/branches/statements, and the suite holds 97.7/94.3/91.2/95.9.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -1749,11 +1749,19 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       rollover-signed CLI path. No `AD_ENDPOINTS` or page-API change.
 
 ### Wave 200 — Protect routes in the replay gate
-- [x] `fix(gate): apply the protected-route guard in runGate` — `runGate()`
+- [x] `fix(gate): share the protected-route guard` — `runGate()`
       passed a saved rule set that `verifyDelta()` rejected, because the golden
       corpus carries fewer first-party controls than the known set. The guard
       is now a shared helper used by both gates. `tests/gate.test.ts` pins the
       saved-rule collision. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 202 — Preserve state across re-mount
+- [x] `fix(dashboard): keep session state on recovery re-mount` — when the host
+      was removed, `update()` re-mounted a fresh state that zeroed the "hidden
+      in page" counter and closed the panel. Recovery now carries counters and
+      open state; ordinary installs still start clean.
+      `tests/dashboard-client.test.ts` pins both. Coverage claim refreshed to
+      97.7/94.3/91.2/95.9. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

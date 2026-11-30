@@ -660,7 +660,7 @@ import type { AdStage, BlockEvent, FarBuffShieldApi, ShieldInstallOptions, Stats
     };
   }
 
-  function freshState(doc: Document, options: ShieldInstallOptions): ShieldState {
+  function freshState(doc: Document, options: ShieldInstallOptions, preserve = false): ShieldState {
     const previous = state;
     previous?.observer?.disconnect();
     if (previous?.shortcut) {
@@ -689,16 +689,22 @@ import type { AdStage, BlockEvent, FarBuffShieldApi, ShieldInstallOptions, Stats
       observer: null,
       shortcut: null,
       counted: new WeakSet<Element>(),
-      domHidden: 0,
-      prevTotal: 0,
-      prevStages: {},
-      lastEventAt: 0,
-      lastBlipAt: 0,
-      lastBlipCount: 0,
+      // A recovery re-mount is a new host, not a new session; a fresh install
+      // still starts clean.
+      domHidden: preserve ? previous?.domHidden ?? 0 : 0,
+      prevTotal: preserve ? previous?.prevTotal ?? 0 : 0,
+      prevStages: preserve ? { ...previous?.prevStages } : {},
+      lastEventAt: preserve ? previous?.lastEventAt ?? 0 : 0,
+      lastBlipAt: preserve ? previous?.lastBlipAt ?? 0 : 0,
+      lastBlipCount: preserve ? previous?.lastBlipCount ?? 0 : 0,
       view: previous?.view ?? 'radar',
       radar: { ctx: null, size: 0, dpr: 0, sweep: -Math.PI / 2, blips: [], frame: null, last: 0 },
     };
     (host as HostWithRegistry).__farShield = nextState;
+    if (preserve && previous && !previous.bound.panel.hasAttribute('hidden')) {
+      nextState.bound.panel.removeAttribute('hidden');
+      nextState.bound.badge.setAttribute('aria-expanded', 'true');
+    }
     wire(nextState);
     setView(nextState, nextState.view);
     return nextState;
@@ -1263,7 +1269,7 @@ import type { AdStage, BlockEvent, FarBuffShieldApi, ShieldInstallOptions, Stats
     s.radar.frame = null;
   }
 
-  function install(options: ShieldInstallOptions): void {
+  function install(options: ShieldInstallOptions, preserve = false): void {
     const doc = document;
     const existing = doc.getElementById(HOST_ID);
     if (existing?.shadowRoot) {
@@ -1282,7 +1288,7 @@ import type { AdStage, BlockEvent, FarBuffShieldApi, ShieldInstallOptions, Stats
       // Drop it and mount clean rather than adopt it into an unknown state.
       existing.remove();
     }
-    const next = freshState(doc, options);
+    const next = freshState(doc, options, preserve);
     state = next;
     renderVersion(next);
     wireExports(next);
@@ -1292,7 +1298,7 @@ import type { AdStage, BlockEvent, FarBuffShieldApi, ShieldInstallOptions, Stats
   function update(snapshot: StatsSnapshot): void {
     if (!state) return;
     if (!state.host.isConnected) {
-      install({ hideSelectors: state.selectors, version: state.version });
+      install({ hideSelectors: state.selectors, version: state.version }, true);
     }
     const s = state;
     latest = snapshot;

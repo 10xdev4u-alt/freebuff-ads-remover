@@ -90,6 +90,21 @@ describe('dashboard client', () => {
     expect(shadowEl('.badge-count').textContent).toBe('3');
   });
 
+  it('preserves the hidden count and open panel across a re-mount', async () => {
+    api().install({ hideSelectors: HIDE_SELECTORS });
+    shadowEl('.badge').click();
+    const node = document.createElement('div');
+    node.setAttribute('data-ad-surface', 'billboard');
+    document.body.appendChild(node);
+    await flush();
+    expect(shadowEl('.dom-hidden').textContent).toContain('1');
+
+    el('#far-shield-host').remove();
+    api().update(emptySnapshot());
+    expect(shadowEl('.dom-hidden').textContent).toContain('1');
+    expect(api().isOpen()).toBe(true);
+  });
+
   it('toggles the panel via the badge', () => {
     api().install({ hideSelectors: HIDE_SELECTORS });
     const panel = shadowEl('.panel');
