@@ -61,6 +61,22 @@ export class AdInterceptor {
       }
     }
 
+    // The single /api/v1/ads prefix covers every v1 ad call, but stageForEndpoint
+    // can only see that generic pattern and reports inventory for all of them.
+    // Add the v1 tracking bookkeeping routes explicitly with their canonical
+    // stage; the specificity sort puts them ahead of the broad prefix.
+    for (const endpoint of TRACKING_ENDPOINTS) {
+      if (!endpoint.startsWith('/api/v1/ads/')) continue;
+      const surface = classifyEndpoint(endpoint);
+      if (!this.config.surfaces[surface]) continue;
+      patterns.push({
+        pattern: endpoint,
+        surface,
+        stage: stageForEndpoint(endpoint.replace('/api/v1/ads/', '/api/ad/')),
+        priority: this.getPriority(surface),
+      });
+    }
+
     // Specificity first (longest pattern first) so /api/ad/break-event is not
     // shadowed by the shorter /api/ad/break prefix; then by priority.
     return patterns.sort((a, b) => b.pattern.length - a.pattern.length || b.priority - a.priority);
