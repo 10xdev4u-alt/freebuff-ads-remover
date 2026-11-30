@@ -1,4 +1,4 @@
-import { execSync } from 'node:child_process';
+import { execSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -10,6 +10,33 @@ describe('inbound aggregate', () => {
   beforeAll(() => {
     const dist = path.join(repo, 'dist', 'candidates.js');
     if (!fs.existsSync(dist)) execSync('npm run build', { cwd: repo, stdio: 'inherit' });
+  });
+
+  it('fails closed when the classifier build is missing', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'far-in-nodist-'));
+    try {
+      const scripts = path.join(root, 'scripts');
+      fs.mkdirSync(scripts);
+      fs.copyFileSync(
+        path.join(repo, 'scripts', 'inbound-aggregate.mjs'),
+        path.join(scripts, 'inbound-aggregate.mjs'),
+      );
+      const input = path.join(root, 'env.json');
+      fs.writeFileSync(input, JSON.stringify({ envelopes: [
+        { route: '/api/monetize', host: 'ads.example.com', method: 'POST', installIdHash: 'a' },
+        { route: '/api/monetize', host: 'ads.example.com', method: 'POST', installIdHash: 'b' },
+        { route: '/api/monetize', host: 'ads.example.com', method: 'POST', installIdHash: 'c' },
+      ] }));
+      const out = path.join(root, 'cand.json');
+      const result = spawnSync(process.execPath, [
+        path.join(scripts, 'inbound-aggregate.mjs'), '--input', input, '--out', out, '--min-installs', '3',
+      ], { encoding: 'utf8' });
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain('classifier unavailable');
+      expect(fs.existsSync(out)).toBe(false);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it('aggregates corroborated misses', () => {
