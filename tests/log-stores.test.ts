@@ -53,15 +53,22 @@ describe('miss-log', () => {
     expect(() => { log.append({ v: 1, at: 1, route: '/x' }); }).not.toThrow();
   });
 
-  it('rotates once the file exceeds maxBytes', () => {
+  it('keeps appending past maxBytes instead of overwriting rotated misses', () => {
     const f = tmpFile('miss-rot-');
     const log = new MissLog(f, 1);
     log.append({ v: 1, at: 1, route: '/api/ad/a' });
     log.append({ v: 1, at: 2, route: '/api/ad/b' });
-    // The first append renamed the file to `.1`; the second append wrote a new
-    // file and renamed that over the rotation.
-    expect(fs.existsSync(f + '.1')).toBe(true);
-    expect(fs.existsSync(f)).toBe(false);
+    expect(fs.existsSync(f + '.1')).toBe(false);
+    expect(log.read().map((e) => e.at)).toEqual([1, 2]);
+  });
+
+  it('does not drop older misses after repeated size overflows', () => {
+    const f = tmpFile('miss-rot-loss-');
+    const log = new MissLog(f, 80);
+    for (let at = 1; at <= 4; at++) {
+      log.append({ v: 1, at, route: `/api/ad/${String(at)}` });
+    }
+    expect(log.read().map((e) => e.at)).toEqual([1, 2, 3, 4]);
   });
 });
 

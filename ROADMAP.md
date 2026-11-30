@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 174; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 175; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1556,6 +1556,14 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       and stripped its feed trust-root keys with exit 0. The destination is now
       checked against the default config and every enumerable profile config.
       `tests/cli-config-export.test.ts` pins the cross-profile case. No
+      `AD_ENDPOINTS` or page-API change.
+
+### Wave 175 — Append-only miss log
+- [x] `fix(misslog): stop rotation discarding older misses` — `MissLog.append()`
+      renamed the active file over `<file>.1` on each overflow, so the inbound
+      relay permanently lost all misses before the latest rotation. Appends are
+      now unbounded; existing `.1` files from older installs are still merged
+      by `read()`. `tests/log-stores.test.ts` pins repeated overflows. No
       `AD_ENDPOINTS` or page-API change.
 
 ---

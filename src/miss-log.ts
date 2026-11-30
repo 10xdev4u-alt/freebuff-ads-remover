@@ -37,22 +37,18 @@ export interface MissEnvelope {
 
 export class MissLog {
   private filePath: string;
-  private maxBytes: number;
 
-  constructor(filePath: string, maxBytes: number = 1024 * 1024) {
+  // maxBytes is retained for call-site compatibility. Rotation used to rename
+  // the active file over <file>.1 on every overflow, destroying all earlier
+  // misses; the log is now append-only so the inbound relay can drain them.
+  constructor(filePath: string, _maxBytes: number = 1024 * 1024) {
     this.filePath = filePath;
-    this.maxBytes = maxBytes;
   }
 
   append(entry: MissLogEntry): void {
     const line = JSON.stringify(entry) + '\n';
     try {
       fs.appendFileSync(this.filePath, line);
-      const stat = fs.statSync(this.filePath);
-      if (stat.size > this.maxBytes) {
-        const rotated = this.filePath + '.1';
-        try { fs.renameSync(this.filePath, rotated); } catch { /* ignore */ }
-      }
     } catch { /* fail open */ }
   }
 
