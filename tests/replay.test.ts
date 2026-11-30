@@ -10,6 +10,25 @@ function entry(path: string, blocked: boolean): ShadowEntry {
   return { v: 1, at: 1, method: 'GET', path, originHash: 'h', session: 's', decision: { blocked }, ms: 1 };
 }
 
+describe('replay dry-run captures', () => {
+  it('labels a dry-run ad by its endpoint rather than blocked=false', () => {
+    const dryRunAd: ShadowEntry = {
+      ...entry('/api/ad/policy', false),
+      decision: {
+        blocked: false, surface: 'sponsorBreak', stage: 'policy', endpoint: '/api/ad/policy',
+      },
+    };
+    const r = replay([dryRunAd, entry('/healthz', false)], {
+      isBlocked: (p: string) => p.startsWith('/api/ad/'), endpoints: 1,
+    });
+    expect(r.capture).toEqual({ entries: 2, ads: 1, controls: 1 });
+    expect(r.precision).toBe(1);
+    expect(r.recall).toBe(1);
+    expect(r.falsePositives).toEqual([]);
+    expect(r.pass).toBe(true);
+  });
+});
+
 describe('replay host-based blocks', () => {
   it('does not report a host block as missed against the same rule set', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'replay-host-'));
