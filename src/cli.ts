@@ -171,12 +171,16 @@ function cmdFeedSync(flags: Record<string, string | boolean>): number {
   if (!url) { console.error('Usage: farbuff feed-sync --url <manifest-url>'); return 2; }
   const dir = (flags['dir'] as string) || getConfigDir();
   const key = (flags['key'] as string) || process.env.FEED_PUBLIC_KEY || '';
-  const killSwitch = loadConfig().feed.killSwitch;
+  const feedConfig = loadConfig().feed;
+  const killSwitch = feedConfig.killSwitch;
   const script = path.join(__dirname, '..', 'scripts', 'feed-sync.mjs');
   const r = spawnSync(process.execPath, [script, '--manifest', url, '--config-dir', dir], {
     env: {
       ...process.env,
       FEED_PUBLIC_KEY: key,
+      // The launcher already does this; the CLI must accept rollover-signed
+      // manifests too instead of reporting "signature invalid".
+      FEED_PREVIOUS_PUBLIC_KEY: feedConfig.previousPublicKey || '',
       FREEBUFF_FEED_KILL_SWITCH: killSwitch ? 'true' : 'false',
     },
     encoding: 'utf8',

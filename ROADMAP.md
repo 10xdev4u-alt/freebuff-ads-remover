@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 198; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 199; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1740,6 +1740,13 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       printing `undefined` with exit 0; `export --format=csv` likewise emitted
       JSON. The parser now splits on `=`. `tests/cli-config-get.test.ts` pins
       the inline form. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 199 — Forward the previous feed key
+- [x] `fix(cli): pass previousPublicKey to feed-sync` — the CLI forwarded only
+      the current key and kill switch to the child, so a validly signed
+      rollover manifest was rejected with "signature invalid" while the
+      launcher accepted the same manifest. `tests/cli.test.ts` pins the
+      rollover-signed CLI path. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
