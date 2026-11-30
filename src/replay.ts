@@ -29,7 +29,9 @@ export function replay(entries: ShadowEntry[], matcher: ReplayMatcher, opts?: { 
   const missMap = new Map<string, number>();
 
   for (const e of entries) {
-    const wasAd = e.decision.blocked;
+    // Dry-run captures deliberately record blocked:false for ads; the endpoint
+    // marker is set on every ad decision and never on controls.
+    const wasAd = e.decision.blocked || Boolean(e.decision.endpoint);
     // Host-rule blocks are only reproducible with the host the capture
     // recorded in decision.endpoint; the scrubbed origin hash cannot recover it.
     const candidateBlocks = matcher.isBlocked(e.path, e.decision.endpoint);
