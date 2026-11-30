@@ -74,6 +74,14 @@ describe('launch-freebuff sanitize_env', () => {
     expect(source).toMatch(/delete process\.env\.FREEBUFF_PROFILE|FREEBUFF_PROFILE\s*=\s*['"]default['"]/);
   });
 
+  it('resolves relay destinations from configured submitUrl', () => {
+    const source = readFileSync(launcherPath, 'utf8');
+    expect(source).toContain('inbound.submitUrl');
+    expect(source).toContain('outbound.submitUrl');
+    expect(source).toContain('${FREEBUFF_INBOUND_URL:-');
+    expect(source).toContain('${FREEBUFF_OUTBOUND_URL:-');
+  });
+
   it('resolves the config directory profile-aware like the extension', () => {
     const resolve = (profile: string): string => {
       const snippet = 'source "$1"; user_config_dir';
