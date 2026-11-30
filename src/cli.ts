@@ -78,7 +78,9 @@ function cmdUpdate(): number {
   // Resolving against cwd made `farbuff update` fail from any other directory.
   const script = path.join(__dirname, '..', 'scripts', 'update.mjs');
   const r = spawnSync(process.execPath, [script], { stdio: 'inherit' });
-  return r.status ?? 0;
+  // A signal-killed child has status null; defaulting that to 0 would report a
+  // failed/half-applied update as success.
+  return r.status ?? 1;
 }
 
 function cmdDoctor(): number {

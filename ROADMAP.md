@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 183; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 184; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1625,13 +1625,20 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       stale-corpus + wrong-artifact case. No `AD_ENDPOINTS` or page-API change.
 
 ### Wave 183 — Ignore no-op rule deltas
-- [x] `fix(rules): skip version bump for empty deltas` — `RuleRegistry.apply()`
+- [x] `fix(rules): skip version bump for no-ops` — `RuleRegistry.apply()`
       always incremented version, rewrote source and pushed rollback history,
       even for the shipped empty delta, so a clean install reported a rule
       version that never existed and trust attestation drifted. Empty deltas
       now return the current set unchanged. `tests/rule-registry.test.ts` pins
       the no-op; the feed-outcome test now adds a real feed rule. Coverage
       claim refreshed to 97.7/94.3/91.2/95.9. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 184 — Update failures exit non-zero
+- [x] `fix(cli): fail update on signal-killed child` — `cmdUpdate()` defaulted a
+      null child status to 0, so a signal-killed or spawn-failed self-update
+      (potentially half-applied) reported success. The default is now 1.
+      `tests/cli-entrypoint.test.ts` runs a fixture whose update child
+      self-terminates. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

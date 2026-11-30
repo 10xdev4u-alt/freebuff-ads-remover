@@ -170,6 +170,27 @@ describe('farbuff CLI entry point', () => {
     expect(result.stderr).toBe('');
   });
 
+  it('reports a signal-killed update as failure', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-update-signal-'));
+    cleanups.push(() => { fs.rmSync(root, { recursive: true, force: true }); });
+    const binDir = path.join(root, 'bin');
+    fs.mkdirSync(binDir);
+    const testBin = path.join(binDir, 'farbuff.mjs');
+    fs.copyFileSync(bin, testBin);
+    // Copy rather than symlink so __dirname resolves inside this fixture and
+    // the self-killing update script is the one actually invoked.
+    fs.cpSync(path.join(repo, 'dist'), path.join(root, 'dist'), { recursive: true });
+    const scripts = path.join(root, 'scripts');
+    fs.mkdirSync(scripts);
+    fs.writeFileSync(path.join(scripts, 'update.mjs'), "process.kill(process.pid, 'SIGTERM');\n");
+    const configDir = path.join(root, 'config');
+    fs.mkdirSync(configDir);
+    fs.writeFileSync(path.join(configDir, 'config.json'), '{}');
+
+    const result = await run([testBin, 'update'], root, { FREEBUFF_CONFIG_DIR: configDir });
+    expect(result.code).toBe(1);
+  });
+
   it('resolves the audit script from the install dir, not cwd', async () => {
     const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-audit-cwd-'));
     cleanups.push(() => { fs.rmSync(elsewhere, { recursive: true, force: true }); });
