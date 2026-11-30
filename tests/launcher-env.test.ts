@@ -69,6 +69,11 @@ describe('launch-freebuff sanitize_env', () => {
     }
   });
 
+  it('pins the E2E harness to the base profile', () => {
+    const source = readFileSync(e2ePath, 'utf8');
+    expect(source).toMatch(/delete process\.env\.FREEBUFF_PROFILE|FREEBUFF_PROFILE\s*=\s*['"]default['"]/);
+  });
+
   it('resolves the config directory profile-aware like the extension', () => {
     const resolve = (profile: string): string => {
       const snippet = 'source "$1"; user_config_dir';

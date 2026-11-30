@@ -33,6 +33,10 @@ const genRules = get('--generated-rules');
 const promote = args.includes('--promote');
 const feed = args.includes('--feed');
 const expectPromoted = get('--expect-promoted');
+// The harness writes to the base config dir. An inherited profile would make
+// the app and check-runtime-load resolve to <base>/profiles/<profile>, so the
+// proof would inspect a directory the harness never populated.
+delete process.env.FREEBUFF_PROFILE;
 
 if (!appimage) {
   if (args.includes('--allow-skip')) {
