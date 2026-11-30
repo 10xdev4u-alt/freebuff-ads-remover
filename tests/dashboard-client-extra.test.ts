@@ -66,6 +66,17 @@ function fakeCtx(): unknown {
 }
 
 describe('dashboard client extra', () => {
+  it('keeps surface spark data but hides its raw text', () => {
+    api().install({ hideSelectors: HIDE_SELECTORS });
+    const snap = emptySnapshot();
+    snap.bySurface.sponsorBreak = 3;
+    snap.perSurfaceMinute.sponsorBreak = [{ minute: 1, count: 1 }, { minute: 2, count: 2 }];
+    api().update(snap);
+    const spark = shadowEl('.surface-row[data-surface="sponsorBreak"] .surface-spark');
+    expect(spark.getAttribute('data-spark')).toBe('1,2');
+    expect(window.getComputedStyle(spark).display).toBe('none');
+  });
+
   let rafQueue = new Map<number, FrameRequestCallback>();
   let rafSeq = 0;
   let rafSpy: ReturnType<typeof vi.fn>;
