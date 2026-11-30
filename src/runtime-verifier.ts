@@ -61,7 +61,7 @@ export interface AppLike {
 
 const DEFAULT_CONFIG: RuntimeVerifierConfig = {
   timeoutMs: 30_000,
-  probeRoutes: ['/api/ad/policy', '/api/ad/break', '/api/ad/billboard', '/api/ad/impression', '/api/telemetry/ad-density'],
+  probeRoutes: ['/api/ad/policy', '/api/ad/break', '/api/ad/billboard', '/api/ad/intent', '/api/telemetry/ad-density'],
   controlRoutes: ['/healthz', '/api/account/usage'],
   concurrency: 8,
   orchestratorOrigin: 'http://127.0.0.1:5174',
