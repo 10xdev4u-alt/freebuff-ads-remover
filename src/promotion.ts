@@ -10,6 +10,11 @@ export interface PromotionCandidate { id: string; observations: number; delta: R
 
 export type PromotionStatus = 'promoted' | 'quarantined' | 'rolled-back' | 'skipped';
 
+// A verifier that has no target yet, threw, or timed out says nothing about
+// the candidate. Quarantining on these would permanently lock out a good rule
+// after a transient startup failure; keep it eligible for the next tick.
+const TRANSIENT_LIVE_FAILURES = new Set(['no-attached-targets', 'verifier-error', 'timeout']);
+
 export interface PromotionResult {
   id: string;
   status: PromotionStatus;
@@ -129,7 +134,9 @@ export class PromotionEngine {
           try { this.registry.save(this.configDir, false); } catch { /* ignore */ }
           this.interceptor?.syncPatterns();
         }
-        this.state.quarantine(id, liveReason ?? 'live-gate');
+        if (!liveReason || !TRANSIENT_LIVE_FAILURES.has(liveReason)) {
+          this.state.quarantine(id, liveReason ?? 'live-gate');
+        }
         if (liveReason) results.push({ id, status: 'rolled-back', reason: liveReason });
         else results.push({ id, status: 'rolled-back' });
       }

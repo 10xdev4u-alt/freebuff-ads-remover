@@ -60,6 +60,31 @@ describe('promotion engine extra branches', () => {
     expect(engine.isQuarantined('route:/api/ad/wave29-proof')).toBe(true);
   });
 
+  it('retries a route after a transient live-gate failure', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-promo-transient-'));
+    const id = 'route:/api/ad/transient-proof';
+    let attached = false;
+    const runtimeVerifier = {
+      run: vi.fn(async () => attached
+        ? { pass: true, targets: 1, probes: [], at: Date.now() }
+        : { pass: false, reason: 'no-attached-targets', targets: 0, probes: [], at: Date.now() }),
+    } as unknown as RuntimeVerifier;
+    const engine = makeEngine(tmp, { runtimeVerifier });
+
+    engine.beginLaunch();
+    engine.observe(id);
+    const first = await engine.tick();
+    expect(first[0]?.status).toBe('rolled-back');
+    expect(engine.isQuarantined(id)).toBe(false);
+
+    attached = true;
+    engine.beginLaunch();
+    engine.observe(id);
+    const second = await engine.tick();
+    expect(second[0]?.status).toBe('promoted');
+    expect(engine.isQuarantined(id)).toBe(false);
+  });
+
   it('does not poison the recovery snapshot on a rejected promotion', async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-promo-prev-'));
     const route = '/api/ad/promotion-rejected-route';
