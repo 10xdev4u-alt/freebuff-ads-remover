@@ -168,6 +168,23 @@ describe('AdInterceptor extra', () => {
     expect(outcomeLog.read()).toEqual([]);
   });
 
+  it('skips control captures when captureControls is false', () => {
+    const shadow = new ShadowCapture({
+      enabled: true, captureControls: false, sampleRate: 1,
+      captureDir: fs.mkdtempSync(path.join(os.tmpdir(), 'cap-controls-')),
+    });
+    const record = vi.spyOn(shadow, 'record').mockImplementation(() => {});
+    const ic = new AdInterceptor(
+      config({ shadow: { ...DEFAULT_CONFIG.shadow, captureControls: false } }),
+      logger, new StatsStore(), shadow,
+    );
+
+    expect(ic.intercept('https://freebuff.com/api/account/usage', 'GET').blocked).toBe(false);
+    expect(ic.intercept('https://freebuff.com/api/ad/impression', 'GET').blocked).toBe(true);
+    expect(record).toHaveBeenCalledTimes(1);
+    expect(record.mock.calls[0]?.[0]).toMatchObject({ path: '/api/ad/impression' });
+  });
+
   it('records blocks in the stats, block log and shadow capture', () => {
     const stats = new StatsStore();
     const shadow = new ShadowCapture({ enabled: true, captureDir: fs.mkdtempSync(path.join(os.tmpdir(), 'cap-')) });

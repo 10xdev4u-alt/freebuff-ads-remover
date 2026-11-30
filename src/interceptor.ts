@@ -102,7 +102,7 @@ export class AdInterceptor {
     const dryRun = captureEnabled && (shadow?.isDryRun() ?? false);
 
     if (!this.config.enabled) {
-      if (captureEnabled && (shadow as ShadowCapture).shouldCapture()) {
+      if (captureEnabled && this.config.shadow.captureControls && (shadow as ShadowCapture).shouldCapture()) {
         const { path: p, origin } = ShadowCapture.scrubPath(url, this.config.shadow.scrubQuery);
         (shadow as ShadowCapture).record({
           at: Date.now(),
@@ -121,7 +121,7 @@ export class AdInterceptor {
     // configured ad host is blocked even when its path is tracking-shaped.
     if (!this.config.blockTracking && !this.hostMatch(url) && this.isTracking(url)) {
       this.logger.debug(`Allowed tracking request: ${url}`);
-      if (captureEnabled && (shadow as ShadowCapture).shouldCapture()) {
+      if (captureEnabled && this.config.shadow.captureControls && (shadow as ShadowCapture).shouldCapture()) {
         const { path: p, origin } = ShadowCapture.scrubPath(url, this.config.shadow.scrubQuery);
         (shadow as ShadowCapture).record({ at: Date.now(), method, path: p, originHash: ShadowCapture.hashOrigin(origin), session: 'default', decision: { blocked: false, stage: 'tracking' }, ms: Date.now() - captureStart });
       }
@@ -203,7 +203,7 @@ export class AdInterceptor {
         this.onMiss?.(path);
       }
     } catch { /* ignore */ }
-    if (captureEnabled && (shadow as ShadowCapture).shouldCapture()) {
+    if (captureEnabled && this.config.shadow.captureControls && (shadow as ShadowCapture).shouldCapture()) {
       const { path: p, origin } = ShadowCapture.scrubPath(url, this.config.shadow.scrubQuery);
       (shadow as ShadowCapture).record({ at: Date.now(), method, path: p, originHash: ShadowCapture.hashOrigin(origin), session: 'default', decision: { blocked: false }, ms: Date.now() - captureStart });
     }

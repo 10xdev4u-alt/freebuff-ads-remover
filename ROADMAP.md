@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 169; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 170; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1511,6 +1511,15 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       longer quarantine; deterministic failures still do.
       `tests/promotion-extra.test.ts` pins a retry that promotes after the
       verifier recovers. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 170 — Honor captureControls
+- [x] `fix(intercept): skip control captures when opted out` — the validated
+      `shadow.captureControls` flag was never read, so allowed/control requests
+      were still written to the shadow ring even when the user set it to false,
+      inflating replay control counts and rotating out real ad evidence. Only
+      the allowed/control record sites are gated; block records (including
+      dry-run would-blocks) still capture. `tests/interceptor-extra.test.ts`
+      pins the opt-out. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
