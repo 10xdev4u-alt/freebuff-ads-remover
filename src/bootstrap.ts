@@ -129,6 +129,12 @@ export function activate(session?: unknown, electronApi?: ElectronApi): boolean 
     electronHook = new ElectronHook(interceptor, cssInjector, logger, dashboard, config.domRemoval, config);
     if (session) {
       electronHook.activate(session, electronApi);
+      if (!electronHook.isActive()) {
+        // No interception listeners were installed; a "loaded" receipt would
+        // certify an inert extension to the E2E gate and launcher diagnostics.
+        logger.error('Electron hook did not activate; refusing to certify load');
+        return false;
+      }
     }
     // Clear the crash sentinel on a graceful quit. Without this the sentinel
     // survives every ordinary exit and the guard eventually disables the

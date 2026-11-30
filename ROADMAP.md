@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 194; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 195; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1710,6 +1710,14 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       feed sync reported success while no rules were applied. The default is
       now 1, matching `cmdUpdate`. `tests/cli-entrypoint.test.ts` runs a fixture
       whose feed-sync child self-terminates. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 195 — Certify only active loads
+- [x] `fix(boot): refuse load receipt when the hook is inactive` — `activate()`
+      wrote `status: "loaded"` even when `ElectronHook.activate()` early-returned
+      for a session without `webRequest`, so E2E certified an extension with no
+      interception listeners. It now checks `isActive()` and returns false before
+      writing the receipt. `tests/boot-load-receipt.test.ts` pins the case. No
+      `AD_ENDPOINTS` or page-API change.
 
 ---
 
