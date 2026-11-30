@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 181; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 182; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1615,6 +1615,14 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       though the classifier treats them as definitively non-ad. Discovery now
       reuses `NOT_AD_SEGMENTS`. `tests/discovery-extra.test.ts` pins both cases.
       No `AD_ENDPOINTS` or page-API change.
+
+### Wave 182 — Bind artifact despite stale corpus
+- [x] `fix(ledger): keep artifact binding independent of corpus drift` — the
+      shipped-artifact check was an `else if` after the stale-corpus warning, so
+      a live-proof page with an old corpus hash could bind to any artifact and
+      still pass `ledger:check`. The binding now runs independently whenever the
+      page matches a committed receipt. `tests/check-ledger.test.ts` pins the
+      stale-corpus + wrong-artifact case. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
