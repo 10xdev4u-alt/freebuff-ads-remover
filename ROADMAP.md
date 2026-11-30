@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 205; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 206; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1786,6 +1786,14 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       config never relayed anything. Env vars remain as overrides.
       `tests/launcher-env.test.ts` pins both keys. No `AD_ENDPOINTS` or page-API
       change.
+
+### Wave 206 — Pin the README audit example
+- [x] `fix(docs): align README audit example with corpus` — the README's
+      "15/15 ad routes blocked" example contradicted the 40-route corpus and
+      the ledger-gated landing page, and no gate checked the README copy. The
+      example now says 40/40 and `ledger-check` pins it to the corpus count.
+      `tests/check-ledger.test.ts` covers the stale case. No `AD_ENDPOINTS` or
+      page-API change.
 
 ---
 

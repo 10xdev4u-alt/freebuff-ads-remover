@@ -363,6 +363,11 @@ export async function checkLedger(root, deps = {}) {
   else if (parseInt(heroRoutes[1], 10) !== corpusAdCount || parseInt(heroRoutes[2], 10) !== corpusAdCount) {
     fail(`landing ad-route claim ${heroRoutes[1]}/${heroRoutes[2]} != corpus ${corpusAdCount}/${corpusAdCount}`);
   }
+  const readmeRoutes = read('README.md').match(/# -> (\d+)\/(\d+) ad routes blocked/);
+  if (!readmeRoutes) fail('README ad-route example not found');
+  else if (parseInt(readmeRoutes[1], 10) !== corpusAdCount || parseInt(readmeRoutes[2], 10) !== corpusAdCount) {
+    fail(`README ad-route example ${readmeRoutes[1]}/${readmeRoutes[2]} != corpus ${corpusAdCount}/${corpusAdCount}`);
+  }
   const waveNumbers = new Set([...read('ROADMAP.md').matchAll(/^### Wave (\d+)/gm)].map((m) => m[1]));
   const landingWaves = landing.match(/>(\d+) waves shipped</);
   if (!landingWaves) fail('landing wave count not found');
