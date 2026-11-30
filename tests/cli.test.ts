@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -19,6 +19,34 @@ describe('cli extra', () => {
   it('discover missing file returns 2', () => { expect(runCli(['discover', '--capture', '/nope.jsonl'])).toBe(2); });
   it('corpus verify', () => { expect(runCli(['corpus'])).toBe(0); });
   it('gate', () => { expect(runCli(['gate'])).toBe(0); });
+});
+
+describe('autopilot audit shape', () => {
+  it('normalizes hostCandidates into host gaps', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-autopilot-hosts-'));
+    const oldDir = process.env.FREEBUFF_CONFIG_DIR;
+    process.env.FREEBUFF_CONFIG_DIR = dir;
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      const audit = path.join(dir, 'audit.json');
+      fs.writeFileSync(audit, JSON.stringify({
+        routes: { missing: [], hostCandidates: ['https://ads.example.com/'] }, pass: false,
+      }));
+      const rc = runCli([
+        'autopilot', '--audit', audit, '--corpus', path.join(process.cwd(), 'corpus'), '--dry-run',
+      ]);
+      const result = JSON.parse(String(log.mock.calls.at(-1)?.[0] ?? '{}')) as {
+        delta: { addHosts?: string[] } | null;
+      };
+      expect(rc).toBe(0);
+      expect(result.delta?.addHosts).toContain('ads.example.com');
+    } finally {
+      log.mockRestore();
+      if (oldDir === undefined) delete process.env.FREEBUFF_CONFIG_DIR;
+      else process.env.FREEBUFF_CONFIG_DIR = oldDir;
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('feed kill switch', () => {

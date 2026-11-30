@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 171; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 172; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1530,6 +1530,16 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `tests/rule-registry.test.ts` pins both the rejection and the effective
       registry staying at baseline. Coverage claim refreshed to 97.7/94.3/91.3/95.9.
       No `AD_ENDPOINTS` or page-API change.
+
+### Wave 172 — Normalize autopilot audit hosts
+- [x] `fix(cli): normalize audit hostCandidates for autopilot` —
+      `farbuff autopilot --audit` forwarded raw audit JSON, but `runAutopilot`
+      consumed bare hostnames in `routes.hosts` while the audit emits origin
+      URLs in `routes.hostCandidates`. Host-only gaps produced `delta: null`
+      with `gate.pass: true` and exit 0 — a false all-clear. The CLI now maps
+      candidates to hostnames and merges them into `routes.hosts`.
+      `tests/cli.test.ts` pins the emitted `addHosts` delta. No `AD_ENDPOINTS`
+      or page-API change.
 
 ---
 

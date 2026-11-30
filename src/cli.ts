@@ -315,10 +315,26 @@ function cmdTrust(flags: Record<string, string | boolean>): number {
 function cmdAutopilot(flags: Record<string, string | boolean>): number {
   const auditPath = flags['audit'] as string;
   if (!auditPath) { console.error('Usage: farbuff autopilot --audit <file> [--dry-run]'); return 2; }
-  const audit = JSON.parse(fs.readFileSync(auditPath, 'utf8')) as { routes?: { missing?: string[] } };
+  const audit = JSON.parse(fs.readFileSync(auditPath, 'utf8')) as {
+    routes?: { missing?: string[]; hosts?: string[]; hostCandidates?: (string | { route?: string })[] };
+  };
+  // audit-endpoints emits third-party hosts as origin URLs in hostCandidates,
+  // while runAutopilot consumes bare hostnames in routes.hosts. Normalize both
+  // shapes so a host-only gap cannot report a clean gate with no delta.
+  const candidates = (audit.routes?.hostCandidates ?? [])
+    .map((candidate) => (typeof candidate === 'string' ? candidate : candidate.route ?? ''))
+    .filter(Boolean);
+  const hosts = [...new Set([
+    ...(audit.routes?.hosts ?? []),
+    ...candidates.map((origin) => {
+      try { return new URL(origin).hostname.toLowerCase().replace(/\.$/, ''); }
+      catch { return origin.toLowerCase().replace(/\.$/, ''); }
+    }),
+  ])];
+  const normalized = { ...audit, routes: { ...audit.routes, hosts } };
   const corpusDir = (flags['corpus'] as string) || (process.cwd() + '/corpus');
   const dryRun = Boolean(flags['dry-run']);
-  const r = runAutopilot(audit, corpusDir, dryRun);
+  const r = runAutopilot(normalized, corpusDir, dryRun);
   console.log(JSON.stringify(r, null, 2));
   return r.gate.pass ? 0 : 1;
 }
