@@ -94,6 +94,12 @@ describe('evaluateReleaseCut', () => {
     expect(evaluateReleaseCut(f.root, f.now).status).toBe('invalid');
   });
 
+  it('rejects a receipt whose gate did not pass', () => {
+    const f = fixture();
+    rewrite(f, 'receipts/live-0.0.205.json', { ...f.receipt, gate: { pass: false } });
+    expect(evaluateReleaseCut(f.root, f.now).status).toBe('invalid');
+  });
+
   it('rejects a receipt without live-e2e provenance or probes', () => {
     const f = fixture();
     rewrite(f, 'receipts/live-0.0.205.json', { ...f.receipt, provenance: 'unit-test' });

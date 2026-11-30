@@ -26,6 +26,7 @@ describe('pick-live-receipt HTML output', () => {
         at: '2099-01-01T00:00:00.000Z',
         payloadVersion,
         pass: true,
+        gate: { pass: true },
         provenance: 'live-e2e',
         artifactHash: 'sha256:abc',
         corpusHash: 'sha256:def',
@@ -57,6 +58,7 @@ describe('pick-live-receipt HTML output', () => {
       fs.writeFileSync(path.join(receiptsDir, 'live-stale.json'), JSON.stringify({
         at: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
         pass: true,
+        gate: { pass: true },
         provenance: 'live-e2e',
         probes: 5,
       }));
@@ -77,6 +79,28 @@ describe('pick-live-receipt HTML output', () => {
       fs.mkdirSync(receiptsDir, { recursive: true });
       fs.writeFileSync(path.join(receiptsDir, 'live-badat.json'), JSON.stringify({
         at: 'not-a-date', pass: true, provenance: 'live-e2e', probes: 5,
+      }));
+      const out = path.join(root, 'proof', 'index.html');
+      const run = spawnSync(process.execPath, [script, '--receipts', receiptsDir, '--out', out], { encoding: 'utf8' });
+      expect(run.status).toBe(1);
+      expect(fs.existsSync(out)).toBe(false);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('refuses to publish a receipt whose gate did not pass', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'proof-gate-'));
+    try {
+      const receiptsDir = path.join(root, 'receipts');
+      fs.mkdirSync(receiptsDir, { recursive: true });
+      fs.writeFileSync(path.join(receiptsDir, 'live-crafted.json'), JSON.stringify({
+        at: new Date().toISOString(),
+        pass: true,
+        gate: { pass: false },
+        provenance: 'live-e2e',
+        payloadVersion: '0.0.205',
+        probes: 5,
       }));
       const out = path.join(root, 'proof', 'index.html');
       const run = spawnSync(process.execPath, [script, '--receipts', receiptsDir, '--out', out], { encoding: 'utf8' });

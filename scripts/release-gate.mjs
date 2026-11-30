@@ -92,6 +92,7 @@ export function selectVerifiedLiveReceipt(root, now = Date.now()) {
 
   const receipt = chosen.receipt;
   if (receipt.pass !== true) return { ok: false, error: 'live receipt did not pass' };
+  if (receipt.gate?.pass !== true) return { ok: false, error: 'live receipt gate not pass' };
   if (receipt.provenance !== 'live-e2e') {
     return { ok: false, error: `live receipt provenance ${JSON.stringify(receipt.provenance)} != "live-e2e"` };
   }
