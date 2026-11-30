@@ -6,6 +6,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { evaluateBotPr, isBotTrainPr } from './auto-merge-gate.mjs';
 import { normalizePrListEntry } from './auto-merge-shape.mjs';
 
@@ -42,12 +43,14 @@ function ghDisableAuto(number) {
   execFileSync('gh', ['pr', 'merge', String(number), '--disable-auto'], { stdio: 'inherit' });
 }
 
-function hasPendingRun(workflow, ref) {
+export function hasPendingRun(workflow, ref, sha, fetchJson = ghJson) {
   for (const status of ['queued', 'in_progress']) {
-    const page = ghJson([
-      `repos/{owner}/{repo}/actions/workflows/${workflow}/runs?branch=${encodeURIComponent(ref)}&status=${status}&per_page=1`,
+    const page = fetchJson([
+      `repos/{owner}/{repo}/actions/workflows/${workflow}/runs?branch=${encodeURIComponent(ref)}&status=${status}&per_page=100`,
     ]);
-    if (page?.total_count > 0) return true;
+    // Bot branches are reused: a queued run from an older commit must not
+    // suppress the dispatch that creates checks on the current PR head.
+    if ((page?.workflow_runs ?? []).some((run) => run.head_sha === sha)) return true;
   }
   return false;
 }
@@ -55,9 +58,9 @@ function hasPendingRun(workflow, ref) {
 // PRs opened by GITHUB_TOKEN get `action_required` CI runs with zero jobs, so
 // their required checks never report SUCCESS. Dispatch the two check workflows
 // on the bot branch itself; that runs in a normal workflow_dispatch context.
-function requestChecks(pr, lines) {
+function requestChecks(pr, lines, sha) {
   for (const workflow of ['ci.yml', 'heal-proof.yml']) {
-    if (hasPendingRun(workflow, pr.head.ref)) continue;
+    if (hasPendingRun(workflow, pr.head.ref, sha)) continue;
     try {
       const args = ['workflow', 'run', workflow, '--ref', pr.head.ref];
       // heal-proof also publishes live receipts on dispatch; checks_only keeps
@@ -101,7 +104,7 @@ function main() {
         lines.push(`- #${number} ${pr.head.ref}: auto-merge disabled after re-check`);
       }
       const otherBlockers = decision.reasons.filter((r) => !r.startsWith('check '));
-      if (otherBlockers.length === 0) requestChecks(pr, lines);
+      if (otherBlockers.length === 0) requestChecks(pr, lines, sha);
       continue;
     }
     if (pr.auto_merge) {
@@ -119,9 +122,11 @@ function main() {
   }
 }
 
-try {
-  main();
-} catch (error) {
-  process.stderr.write(`auto-merge bot failed closed: ${error.message}\n`);
-  process.exit(1);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    main();
+  } catch (error) {
+    process.stderr.write(`auto-merge bot failed closed: ${error.message}\n`);
+    process.exit(1);
+  }
 }

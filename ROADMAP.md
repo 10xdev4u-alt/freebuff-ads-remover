@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 178; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 179; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1591,6 +1591,14 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       capture. The matcher now receives `decision.endpoint` and uses it as the
       host when it is not a path. `tests/replay.test.ts` pins the fixed-point
       case. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 179 — Scope auto-merge runs by SHA
+- [x] `fix(automerge): ignore stale workflow runs on bot branches` — the
+      dispatcher's pending-run guard keyed only on branch and `total_count`, so
+      a queued run from an older commit suppressed the check dispatch on the
+      current head and stalled the bot release train. It now matches
+      `head_sha` and pages through up to 100 runs. `tests/auto-merge-bot.test.ts`
+      pins both stale and current cases. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
