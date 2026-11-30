@@ -291,6 +291,13 @@ describe('RuntimeVerifier.run', () => {
     expect(() => { v.detachAll(); }).not.toThrow();
   });
 
+  it('does not require a tracking route to be blocked by default', () => {
+    const v = new RuntimeVerifier(logger());
+    const routes = internals(v).config.probeRoutes;
+    expect(routes).not.toContain('/api/ad/impression');
+    expect(routes).toContain('/api/ad/intent');
+  });
+
   it('merges updateConfig into the defaults', () => {
     const v = new RuntimeVerifier(logger());
     v.updateConfig({ timeoutMs: 5, concurrency: 2 });
