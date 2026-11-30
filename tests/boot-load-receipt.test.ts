@@ -45,6 +45,11 @@ afterEach(() => {
 });
 
 describe('boot load receipt', () => {
+  it('is not written when the Electron hook refuses to install', () => {
+    expect(activate({ defaultSession: {} }, undefined)).toBe(false);
+    expect(existsSync(join(dir, 'load-receipt.json'))).toBe(false);
+  });
+
   it('is written at the success point of activate()', () => {
     expect(activate(fakeSession, undefined)).toBe(true);
     const receipt = JSON.parse(readFileSync(join(dir, 'load-receipt.json'), 'utf8')) as Record<string, unknown>;
