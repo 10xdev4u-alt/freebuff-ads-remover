@@ -143,11 +143,13 @@ describe('AdInterceptor extra', () => {
 
   it('writes an outcome entry for feed-sourced rules', () => {
     const registry = new RuleRegistry();
-    registry.apply({ addEndpoints: ['/api/ad/break'], addSelectors: {}, source: 'feed:2026-01-01' });
+    // A feed rule must actually add something: an empty delta no longer
+    // rewrites provenance or acts as a feed-supplied block.
+    registry.apply({ addEndpoints: ['/api/ad/feed-only-route'], addSelectors: {}, source: 'feed:2026-01-01' });
     const outcomeLog = new OutcomeLog(tmp('out-'));
     const blockLog = new BlockLog(tmp('block-'));
     const ic = new AdInterceptor(config(), logger, new StatsStore(), null, registry, blockLog, null, null, outcomeLog);
-    ic.intercept('http://127.0.0.1:5174/api/ad/break', 'POST');
+    ic.intercept('http://127.0.0.1:5174/api/ad/feed-only-route', 'POST');
     const entries = outcomeLog.read();
     expect(entries).toHaveLength(1);
     expect(entries[0]).toMatchObject({ healHash: 'feed:2026-01-01', suppressed: true });

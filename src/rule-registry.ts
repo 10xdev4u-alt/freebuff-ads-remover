@@ -53,6 +53,13 @@ export class RuleRegistry {
     for (const e of delta.addEndpoints) if (!endpoints.includes(e)) endpoints.push(e);
     const hosts = Array.isArray(this.currentSet.hosts) ? [...this.currentSet.hosts] : [];
     for (const h of delta.addHosts ?? []) if (!hosts.includes(h)) hosts.push(h);
+    // The shipped delta is a structural no-op: bumping version/source and
+    // pushing history for it corrupts trust attestation and rollback bookkeeping.
+    const changed = endpoints.length !== this.currentSet.endpoints.length
+      || hosts.length !== this.currentSet.hosts.length
+      || Object.entries(delta.addSelectors).some(([k, values]) =>
+        values.some((v) => !(this.currentSet.selectors[k] ?? []).includes(v)));
+    if (!changed) return this.currentSet;
     const selectors: Record<string, string[]> = { ...this.currentSet.selectors };
     for (const [k, v] of Object.entries(delta.addSelectors)) {
       selectors[k] = [...(selectors[k] ?? []), ...v.filter((x) => !(selectors[k] ?? []).includes(x))];

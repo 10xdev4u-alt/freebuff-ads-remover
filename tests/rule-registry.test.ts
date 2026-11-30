@@ -35,6 +35,16 @@ describe('RuleRegistry', () => {
     expect(reg.current().hosts).toEqual([]);
   });
 
+  it('does not bump version, source or history for a no-op delta', () => {
+    const reg = new RuleRegistry();
+    const before = reg.current();
+    const after = reg.apply({ addEndpoints: [], addHosts: [], addSelectors: {}, source: 'ci-healed:unknown' });
+    expect(after).toBe(before);
+    expect(after.version).toBe(1);
+    expect(after.source).toBe('static');
+    expect(reg.rollback()).toBeNull();
+  });
+
   it('applies endpoints, hosts and selectors without duplicates', () => {
     const reg = new RuleRegistry();
     const version = reg.current().version;
