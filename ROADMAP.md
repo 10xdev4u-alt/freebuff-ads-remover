@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 176; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 177; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1573,6 +1573,15 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       permanently reported `ad-not-blocked` while blocking worked as configured.
       All four default arrays now use `/api/ad/intent`.
       `tests/runtime-verifier-extra.test.ts` pins the default set. No
+      `AD_ENDPOINTS` or page-API change.
+
+### Wave 177 — Stage v1 delivery routes
+- [x] `fix(intercept): stage v1 bookkeeping as delivery` — the broad
+      `/api/v1/ads` pattern was staged as inventory, so all v1 impression/click/
+      engagement blocks were reported as inventory while their canonical twins
+      were delivery, skewing the stage radar and Paper Trail export. Explicit
+      v1 tracking patterns now carry their canonical stage and outrank the
+      prefix. `tests/interceptor.test.ts` pins the stage and stats counts. No
       `AD_ENDPOINTS` or page-API change.
 
 ---

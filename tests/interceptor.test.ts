@@ -66,6 +66,16 @@ describe('AdInterceptor', () => {
     }
   });
 
+  it('stages v1 delivery bookkeeping as delivery', () => {
+    const stats = new StatsStore(() => 1000);
+    const ic = new AdInterceptor(DEFAULT_CONFIG, logger, stats);
+    for (const path of ['/api/v1/ads/impression', '/api/v1/ads/click', '/api/v1/ads/engagement']) {
+      expect(ic.intercept(`https://freebuff.com${path}`, 'POST').stage, path).toBe('delivery');
+    }
+    expect(stats.snapshot().byStage.delivery).toBe(3);
+    expect(stats.snapshot().byStage.inventory).toBe(0);
+  });
+
   it('blocks every remote ad call, not just the agentic offer', () => {
     for (const path of [
       '/api/v1/ads/impression',
