@@ -68,6 +68,18 @@ describe('config-get for the launcher', () => {
     }
   });
 
+  it('accepts --dir=<file> as well as --dir <file>', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cfg-get-inline-'));
+    try {
+      const file = path.join(dir, 'config.json');
+      fs.writeFileSync(file, JSON.stringify({ feed: { enabled: true } }));
+      expect(runCli(['config-get', `--dir=${file}`, 'feed.enabled'])).toBe(0);
+      expect(output()).toBe('true');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('applies schema defaults to an explicit --dir file', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cfg-get-defaults-'));
     try {
