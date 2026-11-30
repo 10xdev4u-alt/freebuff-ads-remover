@@ -130,6 +130,19 @@ describe('bootstrap extra', () => {
     expect(() => activate(session, undefined)).not.toThrow();
   });
 
+  it('flushes debounced shield observations on deactivate', () => {
+    fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ shield: { autoHeal: true, promoteAfter: 2 } }));
+    const { session, captured } = fakeSession();
+    expect(activate(session, undefined)).toBe(true);
+    const listener = captured();
+    listener!({ url: 'https://freebuff.com/api/ad/restart-proof', method: 'GET' }, () => {});
+    deactivate();
+    const state = JSON.parse(fs.readFileSync(path.join(dir, 'shield-state.json'), 'utf8')) as {
+      observations: Record<string, { count: number }>;
+    };
+    expect(state.observations['route:/api/ad/restart-proof']?.count).toBe(1);
+  });
+
   it('rolls back promoted rules when the boot verification misses a control', async () => {
     fs.writeFileSync(
       path.join(dir, 'config.json'),

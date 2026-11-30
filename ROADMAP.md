@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 184; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 185; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.7/94.3/91.2/95.9.
+      lines/functions/branches/statements, and the suite holds 97.7/94.3/91.3/95.9.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -1639,6 +1639,14 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       (potentially half-applied) reported success. The default is now 1.
       `tests/cli-entrypoint.test.ts` runs a fixture whose update child
       self-terminates. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 185 — Flush shield state on quit
+- [x] `fix(bootstrap): flush promotion state before deactivate` — observations
+      were persisted on a 200 ms debounce with no production flush, so the final
+      hits before quit were lost and auto-heal needed an extra launch to reach
+      `promoteAfter`. `deactivate()` now flushes the engine's state store.
+      `tests/bootstrap-extra.test.ts` pins the immediate on-disk write. Coverage
+      claim refreshed to 97.7/94.3/91.3/95.9. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

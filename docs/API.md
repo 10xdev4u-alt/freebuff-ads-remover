@@ -76,6 +76,7 @@
 - const `ghostRuntime`
 - const `verifyService`
 - const `verifyTimer`
+- const `promotionEngine`
 - const `crashGuard`
 - function `loadReceiptPath`
 - function `clearLoadReceipt`
