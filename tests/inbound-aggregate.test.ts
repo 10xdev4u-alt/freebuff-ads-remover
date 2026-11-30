@@ -27,6 +27,25 @@ describe('inbound aggregate', () => {
     expect(res.candidates.map((c) => c.route)).toContain('/api/monetize');
   });
 
+  it('corroborates installs that observed the route with different methods', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-in-method-'));
+    const envelopes = [
+      { route: '/api/monetize', host: 'ads.example.com', method: 'GET', installIdHash: 'a' },
+      { route: '/api/monetize', host: 'ads.example.com', method: 'GET', installIdHash: 'b' },
+      { route: '/api/monetize', host: 'ads.example.com', method: 'POST', installIdHash: 'c' },
+    ];
+    const input = path.join(tmp, 'env.json');
+    fs.writeFileSync(input, JSON.stringify({ envelopes }));
+    const out = path.join(tmp, 'cand.json');
+    execSync(`node scripts/inbound-aggregate.mjs --input ${JSON.stringify(input)} --out ${JSON.stringify(out)} --min-installs 3`, { cwd: repo, encoding: 'utf8' });
+    const res = JSON.parse(fs.readFileSync(out, 'utf8')) as {
+      candidates: { route: string; installs: number }[];
+    };
+    expect(res.candidates).toHaveLength(1);
+    expect(res.candidates[0]?.route).toBe('/api/monetize');
+    expect(res.candidates[0]?.installs).toBe(3);
+  });
+
   it('does not count unidentified envelopes as installs', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-in-'));
     const envelopes = [

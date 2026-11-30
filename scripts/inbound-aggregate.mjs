@@ -31,7 +31,9 @@ for (const e of envelopes) {
   // be attributed; minting "unknown" inflated counts and could promote routes
   // that never reached the required install threshold.
   if (typeof e.installIdHash !== 'string' || !e.installIdHash) continue;
-  const key = `${e.route}|${e.host ?? ''}|${e.method ?? 'POST'}`;
+  // Corroboration is per route: method and host are observation noise, and
+  // splitting on them strands installs that saw the same ad differently.
+  const key = e.route;
   if (!groups.has(key)) groups.set(key, { route: e.route, host: e.host, method: e.method, installs: new Set(), envelopes: [] });
   const g = groups.get(key);
   g.installs.add(e.installIdHash);

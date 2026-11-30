@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 189; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 190; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1679,6 +1679,14 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       now also calls `dispose()`, removing that listener.
       `tests/bootstrap-extra.test.ts` pins the call. No `AD_ENDPOINTS` or
       page-API change.
+
+### Wave 190 — Corroborate by route
+- [x] `fix(inbound): group corroboration by route only` — the aggregator keyed
+      installs by `route|host|method`, so three installs that saw the same ad
+      via mixed methods or hosts were split into smaller groups and the route
+      never reached `minInstalls`, suppressing triage and self-heal. Grouping
+      is now per route. `tests/inbound-aggregate.test.ts` pins the mixed-method
+      case. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
