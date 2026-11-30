@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 196; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 197; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1720,12 +1720,19 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `AD_ENDPOINTS` or page-API change.
 
 ### Wave 196 — Label dry-run ads in replay
-- [x] `fix(replay): use endpoint marker for dry-run ad captures` — dry-run
+- [x] `fix(replay): label dry-run ads correctly` — dry-run
       captures deliberately store `blocked:false`, so replay scored correct
       ad-blocking rules as false positives and failed precision. Ads are now
       identified by `decision.endpoint`, which controls never carry.
       `tests/replay.test.ts` pins a dry-run ad plus control. No `AD_ENDPOINTS`
       or page-API change.
+
+### Wave 197 — Remove all webRequest listeners
+- [x] `fix(hook): detach all webRequest listeners` — only
+      `onBeforeRequest` was cleared, so a 3xx redirect to an ad was still
+      cancelled after deactivation. The other four events are now cleared and
+      `chainTrackers` is emptied. `tests/electron-hook-extra.test.ts` pins all
+      five listener arrays empty. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

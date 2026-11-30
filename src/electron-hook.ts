@@ -177,11 +177,18 @@ export class ElectronHook {
     for (const session of this.sessions) {
       try {
         session.webRequest?.onBeforeRequest(null, null);
+        // The other webRequest events are installed by hookSession too; leaving
+        // them alive lets a 3xx-to-ad still be cancelled after deactivation.
+        session.webRequest?.onHeadersReceived?.(null);
+        session.webRequest?.onBeforeRedirect?.(null);
+        session.webRequest?.onCompleted?.(null);
+        session.webRequest?.onErrorOccurred?.(null);
       } catch (err) {
         this.logger.warn('Failed to remove webRequest hook', err);
       }
     }
     this.sessions.clear();
+    this.chainTrackers.clear();
     if (this.app) {
       if (this.onCreateContents) {
         this.app.removeListener('web-contents-created', this.onCreateContents);
