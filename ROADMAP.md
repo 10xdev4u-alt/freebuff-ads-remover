@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-29 (Wave 168; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 169; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1494,7 +1494,7 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       pins the modes. No `AD_ENDPOINTS` or page-API change.
 
 ### Wave 168 — Live ghost preset rules
-- [x] `fix(ghost): resolve preset rules at IPC call time` — the IPC wrapper
+- [x] `fix(ghost): resolve preset rules per call` — the IPC wrapper
       captured signatures/fields when a listener was registered, so switching
       Ghost Mode presets at runtime left already-registered listeners applying
       the old preset; downgrading to `standard` kept redacting fields. The
@@ -1502,6 +1502,15 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       while the static-array API used by tests is preserved.
       `tests/ghost-extra.test.ts` pins a pre-registered listener after a
       downgrade. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 169 — Retry transient live failures
+- [x] `fix(promotion): retry transient verifier failures` —
+      any non-pass live report quarantined a route permanently, so a startup
+      `no-attached-targets` (or a thrown/timeout verifier) locked out a
+      legitimate rule forever with no UI/CLI recovery. Transient reasons no
+      longer quarantine; deterministic failures still do.
+      `tests/promotion-extra.test.ts` pins a retry that promotes after the
+      verifier recovers. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
