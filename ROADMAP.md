@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 224; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 225; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1988,6 +1988,17 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `current()` before applying and rolls back only when the object identity
       changed. `tests/promotion.test.ts` pins the seeded-promotion case.
       No `AD_ENDPOINTS` or page-API change.
+
+### Wave 225 — Replay matches the rule set that wrote the capture
+- [x] `fix(cli): replay against the effective registry` — `cmdReplay` built its
+      `AdInterceptor` without a registry, so the matcher used only the static
+      baseline. Production uses `loadEffectiveRegistry` (saved + shipped + user
+      + feed deltas), and the launcher syncs a feed delta on every start, so a
+      capture holding `blocked:true` entries from that delta replayed as
+      `missedAds`, `recall:0`, `pass:false`, exit 1 — the tool contradicting the
+      evidence it just read. Replay now builds the same registry production
+      does; `tests/replay.test.ts` pins a feed-healed block. No `AD_ENDPOINTS`
+      or page-API change.
 
 ---
 
