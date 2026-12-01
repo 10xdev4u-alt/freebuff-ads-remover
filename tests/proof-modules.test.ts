@@ -76,6 +76,18 @@ describe('miss-report', () => {
     expect(fs.readFileSync(log, 'utf8')).toBe('');
   });
 
+  it('keeps envelopes appended while the POST is in flight', async () => {
+    const log = path.join(dir, 'miss-log.jsonl');
+    fs.writeFileSync(log, JSON.stringify({ v: 1, route: '/api/ad/a' }) + '\n');
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      // The live interceptor appends while the request is in flight.
+      fs.appendFileSync(log, JSON.stringify({ v: 1, route: '/api/ad/b' }) + '\n');
+      return { ok: true, status: 200 };
+    }));
+    await expect(submitMisses('https://example.test/submit', 10)).resolves.toEqual({ submitted: 1, status: 200 });
+    expect(fs.readFileSync(log, 'utf8')).toBe(JSON.stringify({ v: 1, route: '/api/ad/b' }) + '\n');
+  });
+
   it('keeps the log when the submit fails', async () => {
     const log = path.join(dir, 'miss-log.jsonl');
     fs.writeFileSync(log, JSON.stringify({ v: 1, route: '/api/ad/a' }) + '\n');
@@ -96,6 +108,19 @@ describe('outcome-report', () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200 })));
     await expect(submitOutcomes('https://example.test/submit', 10)).resolves.toEqual({ submitted: 1, status: 200 });
     expect(fs.readFileSync(log, 'utf8')).toBe('');
+  });
+
+  it('keeps envelopes appended while the POST is in flight', async () => {
+    const log = path.join(dir, 'outcomes.jsonl');
+    fs.writeFileSync(log, JSON.stringify({ v: 1, healHash: 'h', route: '/api/ad/a', suppressed: true }) + '\n');
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      fs.appendFileSync(log, JSON.stringify({ v: 1, healHash: 'h', route: '/api/ad/b', suppressed: true }) + '\n');
+      return { ok: true, status: 200 };
+    }));
+    await expect(submitOutcomes('https://example.test/submit', 10)).resolves.toEqual({ submitted: 1, status: 200 });
+    expect(fs.readFileSync(log, 'utf8')).toBe(
+      JSON.stringify({ v: 1, healHash: 'h', route: '/api/ad/b', suppressed: true }) + '\n',
+    );
   });
 });
 
