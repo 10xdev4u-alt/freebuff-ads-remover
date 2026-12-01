@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-01 (Wave 216; Freebuff 0.0.205).
+Last updated: 2026-12-01 (Wave 217; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1898,6 +1898,17 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       default, which is still what a partial `shield` block falls back to.
       `tests/docs-consistency.test.ts` exercises the resolver with no injected
       deps. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 217 — Outcome log stops destroying rotated records
+- [x] `fix(outcome-log): make the log append-only` — `append()` renamed the
+      active `outcomes.jsonl` over `outcomes.jsonl.1` on every 1 MB overflow,
+      so the second overflow replaced the only rotated segment and deleted up
+      to a megabyte of outcomes that `read()`, `submit-outcomes` and
+      `export-outcomes` could never see. `BlockLog` (Wave 155) and `MissLog`
+      (Wave 175) were already made append-only for this reason; `OutcomeLog`
+      was the remaining instance. The reader still merges a legacy `.1`
+      segment. `tests/log-stores.test.ts` pins the second-overflow case and the
+      legacy merge. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

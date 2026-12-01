@@ -24,22 +24,21 @@ export function readOutcomeLogLines(filePath: string): string[] {
 
 export class OutcomeLog {
   private filePath: string;
-  private maxBytes: number;
 
-  constructor(filePath: string, maxBytes: number = 1024 * 1024) {
+  // maxBytes is retained for call-site compatibility. Rotation used to rename
+  // the active file over <file>.1 on every overflow, so the second overflow
+  // destroyed the only rotated segment and up to a megabyte of outcomes that
+  // submit/export could never see. The log is append-only now, like BlockLog
+  // (wave 155) and MissLog (wave 175); readOutcomeLogLines still merges a
+  // legacy .1 segment left by older versions.
+  constructor(filePath: string, _maxBytes: number = 1024 * 1024) {
     this.filePath = filePath;
-    this.maxBytes = maxBytes;
   }
 
   append(entry: OutcomeLogEntry): void {
     const line = JSON.stringify(entry) + '\n';
     try {
       fs.appendFileSync(this.filePath, line);
-      const stat = fs.statSync(this.filePath);
-      if (stat.size > this.maxBytes) {
-        const rotated = this.filePath + '.1';
-        try { fs.renameSync(this.filePath, rotated); } catch { /* ignore */ }
-      }
     } catch { /* fail open */ }
   }
 
