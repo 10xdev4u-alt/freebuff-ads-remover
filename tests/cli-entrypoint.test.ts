@@ -108,6 +108,33 @@ async function relayCase(command: 'submit-misses' | 'submit-outcomes', file: str
   expect(fs.readFileSync(path.join(configDir, file), 'utf8').trim()).toBe('');
 }
 
+async function relayBatchCase(
+  command: 'submit-misses' | 'submit-outcomes',
+  file: string,
+  section: 'inbound' | 'outbound',
+  maxBatch: number,
+  extraArgs: string[] = [],
+): Promise<string> {
+  const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-batch-config-'));
+  cleanups.push(() => { fs.rmSync(configDir, { recursive: true, force: true }); });
+  fs.writeFileSync(path.join(configDir, 'config.json'), JSON.stringify({
+    [section]: { enabled: true, submitUrl: 'http://127.0.0.1:1/submit', maxBatch },
+  }));
+  const rows = [1, 2, 3].map((at) => ({ v: 1, at, route: `/api/ad/${String(at)}`, healHash: 'h', suppressed: true }));
+  fs.writeFileSync(path.join(configDir, file), rows.map((row) => JSON.stringify(row)).join('\n') + '\n');
+
+  const server = await heldServer();
+  cleanups.push(server.close);
+  const closed = run([bin, command, '--url', `http://127.0.0.1:${String(server.port)}/submit`, ...extraArgs], repo, {
+    FREEBUFF_CONFIG_DIR: configDir,
+  });
+  await server.firstRequest;
+  server.release();
+  const result = await closed;
+  expect(result.code).toBe(0);
+  return server.bodies[0] ?? '{}';
+}
+
 async function relayFailureCase(command: 'submit-misses' | 'submit-outcomes', file: string): Promise<void> {
   const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-relay-fail-'));
   cleanups.push(() => { fs.rmSync(configDir, { recursive: true, force: true }); });
@@ -146,6 +173,21 @@ describe('farbuff CLI entry point', () => {
 
   it('lets submit-outcomes finish before the process exits', async () => {
     await relayCase('submit-outcomes', 'outcomes.jsonl');
+  });
+
+  it('bounds submit-outcomes by the configured maxBatch', async () => {
+    const body = await relayBatchCase('submit-outcomes', 'outcomes.jsonl', 'outbound', 1);
+    expect((JSON.parse(body) as { envelopes: unknown[] }).envelopes).toHaveLength(1);
+  });
+
+  it('bounds submit-misses by the configured maxBatch', async () => {
+    const body = await relayBatchCase('submit-misses', 'miss-log.jsonl', 'inbound', 1);
+    expect((JSON.parse(body) as { envelopes: unknown[] }).envelopes).toHaveLength(1);
+  });
+
+  it('falls back to the configured maxBatch when the flag is not a positive integer', async () => {
+    const body = await relayBatchCase('submit-outcomes', 'outcomes.jsonl', 'outbound', 2, ['--max-batch', '0']);
+    expect((JSON.parse(body) as { envelopes: unknown[] }).envelopes).toHaveLength(2);
   });
 
   it.each(['with space', 'with%20literal'])('resolves dist under the install path %s', async (segment) => {
