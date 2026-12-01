@@ -1123,6 +1123,15 @@ import type { AdStage, BlockEvent, FarBuffShieldApi, ShieldInstallOptions, Stats
 
     ctx.clearRect(0, 0, size, size);
 
+    // The canvas has no CSS backdrop: in the light theme the panel behind it is
+    // white, which erased the white stroke layers. Paint the instrument face
+    // here so the dial stays dark under both schemes (docs/SHIELD.md). The
+    // colour matches the dark panel, so dark mode renders exactly as before.
+    ctx.beginPath();
+    ctx.arc(c, c, c, 0, Math.PI * 2);
+    ctx.fillStyle = '#1b1e25';
+    ctx.fill();
+
     // Outer bearing band: one wedge per stage, filled by share of the busiest.
     let busiest = 1;
     for (const meta of STAGE_META) {

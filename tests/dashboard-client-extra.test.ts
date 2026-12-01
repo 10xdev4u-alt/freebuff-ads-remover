@@ -143,6 +143,36 @@ describe('dashboard client extra', () => {
     expect(canvas.height).toBe(120);
   });
 
+  it('paints an opaque dial face so light mode does not erase the grid', () => {
+    const calls: { op: string; args: unknown[]; fillStyle: string }[] = [];
+    let fillStyle = '';
+    const gradient = { addColorStop: vi.fn() };
+    const target: Record<string, unknown> = { createRadialGradient: () => gradient };
+    const recording = new Proxy(target, {
+      get(t, prop) {
+        if (prop === 'fillStyle') return fillStyle;
+        if (prop in t) return t[prop as string];
+        return (...args: unknown[]) => { calls.push({ op: String(prop), args, fillStyle }); };
+      },
+      set(t, prop, value) {
+        if (prop === 'fillStyle') fillStyle = String(value);
+        t[prop as string] = value;
+        return true;
+      },
+    });
+    ctxSpy.mockImplementation(() => recording as never);
+    api().install({ hideSelectors: HIDE_SELECTORS });
+    api().update(emptySnapshot());
+    sizeRadar(120);
+    shadowEl('.badge').click();
+    pump([16]);
+
+    // The first arc is the instrument face (radius size/2), not the bearing
+    // band, and it is filled with the dark panel surface before any strokes.
+    expect(calls.find((c) => c.op === 'arc')?.args[2]).toBe(60);
+    expect(calls.find((c) => c.op === 'fill')?.fillStyle).toBe('#1b1e25');
+  });
+
   it('draws blips and exercises the fade, halo and sweep branches', () => {
     api().install({ hideSelectors: HIDE_SELECTORS });
     api().update(emptySnapshot());
