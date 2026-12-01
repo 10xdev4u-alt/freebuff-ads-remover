@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-01 (Wave 222; Freebuff 0.0.205).
+Last updated: 2026-12-01 (Wave 223; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.8/95.5/91.3/96.0.
+      lines/functions/branches/statements, and the suite holds 97.8/95.5/91.0/96.0.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -1966,6 +1966,16 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       an unbounded one; `maxFiles >= 2` behavior is unchanged.
       `tests/shadow-capture.test.ts` pins the cap. No `AD_ENDPOINTS` or
       page-API change.
+
+### Wave 223 — Update checker orders semver suffixes
+- [x] `fix(update): compare versions as semver` — `isNewer()` split on dots
+      and called `Number()`, so any suffix became `NaN`: `1.28.0` did not
+      supersede its own `1.28.0-rc.1`, a newer `1.28.1+build` was invisible,
+      and a republished `1.27.0+build.9` read as an update. The comparison now
+      strips build metadata, compares the numeric core, then applies semver
+      prerelease precedence (release > prerelease, numeric < alphanumeric,
+      shorter prefix < longer). `tests/update-checker-extra.test.ts` pins the
+      suffix table. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
