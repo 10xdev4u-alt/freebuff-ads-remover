@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 228; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 229; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2036,6 +2036,18 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       excluded, so `classifyRoute` rejects the route and the gate rejects the
       endpoint. `tests/candidates-extra.test.ts` and
       `tests/delta-gate-extra.test.ts` pin both sides. No `AD_ENDPOINTS` or
+      page-API change.
+
+### Wave 229 — Discovery uses the shared classifier
+- [x] `fix(discovery): delegate candidate detection to classifyRoute` —
+      `discover()` kept a private `/ad|ads|sponsor|.../` token regex, so
+      `read` (contains `ad`) and `telemetry` looked ad-shaped and
+      `farbuff discover` proposed `/api/desktop-notifications/read` and
+      `/api/telemetry/funnel`. `autopilot` then passed them through the gate
+      and promoted them, blocking first-party routes. Discovery now asks
+      `classifyRoute` — the same source of truth the live observer and audit
+      use — and the private token and NOT_AD regexes are gone.
+      `tests/discovery-extra.test.ts` pins both routes. No `AD_ENDPOINTS` or
       page-API change.
 
 ---
