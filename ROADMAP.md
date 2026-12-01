@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-01 (Wave 209; Freebuff 0.0.205).
+Last updated: 2026-12-01 (Wave 210; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1824,6 +1824,17 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       class token. `tests/audit-golden.test.ts` pins a payload whose classes
       only that looser matcher would cover. No `AD_ENDPOINTS` or page-API
       change.
+
+### Wave 210 — Future dates are not fresh
+- [x] `fix(feed): reject future-dated manifests` — the 7-day feed rule only
+      checked `generatedAt` for being too old, so a manifest stamped ahead
+      passed forever in both `ledger-check` and `feed-sync`, defeating the one
+      wall-clock claim in the signed feed. Both paths now reject a future stamp
+      with the same 5-minute skew budget the release-gate and marker checks
+      already use, and `feed-publish` no longer stamps `--generated-at now`,
+      so the manifest's age is the age of the evidence it ships.
+      `tests/check-ledger.test.ts` and `tests/feed.test.ts` pin the future
+      cases. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

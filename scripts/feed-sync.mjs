@@ -2,6 +2,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { verifyManifest } from '../dist/feed.js';
+import { RECEIPT_MAX_AGE_MS } from './lib/live-receipt.mjs';
+
+// Same skew budget as scripts/release-gate.mjs, so a runner clock a few
+// minutes ahead does not fail a genuinely fresh manifest.
+const CLOCK_SKEW_MS = 5 * 60 * 1000;
 
 const args = process.argv.slice(2);
 function get(flag) { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : null; }
@@ -55,9 +60,16 @@ if (!verifyManifest(manifest, publicKey, previousPublicKey)) {
 const version = Number(manifest.version ?? 0);
 // The ledger gate enforces a 7-day freshness policy; apply it here too so a
 // stale signed manifest cannot replace current rules on a fresh config.
+// A future `generatedAt` is not "fresh forever": without the negative-age
+// check a manifest stamped ahead would be applied by every client indefinitely.
 const generatedAt = Date.parse(manifest.generatedAt ?? '');
-if (!Number.isFinite(generatedAt) || Date.now() - generatedAt > 7 * 24 * 60 * 60 * 1000) {
+const age = Date.now() - generatedAt;
+if (!Number.isFinite(age) || age > RECEIPT_MAX_AGE_MS) {
   console.error('feed manifest stale or invalid generatedAt');
+  process.exit(1);
+}
+if (age < -CLOCK_SKEW_MS) {
+  console.error('feed manifest future-dated generatedAt');
   process.exit(1);
 }
 if (state.version && version <= state.version) {

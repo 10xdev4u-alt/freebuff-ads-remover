@@ -94,6 +94,11 @@ describe('feed sync', () => {
     const missing = run('missing');
     expect(missing.status).toBe(1);
     expect(missing.stderr).toContain('stale or invalid generatedAt');
+    // A future stamp must not read as "fresh forever": the 7-day rule has to
+    // hold in both directions, matching the release-gate and ledger guards.
+    const future = run('future', new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString());
+    expect(future.status).toBe(1);
+    expect(future.stderr).toContain('future-dated');
     expect(fs.existsSync(path.join(cfg, 'feed-rules.json'))).toBe(false);
     expect(fs.existsSync(path.join(cfg, 'feed-state.json'))).toBe(false);
   });
