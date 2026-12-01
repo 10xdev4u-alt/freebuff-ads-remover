@@ -116,6 +116,29 @@ describe('verify-service endpoints', () => {
     await h?.close();
   });
 
+  it('does not serve the log for /export-prefixed paths', async () => {
+    const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } as any;
+    const verifier = { run: vi.fn(), getLastReport: vi.fn().mockReturnValue(null) } as any;
+    const dir = tmp('vs-export-prefix-');
+    const blockLog = new BlockLog(path.join(dir, 'block.jsonl'));
+    blockLog.append({ v: 1, at: 1, stage: 'policy', surface: 'sponsorBreak', endpoint: '/api/ad/policy', session: 'default' });
+    const h = await startVerifyService(
+      { enabled: true, port: 0, tokenPath: path.join(dir, 'verify.json') }, verifier, logger, '9.9.9', blockLog,
+    );
+    const port = h?.port as number;
+    const auth = { authorization: `Bearer ${h?.token}` };
+    try {
+      const prefix = await get(port, '/exportextra', { headers: auth });
+      expect(prefix.status).toBe(404);
+
+      // fetch normalizes `..`; send the literal path so the server sees it.
+      const traversed = await rawRequest(port, '/export/../report', { host: `127.0.0.1:${String(port)}`, ...auth });
+      expect(traversed.status).toBe(404);
+    } finally {
+      await h?.close();
+    }
+  });
+
   it('routes health and report with query strings', async () => {
     const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } as any;
     const report = { pass: true, probes: [], reason: undefined };

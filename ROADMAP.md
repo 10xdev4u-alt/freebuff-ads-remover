@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-01 (Wave 220; Freebuff 0.0.205).
+Last updated: 2026-12-01 (Wave 221; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1942,6 +1942,18 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       flags now coerce `false`/`0`/`no`/`off`/empty to `false`; string flags
       keep their raw value. `tests/cli.test.ts` pins both spellings and the
       written `rules.json`. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 221 — Verify service routes `/export` exactly
+- [x] `fix(verify): match the export route by pathname` — Wave 180 converted
+      `/health`, `/verify` and `/report` to exact pathname matches and added a
+      comment claiming `/export` already did the same, but its branch still
+      used `req.url.startsWith('/export')`. Any authenticated `GET` whose raw
+      path began with `/export` — `/exportextra`, `/exports`,
+      `/export/../report` — returned the whole Paper Trail with `200` instead
+      of `404`, so a path-addressed client could receive the wrong resource.
+      The branch now matches `pathname === '/export'` and the comment is
+      accurate. `tests/verify-service-extra.test.ts` pins the prefix and the
+      literal traversal path. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
