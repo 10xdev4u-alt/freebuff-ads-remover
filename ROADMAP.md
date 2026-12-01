@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-01 (Wave 219; Freebuff 0.0.205).
+Last updated: 2026-12-01 (Wave 220; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1931,6 +1931,17 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `buildPatterns()` derives v1 stages from the legacy path.
       `tests/interceptor.test.ts` and `tests/is-ad-url-gate.test.ts` pin both.
       No `AD_ENDPOINTS` or page-API change.
+
+### Wave 220 — Boolean flags honour explicit false
+- [x] `fix(cli): treat --dry-run=false as apply` — `parseArgs` stored every
+      flag value as a string, and `Boolean('false')` and `Boolean('0')` are
+      both `true`, so `farbuff autopilot --dry-run=false` (or `=0`, or the
+      next-token form) silently previewed while reporting exit 0 and
+      `gate.pass: true`; the caller's explicit "do apply" was discarded. A
+      value parameterizing the switch could therefore never promote. Boolean
+      flags now coerce `false`/`0`/`no`/`off`/empty to `false`; string flags
+      keep their raw value. `tests/cli.test.ts` pins both spellings and the
+      written `rules.json`. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

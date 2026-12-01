@@ -22,6 +22,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
+// Flags that mean "on" when present and "off" when given an explicit falsey
+// value. Other flags keep their raw string, so `--url=x` and `--url x` behave
+// exactly as before.
+const BOOLEAN_FLAGS = new Set(['dry-run']);
+
+function flagValue(key: string, raw: string): string | boolean {
+  if (!BOOLEAN_FLAGS.has(key)) return raw;
+  const value = raw.trim().toLowerCase();
+  return !(value === 'false' || value === '0' || value === 'no' || value === 'off' || value === '');
+}
+
 function parseArgs(argv: string[]): { cmd: string; flags: Record<string, string | boolean>; positional: string[] } {
   const cmd = argv[0] || 'help';
   const flags: Record<string, string | boolean> = {};
@@ -32,12 +43,13 @@ function parseArgs(argv: string[]): { cmd: string; flags: Record<string, string 
       // Support the common --flag=value form; the next-token form stays as-is.
       const eq = a.indexOf('=');
       if (eq !== -1) {
-        flags[a.slice(2, eq)] = a.slice(eq + 1);
+        const key = a.slice(2, eq);
+        flags[key] = flagValue(key, a.slice(eq + 1));
         continue;
       }
       const key = a.slice(2);
       const next = argv[i + 1];
-      if (next && !next.startsWith('--')) { flags[key] = next; i++; }
+      if (next && !next.startsWith('--')) { flags[key] = flagValue(key, next); i++; }
       else flags[key] = true;
     } else {
       positional.push(a);
