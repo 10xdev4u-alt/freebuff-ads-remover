@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 233; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 234; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2098,6 +2098,17 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `tests/promotion-extra.test.ts` pins the engine semantics and
       `tests/bootstrap-extra.test.ts` pins the reload wiring. No
       `AD_ENDPOINTS` or page-API change.
+
+### Wave 234 — Stats series survive a backward clock
+- [x] `fix(stats): clamp the clock to a high-water mark` — `StatsStore.record()`
+      stamped every event with raw `Date.now()`, and `bucketMinute()` compared
+      only against the last bucket. A backward step (NTP correction after
+      suspend, VM restore) pushed an out-of-order duplicate minute, and the
+      dashboard's minute-keyed `Map` collapsed it: badge total 5, heat series 3,
+      `recent` no longer newest-first. Events and snapshots now use
+      `Math.max(now, lastAt)`; monotonic clocks are unchanged.
+      `tests/stats-store.test.ts` pins the minute and per-surface series and
+      recent ordering. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

@@ -19,6 +19,7 @@ function zeroRecord<T extends string>(keys: readonly T[]): Record<T, number> {
 export class StatsStore {
   private readonly now: () => number;
   private startedAt: number;
+  private lastAt: number;
   private total: number;
   private byStage: Record<AdStage, number>;
   private bySurface: Record<AdSurface, number>;
@@ -30,6 +31,7 @@ export class StatsStore {
   constructor(now: () => number = Date.now) {
     this.now = now;
     this.startedAt = now();
+    this.lastAt = this.startedAt;
     this.total = 0;
     this.byStage = zeroRecord(AD_STAGES);
     this.bySurface = zeroRecord(AD_SURFACES);
@@ -41,7 +43,11 @@ export class StatsStore {
   }
 
   record(entry: { stage: AdStage; surface: AdSurface; endpoint: string }): BlockEvent {
-    const event: BlockEvent = { ...entry, at: this.now() };
+    // Keep a logical high-water mark: a backwards wall-clock step must not
+    // re-open an already published minute or break newest-first ordering.
+    const at = Math.max(this.now(), this.lastAt);
+    this.lastAt = at;
+    const event: BlockEvent = { ...entry, at };
     this.total += 1;
     this.byStage[event.stage] += 1;
     this.bySurface[event.surface] += 1;
@@ -58,7 +64,7 @@ export class StatsStore {
   }
 
   snapshot(): StatsSnapshot {
-    const at = this.now();
+    const at = Math.max(this.now(), this.lastAt);
     // Buckets are pruned on record, so an idle surface (or an idle store)
     // keeps stale minutes. Apply the rolling window to what we publish too,
     // matching the ledger's clock-anchored axis.
@@ -80,6 +86,7 @@ export class StatsStore {
 
   reset(): void {
     this.startedAt = this.now();
+    this.lastAt = this.startedAt;
     this.total = 0;
     this.byStage = zeroRecord(AD_STAGES);
     this.bySurface = zeroRecord(AD_SURFACES);

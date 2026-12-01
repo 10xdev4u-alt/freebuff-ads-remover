@@ -45,6 +45,24 @@ describe('StatsStore', () => {
     expect(snap.byEndpoint['/api/ad/policy']).toBe(2);
   });
 
+  it('keeps the series monotonic when the wall clock steps backwards', () => {
+    let now = 100 * MINUTE + 5_000;
+    const store = new StatsStore(() => now);
+    const block = () => store.record({ stage: 'delivery', surface: 'sponsorBreak', endpoint: '/x' });
+    block(); block();
+    now = 101 * MINUTE + 5_000;
+    block(); block();
+    now = 100 * MINUTE + 45_000; // NTP / manual correction
+    block();
+    const snap = store.snapshot();
+    expect(snap.perMinute).toEqual([{ minute: 100, count: 2 }, { minute: 101, count: 3 }]);
+    expect(snap.perSurfaceMinute.sponsorBreak).toEqual([{ minute: 100, count: 2 }, { minute: 101, count: 3 }]);
+    expect(snap.perMinute.reduce((a, b) => a + b.count, 0)).toBe(snap.total);
+    for (let i = 1; i < snap.recent.length; i++) {
+      expect(snap.recent[i]!.at).toBeLessThanOrEqual(snap.recent[i - 1]!.at);
+    }
+  });
+
   it('keeps recent events newest first and caps at 20', () => {
     const { store, advanceTo } = makeStore(0);
     for (let i = 1; i <= 25; i++) {
