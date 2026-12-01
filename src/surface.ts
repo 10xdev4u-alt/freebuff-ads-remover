@@ -1,33 +1,55 @@
 import type { AdSurface } from './types.js';
 
 /**
+ * The part of an endpoint that classification may look at: the pathname, with
+ * the host, query and fragment removed, percent-decoded and lowercased.
+ * Endpoint patterns and full request URLs both flow through here, so a query
+ * string cannot smuggle in a more specific route (`?x=/api/ad/billboard`) and
+ * an encoded path cannot dodge a canonical match (`%70roposal`).
+ */
+function endpointPath(endpoint: string): string {
+  let path = endpoint;
+  try {
+    path = new URL(endpoint, 'http://localhost').pathname;
+  } catch {
+    // Not URL-parseable (a bare pattern); fall back to the raw string.
+  }
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    // Keep the raw path when it is not valid percent-encoding.
+  }
+  return path.toLowerCase();
+}
+
+/**
  * Which ad surface an endpoint belongs to. Shared by the interceptor (blocking
  * priority) and the corpus/audit tooling (classification), so a route cannot be
  * labelled one surface at runtime and another in the corpus.
  */
 export function classifyEndpoint(endpoint: string): AdSurface {
-  if (endpoint.includes('/api/ad/break-event')) return 'sponsorBreak';
-  if (endpoint.includes('/api/ad/break')) return 'sponsorBreak';
-  if (endpoint.includes('/api/ad/billboard')) return 'billboard';
-  if (endpoint.includes('/api/ad/intermission')) return 'intermission';
-  if (endpoint.includes('/api/ad/intent')) return 'sponsorBreak';
-  if (endpoint.includes('/api/ad/report')) return 'sponsorBreak';
-  if (endpoint.includes('/api/ad/impression')) return 'sponsorBreak';
-  if (endpoint.includes('/api/ad/click')) return 'sponsorBreak';
-  if (endpoint.includes('/api/ad/engagement')) return 'sponsorBreak';
-  if (endpoint.includes('/api/ad/partner')) return 'partner';
-  if (endpoint.includes('/api/ad/invitation')) return 'invitation';
-  if (endpoint.includes('/api/ad/proposal')) return 'showcase';
-  if (endpoint.includes('/api/ad/policy')) return 'sponsorBreak';
-  if (endpoint.includes('/api/ad/slot')) return 'sponsorBreak';
-  if (endpoint.includes('/api/ads')) return 'sponsorBreak';
-  if (endpoint.includes('/api/v1/ads')) return 'sponsorBreak';
-  if (endpoint.includes('/api/sponsored-survey')) return 'invitation';
-  if (endpoint.includes('/api/telemetry/ad-density')) return 'sponsorBreak';
-  if (endpoint.includes('/api/telemetry/display-ad')) return 'sponsorBreak';
-  if (endpoint.includes('/api/ad/display')) return 'sponsorBreak';
+  const lower = endpointPath(endpoint);
+  if (lower.includes('/api/ad/break-event')) return 'sponsorBreak';
+  if (lower.includes('/api/ad/break')) return 'sponsorBreak';
+  if (lower.includes('/api/ad/billboard')) return 'billboard';
+  if (lower.includes('/api/ad/intermission')) return 'intermission';
+  if (lower.includes('/api/ad/intent')) return 'sponsorBreak';
+  if (lower.includes('/api/ad/report')) return 'sponsorBreak';
+  if (lower.includes('/api/ad/impression')) return 'sponsorBreak';
+  if (lower.includes('/api/ad/click')) return 'sponsorBreak';
+  if (lower.includes('/api/ad/engagement')) return 'sponsorBreak';
+  if (lower.includes('/api/ad/partner')) return 'partner';
+  if (lower.includes('/api/ad/invitation')) return 'invitation';
+  if (lower.includes('/api/ad/proposal')) return 'showcase';
+  if (lower.includes('/api/ad/policy')) return 'sponsorBreak';
+  if (lower.includes('/api/ad/slot')) return 'sponsorBreak';
+  if (lower.includes('/api/ads')) return 'sponsorBreak';
+  if (lower.includes('/api/v1/ads')) return 'sponsorBreak';
+  if (lower.includes('/api/sponsored-survey')) return 'invitation';
+  if (lower.includes('/api/telemetry/ad-density')) return 'sponsorBreak';
+  if (lower.includes('/api/telemetry/display-ad')) return 'sponsorBreak';
+  if (lower.includes('/api/ad/display')) return 'sponsorBreak';
   // Token fallback for synthesized/healed routes.
-  const lower = endpoint.toLowerCase();
   if (lower.includes('billboard')) return 'billboard';
   if (lower.includes('intermission')) return 'intermission';
   if (lower.includes('spotlight')) return 'spotlight';

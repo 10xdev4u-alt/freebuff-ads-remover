@@ -31,6 +31,15 @@ describe('classifyEndpoint', () => {
     expect(classifyEndpoint('/api/telemetry/display-ad')).toBe('sponsorBreak');
   });
 
+  it('ignores the host, query and fragment when classifying', () => {
+    expect(classifyEndpoint('https://ads.example.com/api/ad/impression?x=/api/ad/billboard')).toBe('sponsorBreak');
+    expect(classifyEndpoint('/api/ad/impression#/api/ad/billboard')).toBe('sponsorBreak');
+  });
+
+  it('decodes percent-encoded paths before classifying', () => {
+    expect(classifyEndpoint('/api/ad/%70roposal')).toBe('showcase');
+  });
+
   it('falls back to tokens for synthesized or healed routes', () => {
     expect(classifyEndpoint('/api/v2/billboard/rotate')).toBe('billboard');
     expect(classifyEndpoint('/api/v2/intermission/rotate')).toBe('intermission');

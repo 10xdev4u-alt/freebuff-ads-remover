@@ -149,17 +149,19 @@ export class AdInterceptor {
     // party hosts are exempt, so a misconfigured entry cannot break the app.
     const hostBlock = this.hostMatch(url);
     if (hostBlock) {
+      const surface = classifyEndpoint(url);
+      const stage = stageForEndpoint(url);
       const result: InterceptResult = {
         blocked: true,
         reason: `Ad host: ${hostBlock}`,
-        surface: 'sponsorBreak',
+        surface,
         endpoint: hostBlock,
-        stage: 'inventory',
+        stage,
       };
       const source = this.registry?.current().source ?? '';
       const fromFeed = source.startsWith('feed')
         && (this.registry?.current().hosts ?? []).some((host) => normalizeHost(host) === hostBlock);
-      this.recordBlock(url, method, 'sponsorBreak', 'inventory', hostBlock, captureStart, dryRun, fromFeed ? source : null);
+      this.recordBlock(url, method, surface, stage, hostBlock, captureStart, dryRun, fromFeed ? source : null);
       if (dryRun) return { blocked: false };
       return result;
     }

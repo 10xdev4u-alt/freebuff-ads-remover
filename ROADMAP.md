@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 207; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 208; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.7/94.3/91.2/95.9.
+      lines/functions/branches/statements, and the suite holds 97.8/94.3/91.2/95.9.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -1801,6 +1801,19 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       passed the ledger, while `feed-build` rejected the same artifact. The
       publisher, ledger and release-cut gate now all require `gate.pass === true`.
       Three RED cases pin the divergence. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 208 — Host-block decision labels
+- [x] `fix(interceptor): label host blocks by canonical stage` — host-rule
+      blocks hardcoded `stage: 'inventory'` and `surface: 'sponsorBreak'`, so a
+      host-blocked `/api/ad/proposal` was logged as Inventory while the same
+      path blocked by a pattern rule was logged as Bid. Both the
+      result and the recorded stats/screen/shadow decision now use
+      `stageForEndpoint()` / `classifyEndpoint()`. `classifyEndpoint()`
+      now reads only the decoded pathname, so `?x=/api/ad/billboard` no
+      longer outranks an impression and `%70roposal` matches the proposal
+      route. `tests/tracking-host-rules.test.ts` and
+      `tests/surface-classification.test.ts` pin the delivery, bid and
+      encoded cases. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
