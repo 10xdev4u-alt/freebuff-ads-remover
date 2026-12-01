@@ -5,6 +5,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { execSync, spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import { signManifest, verifyManifest } from '../src/feed.js';
+import { loadEffectiveRegistry } from '../src/rule-registry.js';
 
 describe('feed manifest', () => {
   const { privateKey, publicKey } = crypto.generateKeyPairSync('ed25519');
@@ -187,6 +188,41 @@ describe('feed sync', () => {
     expect(rollback.stdout).toContain('rolled-back');
     const state = JSON.parse(fs.readFileSync(path.join(cfg, 'feed-state.json'), 'utf8')) as { version: number };
     expect(state.version).toBe(6);
+  });
+
+  it('retires a rolled-back feed from the promoted rules snapshot', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-feed-retire-'));
+    const cfg = path.join(tmp, 'cfg');
+    const { privateKey, publicKey } = crypto.generateKeyPairSync('ed25519');
+    const privPem = privateKey.export({ type: 'pkcs8', format: 'pem' });
+    const pubPem = publicKey.export({ type: 'spki', format: 'pem' });
+    const run = (name: string, base: Parameters<typeof signManifest>[0]) => {
+      const p = path.join(tmp, `${name}.json`);
+      const withTime = { ...base, generatedAt: new Date().toISOString() };
+      fs.writeFileSync(p, JSON.stringify({ ...withTime, sig: signManifest(withTime, privPem) }));
+      const r = spawnSync(
+        process.execPath,
+        [path.join(process.cwd(), 'scripts', 'feed-sync.mjs'), '--manifest', p, '--config-dir', cfg],
+        { env: { ...process.env, FEED_PUBLIC_KEY: pubPem }, encoding: 'utf8' },
+      );
+      expect(r.status).toBe(0);
+      return r.stdout;
+    };
+
+    expect(run('bad', {
+      version: 5, rollbackTo: null,
+      entries: [{ healHash: 'bad', rules: { addEndpoints: ['/api/ad/killed'], addSelectors: {} } }],
+    })).toContain('applied');
+    // One promotion attempt snapshots the effective registry into rules.json;
+    // the live gate's verdict is irrelevant to what gets persisted.
+    const registry = loadEffectiveRegistry(cfg);
+    registry.apply({ addEndpoints: ['/api/ad/promoted'], addSelectors: {}, source: 'promotion' });
+    registry.save(cfg);
+    expect(run('rollback', { version: 6, rollbackTo: '5', entries: [] })).toContain('rolled-back');
+
+    const endpoints = loadEffectiveRegistry(cfg).current().endpoints;
+    expect(endpoints).not.toContain('/api/ad/killed');
+    expect(endpoints).toContain('/api/ad/promoted');
   });
 
   it('honours the kill switch for a signed rollback manifest', () => {

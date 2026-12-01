@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { verifyManifest } from '../dist/feed.js';
+import { hashRuleSet } from '../dist/rule-registry.js';
 import { RECEIPT_MAX_AGE_MS } from './lib/live-receipt.mjs';
 
 // Same skew budget as scripts/release-gate.mjs, so a runner clock a few
@@ -40,6 +41,48 @@ function atomicCopy(from, to) {
   fs.renameSync(tmp, to);
 }
 
+function readDelta(file) {
+  try {
+    const value = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return value && typeof value === 'object' ? value : null;
+  } catch { return null; }
+}
+
+// A promotion snapshots the whole effective registry (saved + shipped +
+// generated + feed) into rules.json, so a feed rule also lives there after one
+// promotion. Rewriting feed-rules.json alone can never retire it: drop the
+// outgoing feed's rules from the snapshot too. The next boot re-applies
+// whatever the new feed keeps, so only the rules the feed gave up are lost.
+function forgetFeedRules(delta) {
+  if (!delta) return;
+  const drop = new Set(Array.isArray(delta.addEndpoints) ? delta.addEndpoints : []);
+  const dropHosts = new Set(Array.isArray(delta.addHosts) ? delta.addHosts : []);
+  const dropSelectors = delta.addSelectors && typeof delta.addSelectors === 'object' ? delta.addSelectors : {};
+  for (const name of ['rules.json', 'rules.prev.json']) {
+    const file = path.join(dir, name);
+    const set = readDelta(file);
+    if (!set || !Array.isArray(set.endpoints)) continue;
+    const endpoints = set.endpoints.filter((endpoint) => !drop.has(endpoint));
+    const hosts = Array.isArray(set.hosts) ? set.hosts.filter((host) => !dropHosts.has(host)) : [];
+    const selectors = { ...(set.selectors ?? {}) };
+    let changed = endpoints.length !== set.endpoints.length
+      || hosts.length !== (Array.isArray(set.hosts) ? set.hosts.length : 0);
+    for (const [key, values] of Object.entries(dropSelectors)) {
+      const gone = new Set(Array.isArray(values) ? values : []);
+      const before = Array.isArray(selectors[key]) ? selectors[key] : [];
+      const kept = before.filter((value) => !gone.has(value));
+      if (kept.length !== before.length) changed = true;
+      selectors[key] = kept;
+    }
+    if (!changed) continue;
+    set.endpoints = endpoints;
+    set.hosts = hosts;
+    set.selectors = selectors;
+    set.hash = hashRuleSet(set);
+    atomicWrite(file, JSON.stringify(set, null, 2));
+  }
+}
+
 let state = {};
 try { state = JSON.parse(fs.readFileSync(statePath, 'utf8')); } catch {}
 
@@ -76,8 +119,12 @@ if (state.version && version <= state.version) {
   console.log(JSON.stringify({ status: 'up-to-date', version }));
   process.exit(0);
 }
+const feedRulesPath = path.join(dir, 'feed-rules.json');
 if (manifest.rollbackTo) {
   const lastGood = path.join(dir, 'feed-rules.last-good.json');
+  // Retire the outgoing feed from the promotion snapshot before restoring the
+  // last-good delta; otherwise the killed rules survive in rules.json.
+  forgetFeedRules(readDelta(feedRulesPath));
   if (fs.existsSync(lastGood)) {
     atomicCopy(lastGood, path.join(dir, 'feed-rules.json'));
   } else {
@@ -88,9 +135,11 @@ if (manifest.rollbackTo) {
   process.exit(0);
 }
 // materialize last-good before overwriting
-const feedRulesPath = path.join(dir, 'feed-rules.json');
 if (fs.existsSync(feedRulesPath)) {
   atomicCopy(feedRulesPath, path.join(dir, 'feed-rules.last-good.json'));
+  // A corrective feed can drop a rule too: forget the outgoing set before the
+  // new delta replaces it.
+  forgetFeedRules(readDelta(feedRulesPath));
 }
 const entries = Array.isArray(manifest.entries) ? manifest.entries : [];
 // feed.maxRules is the only documented bound on how many rules a remote

@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 240; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 241; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2181,6 +2181,19 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       3,857 in a mixed capture). It now skips entries with an endpoint marker
       too, so only genuine misses become candidates.
       `tests/discovery-extra.test.ts` pins the dry-run shape. No
+      `AD_ENDPOINTS` or page-API change.
+
+### Wave 241 — Feed rollback retires snapshot rules
+- [x] `fix(feed): retire rolled-back rules from the snapshot` — a promotion
+      saves the whole effective registry (saved + shipped + generated + feed)
+      into `rules.json`. `feed-sync`'s rollback only rewrote
+      `feed-rules.json`, so a rule the signed feed retired stayed in the
+      snapshot and kept blocking after every reboot, even though the script
+      reported `rolled-back`. The feed applier now drops the outgoing feed's
+      endpoints, hosts and selectors from `rules.json` and `rules.prev.json`,
+      recomputes the hash, and does the same before a corrective feed replaces
+      the delta. Promoted and shipped rules are untouched. `tests/feed.test.ts`
+      pins rollback plus snapshot, keeping the promoted rule. No
       `AD_ENDPOINTS` or page-API change.
 
 ---
