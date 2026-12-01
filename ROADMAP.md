@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 226; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 227; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2012,6 +2012,19 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       nothing hard failed, while a real answer still wins.
       `tests/runtime-verifier-extra.test.ts` pins both directions. No
       `AD_ENDPOINTS` or page-API change.
+
+### Wave 227 — Protected-route guard catches ad-token prefixes
+- [x] `fix(gate): reject endpoints that substring a protected route` — the
+      guard compared ad-shaped endpoints to `NOT_AD_SEGMENTS` and `CORE_ROUTES`
+      by exact token/segment and by matching the rule against the route. The
+      interceptor matches a rule by substring, so a shorter endpoint like
+      `/api/survey`, `/api/thr` or `/api/pro` blocks `/api/survey-events`,
+      `/api/threads` or `/api/profile-survey` while passing every check: it is
+      not an exact segment and is shorter than the route. `PROTECTED_ROUTES`
+      now lists the first-party routes that carry a protected segment, and the
+      guard substring-checks them the same way the interceptor does.
+      `tests/delta-gate-extra.test.ts` pins the prefixes. No `AD_ENDPOINTS` or
+      page-API change.
 
 ---
 

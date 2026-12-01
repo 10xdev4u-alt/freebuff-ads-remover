@@ -52,6 +52,19 @@ export const NOT_AD_SEGMENTS = new Set<string>([
 
 export const CORE_ROUTES = CONTROL_ROUTES;
 
+// First-party routes that carry a NOT_AD_SEGMENT. The interceptor matches a
+// rule by substring, so a shorter endpoint such as `/api/survey` or `/api/thr`
+// blocks these without ever equalling a protected segment. Listed in full so
+// the gate can substring-check them the same way the interceptor does.
+export const PROTECTED_ROUTES = [
+  '/api/v1/freebuff/session/admission',
+  '/api/v1/project-profile',
+  '/api/threads',
+  '/api/profile-survey',
+  '/api/profile-survey/answers',
+  '/api/survey-events',
+];
+
 export const FIRST_PARTY_HOSTS = new Set(['127.0.0.1', '::1', 'localhost', 'freebuff.com', 'www.freebuff.com', 'codebuff.com', 'www.codebuff.com']);
 
 /**

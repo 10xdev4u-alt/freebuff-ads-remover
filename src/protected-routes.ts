@@ -1,4 +1,4 @@
-import { CORE_ROUTES, NOT_AD_SEGMENTS } from './candidates.js';
+import { CORE_ROUTES, NOT_AD_SEGMENTS, PROTECTED_ROUTES } from './candidates.js';
 import { matchRoute } from './url-match.js';
 
 /**
@@ -12,6 +12,7 @@ export function hasProtectedCollision(endpoints: readonly string[]): boolean {
     const pathSegments = endpoint.toLowerCase().split(/[/?#]/).filter(Boolean);
     return tokens.some((token) => NOT_AD_SEGMENTS.has(token))
       || pathSegments.some((segment) => NOT_AD_SEGMENTS.has(segment))
-      || [...CORE_ROUTES].some((route) => matchRoute('https://freebuff.com' + route, endpoint));
+      || [...CORE_ROUTES, ...PROTECTED_ROUTES].some((route) =>
+        matchRoute('https://freebuff.com' + route, endpoint));
   });
 }
