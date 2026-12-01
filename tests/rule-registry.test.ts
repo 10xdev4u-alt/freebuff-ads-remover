@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -110,6 +110,38 @@ describe('RuleRegistry', () => {
     expect(rolled).not.toBeNull();
     expect(restored.current().endpoints).toContain('/api/ad/x');
     expect(restored.current().endpoints).not.toContain('/api/ad/y');
+  });
+
+  it('keeps rules.json and rules.prev.json intact when the live write fails', () => {
+    const dir = tmpDir('rr-atomic-');
+    const reg = new RuleRegistry();
+    reg.apply({ addEndpoints: ['/api/ad/x'], addSelectors: {}, source: 'test' });
+    reg.save(dir);
+    reg.save(dir); // rotate the last-known-good file into place
+    const rulesPath = path.join(dir, 'rules.json');
+    const prevPath = path.join(dir, 'rules.prev.json');
+    const rulesBefore = fs.readFileSync(rulesPath, 'utf8');
+    const prevBefore = fs.readFileSync(prevPath, 'utf8');
+    reg.apply({ addEndpoints: ['/api/ad/y'], addSelectors: {}, source: 'test' });
+
+    const realWrite = fs.writeFileSync;
+    const spy = vi.spyOn(fs, 'writeFileSync').mockImplementationOnce(((
+      file: fs.PathLike,
+      data: string,
+    ) => {
+      realWrite(file, data.slice(0, 10)); // open('w') truncates, then the write dies
+      throw Object.assign(new Error('ENOSPC: no space left on device'), { code: 'ENOSPC' });
+    }) as typeof fs.writeFileSync);
+    expect(() => { reg.save(dir); }).toThrow(/ENOSPC/);
+    spy.mockRestore();
+
+    // A failed rotation must not delete the backup, and a failed live write
+    // must not truncate the rules the next boot depends on.
+    expect(fs.readFileSync(rulesPath, 'utf8')).toBe(rulesBefore);
+    expect(fs.readFileSync(prevPath, 'utf8')).toBe(prevBefore);
+    expect(RuleRegistry.load(dir)!.current().endpoints).toContain('/api/ad/x');
+    // The failed temp file is cleaned up.
+    expect(fs.existsSync(`${rulesPath}.tmp`)).toBe(false);
   });
 
   it('persists a disk rollback so the next load sees the recovered ruleset', () => {

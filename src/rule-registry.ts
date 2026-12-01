@@ -89,10 +89,23 @@ export class RuleRegistry {
     fs.mkdirSync(dir, { recursive: true });
     const currentPath = path.join(dir, 'rules.json');
     const prevPath = path.join(dir, 'rules.prev.json');
+    const tmpPath = `${currentPath}.tmp`;
     if (rotatePrev && fs.existsSync(currentPath)) {
-      try { fs.copyFileSync(currentPath, prevPath); } catch { /* ignore */ }
+      try {
+        // Copy through a temp file: a failed copy must not unlink the good
+        // backup it is replacing, and a successful one is atomic.
+        const prevTmpPath = `${prevPath}.tmp`;
+        fs.copyFileSync(currentPath, prevTmpPath);
+        fs.renameSync(prevTmpPath, prevPath);
+      } catch { /* ignore */ }
     }
-    fs.writeFileSync(currentPath, JSON.stringify(this.currentSet, null, 2));
+    try {
+      fs.writeFileSync(tmpPath, JSON.stringify(this.currentSet, null, 2));
+      fs.renameSync(tmpPath, currentPath);
+    } catch (err) {
+      try { fs.unlinkSync(tmpPath); } catch { /* ignore */ }
+      throw err;
+    }
   }
 
   rollbackFromDisk(dir: string): RuleSet | null {
