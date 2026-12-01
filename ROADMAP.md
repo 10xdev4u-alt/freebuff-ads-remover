@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 227; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 228; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2024,6 +2024,18 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       now lists the first-party routes that carry a protected segment, and the
       guard substring-checks them the same way the interceptor does.
       `tests/delta-gate-extra.test.ts` pins the prefixes. No `AD_ENDPOINTS` or
+      page-API change.
+
+### Wave 228 — Classifier shares the admin/address/adapter exclusions
+- [x] `fix(candidates): treat admin, address and adapter as non-ad` — the
+      shared classifier and the protected-route gate both read
+      `NOT_AD_SEGMENTS`, which omitted `admin`, `address` and `adapter` even
+      though `isAdRoute()` and `discovery` protect them. A first-party route
+      like `/api/admin/ad-panel` therefore scored as a 0.7 candidate, passed
+      the gate, and would be promoted and blocked. The three segments are now
+      excluded, so `classifyRoute` rejects the route and the gate rejects the
+      endpoint. `tests/candidates-extra.test.ts` and
+      `tests/delta-gate-extra.test.ts` pin both sides. No `AD_ENDPOINTS` or
       page-API change.
 
 ---

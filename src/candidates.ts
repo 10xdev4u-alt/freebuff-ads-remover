@@ -47,7 +47,8 @@ export const CONTROL_ROUTES = new Set<string>([
 // Segments that, when present, indicate a non-ad route even if an ad token
 // appears elsewhere (e.g. "admission" contains "ad" but is not an ad route).
 export const NOT_AD_SEGMENTS = new Set<string>([
-  'admission', 'threads', 'thread', 'reload', 'profile', 'survey-events',
+  'admission', 'adapter', 'address', 'admin', 'threads', 'thread', 'reload', 'profile',
+  'survey-events',
 ]);
 
 export const CORE_ROUTES = CONTROL_ROUTES;

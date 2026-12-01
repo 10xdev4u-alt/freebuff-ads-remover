@@ -51,6 +51,18 @@ describe('verifyDelta branches', () => {
     }
   });
 
+  it('rejects admin, address and adapter endpoints that carry an ad token', () => {
+    for (const ep of ['/api/admin/ad-panel', '/api/address/ad', '/api/adapter/ad']) {
+      const gate = verifyDelta(
+        { addEndpoints: [ep], addSelectors: {}, source: 'test' },
+        new RuleRegistry(),
+        realCorpus,
+      );
+      expect(gate.pass, ep).toBe(false);
+      expect(gate.reason, ep).toBe('protected-route-collision');
+    }
+  });
+
   it('rejects an ad-token prefix that substrings a protected route', () => {
     for (const ep of ['/api/survey', '/api/thr', '/api/pro', '/api/surve']) {
       const gate = verifyDelta(

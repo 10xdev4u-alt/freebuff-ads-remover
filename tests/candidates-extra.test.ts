@@ -37,6 +37,12 @@ describe('classifyRoute', () => {
     expect(classifyRoute('/api/threads/ad')).toEqual({ candidate: false, confidence: 0, signals: ['not-ad-segment'] });
   });
 
+  it('treats admin, address and adapter segments as non-ad', () => {
+    for (const route of ['/api/admin/ad-panel', '/api/address/ad', '/api/adapter/ad']) {
+      expect(classifyRoute(route)).toEqual({ candidate: false, confidence: 0, signals: ['not-ad-segment'] });
+    }
+  });
+
   it('percent-decodes the path before scoring like the blocker does', () => {
     expect(classifyRoute('/api/%61d/policy')).toEqual(classifyRoute('/api/ad/policy'));
     expect(() => classifyRoute('/api/ad/%ZZbreak')).not.toThrow();
