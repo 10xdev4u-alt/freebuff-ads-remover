@@ -231,6 +231,22 @@ describe('ledger gate', () => {
     expect(r.findings).toContain('feed manifest signature invalid');
   });
 
+  it('fails when the feed manifest is future-dated', async () => {
+    const f = fixture();
+    fs.writeFileSync(
+      path.join(f.root, 'feed', 'manifest.json'),
+      JSON.stringify({
+        version: 1,
+        generatedAt: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
+        entries: [{ healHash: f.artifactHash, rules: {} }],
+        rollbackTo: null,
+      }),
+    );
+    const r = await checkLedger(f.root, deps);
+    expect(r.findings).toContain('feed manifest generatedAt is in the future');
+    expect(r.ok).toBe(false);
+  });
+
   it('fails when the landing version pill is stale', async () => {
     const f = fixture();
     const p = path.join(f.root, 'index.html');

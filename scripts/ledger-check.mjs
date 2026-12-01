@@ -196,9 +196,13 @@ export async function checkLedger(root, deps = {}) {
       let valid = false;
       try { valid = await verifyManifest(value, PINNED_PUBLIC_KEY); } catch (e) { valid = false; fail('feed manifest verify threw: ' + e.message); }
       if (!valid) fail('feed manifest signature invalid');
+      // Freshness is only meaningful if the stamp is not ahead of us: a
+      // future `generatedAt` would pass the >7d check forever. Mirror the
+      // release-marker and runtime-load guards, with the same skew budget.
       const feedAge = ageMs(value.generatedAt);
       if (!Number.isFinite(feedAge)) fail('feed manifest has a missing or invalid generatedAt');
       else if (feedAge > RECEIPT_MAX_AGE_MS) fail('feed manifest stale (>7d)');
+      else if (feedAge < -5 * 60 * 1000) fail('feed manifest generatedAt is in the future');
       // feed healHash must match a committed receipt
       const hashes = receiptList(root, receiptsDir).filter((r) => r.ok).map((r) => r.value.artifactHash);
       if (value.entries && value.entries[0] && !hashes.includes(value.entries[0].healHash)) {
