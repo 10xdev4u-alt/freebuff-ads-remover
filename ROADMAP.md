@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-01 (Wave 218; Freebuff 0.0.205).
+Last updated: 2026-12-01 (Wave 219; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1918,6 +1918,18 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       rotation and exited 1 with no file when a crash left a partial tail.
       It now goes through the shared reader, so `.1` rows are included and a
       truncated tail is skipped. `tests/cli-export-outcomes.test.ts` pins both.
+      No `AD_ENDPOINTS` or page-API change.
+
+### Wave 219 — v1 tracking twins honour blockTracking
+- [x] `fix(tracking): list the v1 report and break-event twins` —
+      `TRACKING_ENDPOINTS` carried `/api/ad/report` and `/api/ad/break-event`
+      but not their `/api/v1/ads` twins, while `CONFIGURATION.md` promises the
+      v1 equivalents. With `blockTracking: false` (the `minimal` preset) those
+      two calls stayed blocked, and under default config they were staged
+      `inventory` through the generic v1 prefix instead of `delivery`. Adding
+      the two literals fixes the exemption and the stage, because
+      `buildPatterns()` derives v1 stages from the legacy path.
+      `tests/interceptor.test.ts` and `tests/is-ad-url-gate.test.ts` pin both.
       No `AD_ENDPOINTS` or page-API change.
 
 ---

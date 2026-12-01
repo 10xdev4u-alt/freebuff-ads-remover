@@ -69,10 +69,13 @@ describe('AdInterceptor', () => {
   it('stages v1 delivery bookkeeping as delivery', () => {
     const stats = new StatsStore(() => 1000);
     const ic = new AdInterceptor(DEFAULT_CONFIG, logger, stats);
-    for (const path of ['/api/v1/ads/impression', '/api/v1/ads/click', '/api/v1/ads/engagement']) {
+    for (const path of [
+      '/api/v1/ads/impression', '/api/v1/ads/click', '/api/v1/ads/engagement',
+      '/api/v1/ads/report', '/api/v1/ads/break-event',
+    ]) {
       expect(ic.intercept(`https://freebuff.com${path}`, 'POST').stage, path).toBe('delivery');
     }
-    expect(stats.snapshot().byStage.delivery).toBe(3);
+    expect(stats.snapshot().byStage.delivery).toBe(5);
     expect(stats.snapshot().byStage.inventory).toBe(0);
   });
 
@@ -196,6 +199,8 @@ describe('AdInterceptor', () => {
       '/api/v1/ads/click',
       '/api/v1/ads/click-return',
       '/api/v1/ads/engagement',
+      '/api/v1/ads/report',
+      '/api/v1/ads/break-event',
       '/api/v1/ads/invitation/click',
       '/api/v1/ads/invitation/event',
     ];

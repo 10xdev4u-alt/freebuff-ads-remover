@@ -50,6 +50,7 @@ describe('isAdUrl mirrors interceptor config gates', () => {
     for (const url of [
       '/api/ad/impression', '/api/ad/click-return', '/api/ad/break-event',
       '/api/v1/ads/impression', '/api/v1/ads/invitation/event',
+      '/api/v1/ads/report', '/api/v1/ads/break-event',
     ]) {
       expect(i.isAdUrl(url), url).toBe(false);
     }

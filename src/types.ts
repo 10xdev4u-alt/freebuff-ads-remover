@@ -121,6 +121,8 @@ export const TRACKING_ENDPOINTS = [
   '/api/v1/ads/impression',
   '/api/v1/ads/click', // also covers /api/v1/ads/click-return
   '/api/v1/ads/engagement',
+  '/api/v1/ads/report',
+  '/api/v1/ads/break-event',
   '/api/v1/ads/invitation/click',
   '/api/v1/ads/invitation/event',
 ] as const;
