@@ -245,6 +245,38 @@ describe('RuntimeVerifier.run', () => {
     expect(report.probes[0]?.outcome).toBe('timeout');
   });
 
+  it('reports timeout when every probe times out', async () => {
+    const { wc, dbg } = makeWc();
+    dbg.setEvaluator(() => { /* no Network.* events */ });
+    const v = new RuntimeVerifier(logger(), {
+      probeRoutes: ['/api/ad/policy'], controlRoutes: ['/healthz'], concurrency: 1, timeoutMs: 10,
+    });
+    v.attachAll([wc]);
+    const report = await v.run();
+    expect(report.pass).toBe(false);
+    expect(report.probes.map((p) => p.outcome)).toEqual(['timeout', 'timeout']);
+    // A timeout says nothing about the candidate; the promotion engine's
+    // transient path keys on this exact reason.
+    expect(report.reason).toBe('timeout');
+  });
+
+  it('still reports ad-not-blocked when an ad answered but a control timed out', async () => {
+    const { wc, dbg } = makeWc();
+    dbg.setEvaluator((expr: string) => {
+      if (!expr.includes('/api/ad/policy')) return; // control never answers
+      const id = expr.match(/__far_verify_[a-z0-9]+/)?.[0] ?? '';
+      dbg.emit('Network.requestWillBeSent', { requestId: 'r1', request: { url: 'http://x/api/ad/policy?' + id } });
+      dbg.emit('Network.responseReceived', { requestId: 'r1', response: { status: 200 } });
+    });
+    const v = new RuntimeVerifier(logger(), {
+      probeRoutes: ['/api/ad/policy'], controlRoutes: ['/healthz'], concurrency: 1, timeoutMs: 10,
+    });
+    v.attachAll([wc]);
+    const report = await v.run();
+    expect(report.pass).toBe(false);
+    expect(report.reason).toBe('ad-not-blocked');
+  });
+
   it('ignores events for unknown request ids and dedupes extra probe routes', async () => {
     const { wc, dbg } = makeWc();
     dbg.setEvaluator(() => {
