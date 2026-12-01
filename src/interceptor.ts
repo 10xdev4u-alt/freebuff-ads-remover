@@ -23,13 +23,14 @@ export class AdInterceptor {
   private blockLog: BlockLog | null;
   private missLog: MissLog | null;
   private onMiss: ((route: string) => void) | null;
+  private onActivity: (() => void) | null;
   private outcomeLog: OutcomeLog | null;
   private registry: RuleRegistry | null;
   private active: boolean;
   private requestCount: number;
   private blockCount: number;
 
-  constructor(config: Config, logger: Logger, stats?: StatsStore, shadow?: ShadowCapture | null, registry?: RuleRegistry | null, blockLog?: BlockLog | null, missLog?: MissLog | null, onMiss?: ((route: string) => void) | null, outcomeLog?: OutcomeLog | null) {
+  constructor(config: Config, logger: Logger, stats?: StatsStore, shadow?: ShadowCapture | null, registry?: RuleRegistry | null, blockLog?: BlockLog | null, missLog?: MissLog | null, onMiss?: ((route: string) => void) | null, outcomeLog?: OutcomeLog | null, onActivity?: (() => void) | null) {
     this.config = config;
     this.logger = logger;
     this.stats = stats ?? null;
@@ -39,6 +40,7 @@ export class AdInterceptor {
     this.missLog = missLog ?? null;
     this.onMiss = onMiss ?? null;
     this.outcomeLog = outcomeLog ?? null;
+    this.onActivity = onActivity ?? null;
     this.active = false;
     this.requestCount = 0;
     this.blockCount = 0;
@@ -205,8 +207,14 @@ export class AdInterceptor {
       const u = new URL(url);
       const path = normalizeRoute(u.pathname);
       const classification = classifyRoute(path);
-      const candidate = classification.candidate || isAdRoute(path);
-      if (candidate && this.missLog) {
+      const adShape = classification.candidate || isAdRoute(path);
+      const surfaceEnabled = this.config.surfaces[classifyEndpoint(path)];
+      // Any ad-shaped traffic wakes the promotion engine so a rolled-back rule
+      // gets retried. A surface the user disabled is not a miss:
+      // buildPatterns() refuses to install rules for it, so promoting one
+      // would burn the heal quota on a rule that can never block.
+      if (adShape) this.onActivity?.();
+      if (adShape && surfaceEnabled && this.missLog) {
         let host: string | undefined;
         try { host = new URL(url).hostname; } catch { host = undefined; }
         this.missLog.append({

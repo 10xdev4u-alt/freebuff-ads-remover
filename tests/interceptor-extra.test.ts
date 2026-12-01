@@ -108,6 +108,28 @@ describe('AdInterceptor extra', () => {
     expect(entries[0]).toMatchObject({ route: '/api/display-ad/foo', host: 'freebuff.com' });
   });
 
+  it('does not log a miss for a surface the user disabled', () => {
+    const missLog = new MissLog(tmp('miss-off-'));
+    const onMiss = vi.fn();
+    const onActivity = vi.fn();
+    const ic = new AdInterceptor(
+      config({ surfaces: { ...DEFAULT_CONFIG.surfaces, intermission: false } }),
+      logger, undefined, null, null, null, missLog, onMiss, undefined, onActivity,
+    );
+
+    expect(ic.intercept('https://freebuff.com/api/ad/intermission', 'GET').blocked).toBe(false);
+    expect(onMiss).not.toHaveBeenCalled();
+    expect(missLog.read()).toEqual([]);
+    // Ad-shaped traffic still wakes the promotion engine so retries are not
+    // blocked behind a miss that will never be logged.
+    expect(onActivity).toHaveBeenCalledTimes(1);
+
+    // An ad-shaped route on an enabled surface still reaches the miss log.
+    expect(ic.intercept('https://freebuff.com/api/display-ad/foo', 'GET').blocked).toBe(false);
+    expect(onMiss).toHaveBeenCalledTimes(1);
+    expect(onActivity).toHaveBeenCalledTimes(2);
+  });
+
   it('captures allowed non-ad requests', () => {
     const shadow = new ShadowCapture({ enabled: true, captureDir: fs.mkdtempSync(path.join(os.tmpdir(), 'cap-')) });
     const record = vi.spyOn(shadow, 'record').mockImplementation(() => {});
