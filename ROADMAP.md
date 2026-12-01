@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 208; Freebuff 0.0.205).
+Last updated: 2026-12-01 (Wave 209; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1814,6 +1814,16 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       route. `tests/tracking-host-rules.test.ts` and
       `tests/surface-classification.test.ts` pin the delivery, bid and
       encoded cases. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 209 — Audit only claims CSS it ships
+- [x] `fix(audit): mirror CSS coverage case` — `coveredClass()` lowercased
+      both sides and matched in both directions, so the audit certified
+      `.Sponsor-Break` and `sponsored` as hidden when every shipped selector is
+      case-sensitive or a whole class token. Coverage now mirrors the CSS:
+      `[class*="X"]` is a case-sensitive substring and `.X` needs the exact
+      class token. `tests/audit-golden.test.ts` pins a payload whose classes
+      only that looser matcher would cover. No `AD_ENDPOINTS` or page-API
+      change.
 
 ---
 
