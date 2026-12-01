@@ -1,3 +1,5 @@
+import { isAdContext, scrubPayload } from './identifier-scrubber.js';
+
 export interface IpcMainLike {
   on(channel: string, listener: (...args: unknown[]) => void): void;
   handle(channel: string, handler: (...args: unknown[]) => unknown): void;
@@ -54,19 +56,11 @@ export function wrapIpcMain(ipc: IpcMainLike, source: RulesSource, staticFields:
   };
 }
 
-function isAdContext(payload: unknown, signatures: string[]): boolean {
-  if (typeof payload === 'string') return signatures.some((s) => payload.includes(s));
-  if (payload && typeof payload === 'object') {
-    try { const s = JSON.stringify(payload); return signatures.some((sig) => s.includes(sig)); } catch { return false; }
-  }
-  return false;
-}
-
+// Ad-context detection is deep (the whole payload is stringified), so the
+// redactor must be deep too. Delegate to the shared scrubber: the previous
+// local copy cloned the top level only, leaving `ctx.slotId` and friends in
+// the payload that actually crosses the IPC boundary.
 function scrub(payload: unknown, fields: string[]): unknown {
   if (!payload || typeof payload !== 'object') return payload;
-  const clone = Array.isArray(payload) ? [...(payload as unknown[])] : { ...(payload as Record<string, unknown>) };
-  for (const f of fields) {
-    if (Object.prototype.hasOwnProperty.call(clone, f)) (clone as Record<string, unknown>)[f] = '[redacted]';
-  }
-  return clone;
+  return scrubPayload(payload, fields);
 }

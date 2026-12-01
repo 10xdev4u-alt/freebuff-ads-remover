@@ -27,6 +27,21 @@ describe('ghost ipc guard', () => {
     const r = calls[0] as { slotId: string };
     expect(r.slotId).toBe('[redacted]');
   });
+  it('redacts nested ad-context identifiers', () => {
+    const handlers: Record<string, (...a: unknown[]) => unknown> = {};
+    const ipc = {
+      on: (c: string, l: (...a: unknown[]) => void) => { handlers[c] = l; },
+      handle: (c: string, h: (...a: unknown[]) => unknown) => { handlers[c] = h; },
+    };
+    wrapIpcMain(ipc, ['adSlot'], ['slotId', 'impressionId']);
+    const calls: unknown[] = [];
+    ipc.on('ads:context', (_e, payload) => { calls.push(payload); });
+    const payload = { event: 'impression', ctx: { adSlot: 'x', slotId: 'SECRET', impressionId: 'IMP' } };
+    handlers['ads:context']!({}, payload);
+    expect(calls[0]).toMatchObject({ ctx: { slotId: '[redacted]', impressionId: '[redacted]' } });
+    expect(payload.ctx.slotId).toBe('SECRET');
+  });
+
   it('uninstall restores', () => {
     const ipc = { on: (_c: string, _l: (...a: unknown[]) => void) => {}, handle: (_c: string, _h: (...a: unknown[]) => unknown) => {} };
     const origOn = ipc.on;
