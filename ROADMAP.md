@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 229; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 230; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2049,6 +2049,16 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       use — and the private token and NOT_AD regexes are gone.
       `tests/discovery-extra.test.ts` pins both routes. No `AD_ENDPOINTS` or
       page-API change.
+
+### Wave 230 — Report submitters keep concurrent appends
+- [x] `fix(report): keep log lines appended during the POST` — `submitMisses`
+      and `submitOutcomes` snapshot the log, POST it, then rewrote the file
+      from that pre-POST snapshot on success. The live interceptor keeps
+      appending the whole time, so every envelope written during the request
+      was deleted from disk and never delivered. Both now re-read the log after
+      the POST and keep everything the snapshot did not contain before
+      truncating. `tests/proof-modules.test.ts` pins both modules with a fetch
+      stub that appends during the call. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

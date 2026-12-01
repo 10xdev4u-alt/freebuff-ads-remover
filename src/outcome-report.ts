@@ -17,7 +17,11 @@ export async function submitOutcomes(submitUrl: string, maxBatch: number): Promi
     body: JSON.stringify({ v: 1, envelopes: batch }),
   });
   if (res.ok) {
-    const remaining = lines.slice(0, Math.max(0, lines.length - batch.length));
+    // The live interceptor can append while the POST is in flight. Keep every
+    // line the snapshot did not contain, or the truncating write erases it
+    // before it is ever submitted.
+    const appended = readOutcomeLogLines(logPath).slice(lines.length);
+    const remaining = lines.slice(0, Math.max(0, lines.length - batch.length)).concat(appended);
     fs.writeFileSync(logPath, remaining.join('\n') + (remaining.length ? '\n' : ''));
     try { fs.unlinkSync(logPath + '.1'); } catch { /* no rotated segment */ }
   }
