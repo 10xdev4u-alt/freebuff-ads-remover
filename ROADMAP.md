@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.8/95.5/91.0/96.0.
+      lines/functions/branches/statements, and the suite holds 97.8/95.3/91.1/96.0.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -2070,6 +2070,11 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       The miss now requires the surface to be enabled, the same check pattern
       installation uses. `tests/interceptor-extra.test.ts` pins the disabled
       and enabled cases. No `AD_ENDPOINTS` or page-API change.
+- [x] `fix(interceptor): tick on ad-shaped traffic` — `onMiss` was the only
+      caller of `engine.tick()`, so gating misses would have starved the retry
+      path for a rolled-back rule. A new optional `onActivity` callback fires on
+      any ad-shaped route, enabled or not; only enabled surfaces are logged and
+      observed. Retry cadence is unchanged.
 
 ---
 

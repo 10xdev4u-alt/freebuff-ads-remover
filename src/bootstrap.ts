@@ -122,7 +122,7 @@ export function activate(session?: unknown, electronApi?: ElectronApi): boolean 
     promotionEngine = engine;
     engine.beginLaunch();
     // Promotion engine (opt-in via shield.autoHeal).
-    interceptor = new AdInterceptor(config, logger, statsStore, shadowCapture, registry, blockLog, missLog, (route) => { engine.observe('route:' + route); void engine.tick(); }, outcomeLog);
+    interceptor = new AdInterceptor(config, logger, statsStore, shadowCapture, registry, blockLog, missLog, (route) => { engine.observe('route:' + route); }, outcomeLog, () => { void engine.tick(); });
     engine.setInterceptor(interceptor);
     cssInjector = new CssInjector(config, logger, registry);
     dashboard = new Dashboard(statsStore, logger, { enabled: config.dashboard, blockLog });
