@@ -24,6 +24,14 @@ describe('discovery extra branches', () => {
     expect(discover(entries, 3)).toEqual([]);
   });
 
+  it('does not propose first-party routes whose names merely contain "ad"', () => {
+    const entries = [
+      ...Array.from({ length: 3 }, () => entry('/api/desktop-notifications/read')),
+      ...Array.from({ length: 3 }, () => entry('/api/telemetry/funnel')),
+    ];
+    expect(discover(entries, 3)).toEqual([]);
+  });
+
   it('sorts candidates by count descending', () => {
     const entries = [
       entry('/api/ad/common'),
