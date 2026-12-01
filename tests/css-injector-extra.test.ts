@@ -26,6 +26,19 @@ describe('CssInjector extra branches', () => {
     expect(injector.getInjectedSurfaces()).toEqual([]);
   });
 
+  it('injects nothing while the master toggle is off', async () => {
+    const t = target();
+    const injector = new CssInjector(config({ enabled: false, cssFallback: true }), logger);
+    await injector.activate(t);
+    expect(t.insertCSS).not.toHaveBeenCalled();
+
+    await injector.updateConfig(config({ enabled: true, cssFallback: true }));
+    expect(t.insertCSS).toHaveBeenCalled();
+
+    await injector.updateConfig(config({ enabled: false, cssFallback: true }));
+    expect(t.removeCSS).toHaveBeenCalled();
+  });
+
   it('injects per-surface CSS when only some surfaces are enabled', async () => {
     const t = target();
     const injector = new CssInjector(

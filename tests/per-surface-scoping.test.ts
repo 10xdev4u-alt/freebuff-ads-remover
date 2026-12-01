@@ -168,6 +168,37 @@ describe('DOM remover config hot reload', () => {
     hook.deactivate();
   });
 
+  it('honours the master toggle when arming and retiring the DOM rule', () => {
+    const inject = vi.spyOn(WebContentsScriptTarget.prototype, 'injectScript').mockReturnValue('far-script-toggle');
+    const post = vi.spyOn(WebContentsScriptTarget.prototype, 'postScript').mockImplementation(() => {});
+    const replace = vi.spyOn(WebContentsScriptTarget.prototype, 'replaceScript').mockImplementation(() => {});
+    const app = {
+      on: vi.fn(), removeListener: vi.fn(), whenReady: () => Promise.resolve(), getPath: vi.fn(() => undefined),
+    };
+    const session = { webRequest: {
+      onBeforeRequest: vi.fn(), onHeadersReceived: vi.fn(), onBeforeRedirect: vi.fn(),
+      onCompleted: vi.fn(), onErrorOccurred: vi.fn(),
+    } };
+    const off = { ...DEFAULT_CONFIG, enabled: false, domRemoval: true };
+    const hook = new ElectronHook(
+      new AdInterceptor(off, logger), new Css(off, logger), logger,
+      undefined, true, off,
+    );
+    hook.activate(
+      { defaultSession: session },
+      { app, webContents: { getAllWebContents: () => [] } },
+    );
+    expect(inject).not.toHaveBeenCalled();
+
+    hook.updateConfig({ ...DEFAULT_CONFIG, enabled: true, domRemoval: true });
+    expect(inject).toHaveBeenCalledTimes(1);
+
+    hook.updateConfig({ ...DEFAULT_CONFIG, enabled: false, domRemoval: true });
+    expect(post).toHaveBeenCalledWith('window.__farBuffDomArmor&&window.__farBuffDomArmor.teardown();');
+    expect(replace).toHaveBeenCalledWith('far-script-toggle', null);
+    hook.deactivate();
+  });
+
   it('retires and re-injects the DOM rule when domRemoval is toggled', () => {
     const inject = vi.spyOn(WebContentsScriptTarget.prototype, 'injectScript').mockReturnValue('far-script-1');
     const post = vi.spyOn(WebContentsScriptTarget.prototype, 'postScript').mockImplementation(() => {});
