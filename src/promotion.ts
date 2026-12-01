@@ -104,7 +104,12 @@ export class PromotionEngine {
         continue;
       }
 
+      // apply() returns the identical object without pushing history for a
+      // structural no-op (wave 183), so remember the set to know whether a
+      // failed live gate actually has something to undo.
+      const before = this.registry.current();
       this.registry.apply(delta);
+      const applied = this.registry.current() !== before;
       this.interceptor?.syncPatterns();
       try { this.registry.save(this.configDir); } catch { /* fail open */ }
 
@@ -127,7 +132,7 @@ export class PromotionEngine {
         this.state.promote(id, this.registry.current().hash);
         results.push({ id, status: 'promoted' });
       } else {
-        if (this.rollbackOnFailure) {
+        if (this.rollbackOnFailure && applied) {
           this.registry.rollback();
           // Keep rules.prev.json as the pre-promotion known-good set: rotating
           // the rejected ruleset in would let the next boot's heal restore it.

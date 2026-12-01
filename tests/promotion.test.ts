@@ -107,6 +107,39 @@ describe('runtime promotion', () => {
     expect(saved.endpoints).not.toContain('/api/ad/wave29-proof');
   });
 
+  it('keeps an earlier promotion when a no-op candidate fails the live gate', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-promo-'));
+    const statePath = path.join(tmp, 'shield-state.json');
+    const registry = new RuleRegistry();
+    registry.apply({
+      addEndpoints: ['/api/ad/wave224-seed'], addSelectors: {}, source: 'seed',
+    });
+    const verifier = {
+      run: async (): Promise<VerificationReport> => ({
+        pass: false, reason: 'ad-not-blocked', targets: 1, probes: [], at: Date.now(),
+      }),
+    } as unknown as RuntimeVerifier;
+    const engine = new PromotionEngine({
+      promoteAfter: 1,
+      enabled: true,
+      registry,
+      statePath,
+      corpusDir,
+      configDir: tmp,
+      runtimeVerifier: verifier,
+    });
+    engine.beginLaunch();
+    // The delta re-adds an endpoint that is already present, so apply() is a
+    // no-op and pushes no history entry.
+    engine.observe('route:/api/ad/wave224-seed');
+    const results = await engine.tick();
+
+    expect(results[0]?.status).toBe('rolled-back');
+    expect(registry.current().endpoints).toContain('/api/ad/wave224-seed');
+    const saved = JSON.parse(fs.readFileSync(path.join(tmp, 'rules.json'), 'utf8')) as { endpoints: string[] };
+    expect(saved.endpoints).toContain('/api/ad/wave224-seed');
+  });
+
   it('respects maxPromotedRules', async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-promo-'));
     const statePath = path.join(tmp, 'shield-state.json');
