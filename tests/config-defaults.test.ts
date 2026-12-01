@@ -95,6 +95,24 @@ describe('config defaults', () => {
     expect(cfg.enabled).toBe(true);
     expect(fs.existsSync(path.join(dir, 'config.json'))).toBe(true);
   });
+
+  it('lets a preset take effect on the config it materialized', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cfg-preset-'));
+    process.env.FREEBUFF_CONFIG_DIR = dir;
+
+    const first = loadConfig();
+    expect(first.preset).toBe(null);
+    const p = path.join(dir, 'config.json');
+    const raw = JSON.parse(fs.readFileSync(p, 'utf8')) as Record<string, unknown>;
+
+    fs.writeFileSync(p, JSON.stringify({ ...raw, preset: 'minimal' }));
+    const cfg = loadConfig();
+    expect(cfg.preset).toBe('minimal');
+    expect(cfg.blockTracking).toBe(false);
+    expect(cfg.cssFallback).toBe(false);
+    expect(cfg.surfaces.intermission).toBe(false);
+    expect(cfg.surfaces.sponsorBreak).toBe(true);
+  });
 });
 
 describe('config paths', () => {

@@ -182,7 +182,12 @@ export function loadConfig(profileId?: string): Config {
   const configPath = getConfigPath(profileId);
 
   if (!existsSync(configPath)) {
-    saveConfig(DEFAULT_CONFIG, profileId);
+    // Persist only the preset latch. Writing the fully resolved config stores
+    // every DEFAULT_CONFIG value as if the user chose it, and
+    // resolveConfigValues cannot tell those apart from real overrides — so a
+    // preset added to this file later is silently ignored.
+    mkdirSync(getConfigDir(profileId), { recursive: true });
+    writeFileSync(configPath, JSON.stringify({ preset: null }, null, 2), 'utf-8');
     return { ...DEFAULT_CONFIG };
   }
 
