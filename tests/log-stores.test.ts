@@ -107,21 +107,25 @@ describe('outcome-log', () => {
     expect(() => { log.append({ v: 1, at: 1, healHash: 'h', route: '/x', suppressed: true }); }).not.toThrow();
   });
 
-  it('rotates once the file exceeds maxBytes', () => {
-    const f = tmpFile('out-rot-');
-    const log = new OutcomeLog(f, 1);
-    log.append({ v: 1, at: 1, healHash: 'h1', route: '/api/ad/a', suppressed: true });
-    log.append({ v: 1, at: 2, healHash: 'h2', route: '/api/ad/b', suppressed: true });
-    expect(fs.existsSync(f + '.1')).toBe(true);
+  it('never rotates, so a second overflow cannot destroy earlier outcomes', () => {
+    const f = tmpFile('out-no-rot-');
+    const log = new OutcomeLog(f, 80);
+    const row = (at: number) => ({
+      v: 1, at, healHash: `h${String(at)}`, route: `/api/ad/${String(at)}/${'x'.repeat(40)}`, suppressed: true,
+    });
+    for (let at = 1; at <= 4; at++) log.append(row(at));
+    expect(fs.existsSync(f + '.1')).toBe(false);
+    expect(log.read().map((e) => e.at)).toEqual([1, 2, 3, 4]);
   });
 
-  it('reads entries from both rotated and active segments', () => {
+  it('reads a legacy rotated segment before the active file', () => {
     const f = tmpFile('out-merge-');
-    const log = new OutcomeLog(f, 120);
-    for (let at = 1; at <= 3; at++) {
-      log.append({ v: 1, at, healHash: `h${String(at)}`, route: `/api/ad/${String(at)}`, suppressed: true });
-    }
-    expect(log.read().map((e) => e.at)).toEqual([1, 2, 3]);
+    const row = (at: number) => JSON.stringify({
+      v: 1, at, healHash: `h${String(at)}`, route: `/api/ad/${String(at)}`, suppressed: true,
+    });
+    fs.writeFileSync(f + '.1', [row(1), row(2)].join('\n') + '\n');
+    fs.writeFileSync(f, row(3) + '\n');
+    expect(new OutcomeLog(f).read().map((e) => e.at)).toEqual([1, 2, 3]);
   });
 });
 
