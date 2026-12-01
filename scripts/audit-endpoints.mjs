@@ -183,20 +183,17 @@ for (const src of sources) {
   for (const sel of extractSelectorLiterals(src)) selectorLiterals.add(sel);
 }
 
-// Coverage helpers: a class token is covered if any AD_CSS_SELECTORS entry
-// contains it as a substring (attribute selector) or equals it.
+// Coverage helpers: mirror the shipped CSS exactly. `[class*="X"]` matches
+// case-sensitively when the element class contains X, and `.X` matches only
+// that whole class token; the reverse direction, lowercasing and substring
+// matches would certify classes the selectors never hide.
 function coveredClass(cls) {
-  const lower = cls.toLowerCase();
   for (const surfaceSelectors of Object.values(AD_CSS_SELECTORS)) {
     for (const sel of surfaceSelectors) {
       const attr = sel.match(/\[class\*="([^"]+)"\]/i);
-      if (attr) {
-        const token = attr[1].toLowerCase();
-        if (lower.includes(token) || token.includes(lower)) return true;
-      }
+      if (attr && cls.includes(attr[1])) return true;
       for (const m of sel.matchAll(/\.([A-Za-z_][\w-]*)/g)) {
-        const token = m[1].toLowerCase();
-        if (lower === token || lower.includes(token) || token.includes(lower)) return true;
+        if (cls === m[1]) return true;
       }
     }
   }

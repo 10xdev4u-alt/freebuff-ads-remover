@@ -61,6 +61,13 @@ describe('audit JSON golden contract', () => {
     expect(actual).toEqual(JSON.parse(fs.readFileSync(goldenPath, 'utf8')));
   });
 
+  it('does not certify a class the shipped CSS cannot match', () => {
+    const audit = runAudit('payload-dom-case');
+    expect(audit.dom.gaps).toContain('.Sponsor-Break');
+    expect(audit.css.gaps).toContain('sponsored');
+    expect(audit.pass).toBe(false);
+  });
+
   it('emits the payload version that self-heal consumes', () => {
     for (const fixture of ['payload-absolute', 'payload-gap']) {
       const audit = runAudit(fixture);
