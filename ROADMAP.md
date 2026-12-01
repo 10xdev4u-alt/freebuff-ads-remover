@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-01 (Wave 214; Freebuff 0.0.205).
+Last updated: 2026-12-01 (Wave 215; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.8/95.3/91.1/96.0.
+      lines/functions/branches/statements, and the suite holds 97.8/95.5/91.3/96.0.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -1876,6 +1876,16 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       value (default 25). `tests/feed.test.ts`, `tests/cli.test.ts` and
       `tests/launcher-env.test.ts` pin the cap. No `AD_ENDPOINTS` or page-API
       change.
+
+### Wave 215 — Ghost IPC redacts nested identifiers
+- [x] `fix(ghost): redact nested IPC identifiers` — the live `ipcMain`
+      guard detected ad context by stringifying the whole payload but redacted
+      only top-level keys, so `ctx.slotId` / `ctx.impressionId` / `ctx.clientId`
+      still crossed the IPC boundary under an aggressive or paranoid preset.
+      The deep scrubber Wave 186 fixed was never wired to a runtime caller;
+      the guard now delegates to it instead of its local shallow copy.
+      `tests/ghost-ipc.test.ts` pins the nested payload and input immutability.
+      No `AD_ENDPOINTS` or page-API change.
 
 ---
 
