@@ -50,16 +50,59 @@ export function getCurrentVersion(): string {
   }
 }
 
-function isNewer(latest: string, current: string): boolean {
-  const latestParts = latest.split('.').map(Number);
-  const currentParts = current.split('.').map(Number);
+interface ParsedVersion { core: number[]; prerelease: string[] }
 
-  for (let i = 0; i < Math.max(latestParts.length, currentParts.length); i++) {
-    const l = latestParts[i] ?? 0;
-    const c = currentParts[i] ?? 0;
-    if (l > c) return true;
-    if (l < c) return false;
+function parseVersion(version: string): ParsedVersion {
+  const withoutBuild = version.split('+')[0] ?? '';
+  const [corePart = '', ...pre] = withoutBuild.split('-');
+  return {
+    core: corePart.split('.').map(Number),
+    prerelease: pre.length === 0 ? [] : pre.join('-').split('.'),
+  };
+}
+
+function compareCore(a: number[], b: number[]): number {
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const l = a[i] ?? 0;
+    const c = b[i] ?? 0;
+    if (l > c) return 1;
+    if (l < c) return -1;
   }
+  return 0;
+}
 
-  return false;
+// Semver precedence: a release outranks its prereleases, numeric identifiers
+// compare numerically and rank below alphanumeric ones, and a shorter
+// prerelease ranks below a longer one that extends it.
+function comparePrerelease(a: string[], b: string[]): number {
+  if (a.length === 0 || b.length === 0) {
+    if (a.length === b.length) return 0;
+    return a.length === 0 ? 1 : -1;
+  }
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const l = a[i];
+    const c = b[i];
+    if (l === undefined) return -1;
+    if (c === undefined) return 1;
+    const ln = Number(l);
+    const cn = Number(c);
+    const lNumeric = !Number.isNaN(ln);
+    const cNumeric = !Number.isNaN(cn);
+    if (lNumeric && cNumeric) {
+      if (ln !== cn) return ln > cn ? 1 : -1;
+    } else if (lNumeric !== cNumeric) {
+      return lNumeric ? -1 : 1;
+    } else if (l !== c) {
+      return l > c ? 1 : -1;
+    }
+  }
+  return 0;
+}
+
+function isNewer(latest: string, current: string): boolean {
+  const l = parseVersion(latest);
+  const c = parseVersion(current);
+  const core = compareCore(l.core, c.core);
+  if (core !== 0) return core > 0;
+  return comparePrerelease(l.prerelease, c.prerelease) > 0;
 }

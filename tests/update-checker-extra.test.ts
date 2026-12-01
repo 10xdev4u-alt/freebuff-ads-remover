@@ -69,4 +69,17 @@ describe('isNewer via checkForUpdates', () => {
     expect(await check('1.2.0', '1.1.9')).toBe(true);
     expect(await check('1.1.9', '1.2.0')).toBe(false);
   });
+
+  it('orders prerelease and build suffixes like semver', async () => {
+    expect(await check('1.28.0', '1.28.0-rc.1')).toBe(true);
+    expect(await check('1.28.0-rc.1', '1.28.0')).toBe(false);
+    expect(await check('1.28.1+build', '1.28.0')).toBe(true);
+    expect(await check('1.28.0+build.2', '1.28.0')).toBe(false);
+    expect(await check('1.29.0-beta', '1.29.0-alpha')).toBe(true);
+    expect(await check('1.29.0-alpha.1', '1.29.0-alpha')).toBe(true);
+    expect(await check('1.29.0-alpha', '1.29.0-alpha.1')).toBe(false);
+    expect(await check('1.29.0-1', '1.29.0-alpha')).toBe(false);
+    expect(await check('1.29.0-alpha', '1.29.0-1')).toBe(true);
+    expect(await check('1.29.0-alpha', '1.29.0-alpha')).toBe(false);
+  });
 });
