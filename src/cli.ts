@@ -137,7 +137,12 @@ function cmdReplay(flags: Record<string, string | boolean>): number {
   const entries = lines.map((l) => JSON.parse(l) as unknown);
   const config = loadConfig();
   const logger = new Logger('error', false);
-  const interceptor = new AdInterceptor(config, logger);
+  // The capture was written by production, which matches against the saved,
+  // user and feed deltas — not the static baseline. Replaying against baseline
+  // only reported the healer's own blocks as missed ads and failed the gate.
+  const interceptor = new AdInterceptor(
+    config, logger, undefined, undefined, loadEffectiveRegistry(getConfigDir()),
+  );
   // Captured endpoints come in three shapes: a '/'-prefixed path rule, a bare
   // hostname (host rules), and an absolute URL (origin-scoped rules such as
   // blockUpdates). Only the last two may contribute an origin; treating an

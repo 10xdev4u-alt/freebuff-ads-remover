@@ -95,6 +95,42 @@ describe('replay opt-in update blocks', () => {
   });
 });
 
+describe('replay effective feed rules', () => {
+  it('does not report a feed-healed block as missed', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'replay-feed-'));
+    const oldDir = process.env.FREEBUFF_CONFIG_DIR;
+    process.env.FREEBUFF_CONFIG_DIR = dir;
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ enabled: true }));
+      fs.writeFileSync(path.join(dir, 'feed-rules.json'), JSON.stringify({
+        addEndpoints: ['/api/ad/newroute'], addSelectors: {}, source: 'feed:38',
+      }));
+      const capture = path.join(dir, 'capture.jsonl');
+      fs.writeFileSync(capture, JSON.stringify({
+        v: 1, at: 1, method: 'GET', path: '/api/ad/newroute', originHash: 'h', session: 's',
+        decision: {
+          blocked: true, surface: 'sponsorBreak', stage: 'inventory', endpoint: '/api/ad/newroute',
+        },
+        ms: 1,
+      }) + '\n');
+      const rc = runCli(['replay', '--capture', capture]);
+      const report = JSON.parse(String(log.mock.calls.at(-1)?.[0] ?? '{}')) as {
+        recall: number; missedAds: unknown[]; pass: boolean;
+      };
+      expect(rc).toBe(0);
+      expect(report.missedAds).toEqual([]);
+      expect(report.recall).toBe(1);
+      expect(report.pass).toBe(true);
+    } finally {
+      log.mockRestore();
+      if (oldDir === undefined) delete process.env.FREEBUFF_CONFIG_DIR;
+      else process.env.FREEBUFF_CONFIG_DIR = oldDir;
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('replay', () => {
   it('perfect precision and recall', () => {
     const entries = [entry('/api/ad/policy', true), entry('/healthz', false)];
