@@ -118,3 +118,47 @@ describe('docs truth gate', () => {
     expect(r.findings.length).toBe(2);
   });
 });
+
+describe('docs shield defaults resolve from the shipped config', () => {
+  function runtimeFixture(shipped: number, zod: number) {
+    const f = fixture();
+    fs.mkdirSync(path.join(f.root, 'src'), { recursive: true });
+    fs.writeFileSync(
+      path.join(f.root, 'src/types.ts'),
+      'export const DEFAULT_CONFIG = {\n' +
+        '  shield: {\n' +
+        '    autoHeal: false,\n' +
+        `    promoteAfter: ${String(shipped)},\n` +
+        '    rollbackOnFailure: true,\n' +
+        '    maxPromotedRules: 10,\n' +
+        '  },\n' +
+        '};\n',
+    );
+    fs.writeFileSync(
+      path.join(f.root, 'src/config.ts'),
+      'export const configSchema = z.object({\n' +
+        '  shield: z\n' +
+        '    .object({\n' +
+        `      promoteAfter: z.number().default(${String(zod)}),\n` +
+        '      maxPromotedRules: z.number().default(10),\n' +
+        '    })\n' +
+        '    .default(() => ({ autoHeal: false, promoteAfter: 5, rollbackOnFailure: true, maxPromotedRules: 10 })),\n' +
+        '});\n',
+    );
+    return f;
+  }
+
+  it('compares CONFIGURATION.md with DEFAULT_CONFIG, not the zod field default', async () => {
+    const f = runtimeFixture(8, 5); // docs say 5; runtime ships 8
+    expect((await checkDocs(f.root)).findings).toContain(
+      'CONFIGURATION.md shield.promoteAfter default 5 != code 8',
+    );
+  });
+
+  it('fails when the zod field default disagrees with DEFAULT_CONFIG', async () => {
+    const f = runtimeFixture(5, 3);
+    expect((await checkDocs(f.root)).findings).toContain(
+      'src/config.ts shield.promoteAfter zod default 3 != DEFAULT_CONFIG 5',
+    );
+  });
+});

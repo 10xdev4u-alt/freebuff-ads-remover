@@ -21,12 +21,29 @@ function defaultDeps(root) {
   try {
     payloadVersion = JSON.parse(read(root, 'config/endpoint-baseline.json')).payloadVersion ?? '';
   } catch { /* fail closed via the version check */ }
+  // The default a real install applies comes from `DEFAULT_CONFIG`; the zod
+  // field default only applies when a user config carries a partial `shield`
+  // block. Read both so the docs are checked against what ships, and fail on
+  // drift instead of trusting one of the duplicated declarations.
+  const shippedBlock = /export const DEFAULT_CONFIG[\s\S]*?shield:\s*\{([\s\S]*?)\}/.exec(types)?.[1] ?? '';
+  const zodDefault = (field) => Number(new RegExp(`${field}:\\s*z\\.number\\(\\)\\.default\\((\\d+)\\)`).exec(config)?.[1]);
+  const shippedDefault = (field) => Number(new RegExp(`${field}:\\s*(\\d+)`).exec(shippedBlock)?.[1]);
+  const fields = ['promoteAfter', 'maxPromotedRules'];
+  const drift = [];
+  for (const field of fields) {
+    const zod = zodDefault(field);
+    const shipped = shippedDefault(field);
+    if (Number.isFinite(zod) && Number.isFinite(shipped) && zod !== shipped) {
+      drift.push(`src/config.ts shield.${field} zod default ${zod} != DEFAULT_CONFIG ${shipped}`);
+    }
+  }
   return {
     defaults: {
-      promoteAfter: Number(/promoteAfter:\s*z\.number\(\)\.default\((\d+)\)/.exec(config)?.[1]),
-      maxPromotedRules: Number(/maxPromotedRules:\s*z\.number\(\)\.default\((\d+)\)/.exec(config)?.[1]),
+      promoteAfter: shippedDefault('promoteAfter'),
+      maxPromotedRules: shippedDefault('maxPromotedRules'),
       surfaces,
     },
+    drift,
     payloadVersion,
   };
 }
@@ -41,6 +58,7 @@ export async function checkDocs(root, deps = defaultDeps(root)) {
   const fail = (message) => findings.push(message);
   const { promoteAfter, maxPromotedRules, surfaces } = deps.defaults;
   const payloadVersion = deps.payloadVersion;
+  for (const message of deps.drift ?? []) fail(message);
 
   const configuration = read(root, 'docs/CONFIGURATION.md');
   for (const [field, expected] of [

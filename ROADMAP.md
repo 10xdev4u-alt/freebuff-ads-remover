@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-01 (Wave 215; Freebuff 0.0.205).
+Last updated: 2026-12-01 (Wave 216; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1886,6 +1886,18 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       the guard now delegates to it instead of its local shallow copy.
       `tests/ghost-ipc.test.ts` pins the nested payload and input immutability.
       No `AD_ENDPOINTS` or page-API change.
+
+### Wave 216 — Check docs against the shipped shield defaults
+- [x] `fix(docs-check): pin shield defaults to DEFAULT_CONFIG` — the docs gate
+      read `shield.promoteAfter` and `shield.maxPromotedRules` from the zod
+      field defaults in `src/config.ts`, but the default a real install applies
+      is the `DEFAULT_CONFIG` literal in `src/types.ts`; a fresh install's
+      config is written from it. A doc that disagreed with the shipped value
+      could pass as long as the zod copy matched. The gate now reads the
+      `DEFAULT_CONFIG` block and fails on drift between it and the zod field
+      default, which is still what a partial `shield` block falls back to.
+      `tests/docs-consistency.test.ts` exercises the resolver with no injected
+      deps. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
