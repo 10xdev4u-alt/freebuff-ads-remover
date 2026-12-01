@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-01 (Wave 223; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 224; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1976,6 +1976,18 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       prerelease precedence (release > prerelease, numeric < alphanumeric,
       shorter prefix < longer). `tests/update-checker-extra.test.ts` pins the
       suffix table. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 224 — Promotion rollback only undoes its own apply
+- [x] `fix(promotion): do not pop history for a no-op apply` — Wave 183 made
+      `RuleRegistry.apply()` return the same set without pushing history when a
+      delta adds nothing new. `PromotionEngine.tick()` still called
+      `rollback()` unconditionally when the live gate failed, so a rejected
+      candidate that was never applied deleted the *previous* promotion (or the
+      boot-loaded feed rules) from memory and from `rules.json`, while
+      `shield-state.json` kept reporting it promoted. `tick()` now snapshots
+      `current()` before applying and rolls back only when the object identity
+      changed. `tests/promotion.test.ts` pins the seeded-promotion case.
+      No `AD_ENDPOINTS` or page-API change.
 
 ---
 
