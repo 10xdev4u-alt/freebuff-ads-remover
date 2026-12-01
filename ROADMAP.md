@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 235; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 236; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2121,6 +2121,17 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       the documented contract. `tests/css-injector-extra.test.ts` and
       `tests/per-surface-scoping.test.ts` pin boot and hot-reload retirement.
       No `AD_ENDPOINTS` or page-API change.
+
+### Wave 236 — Config export guard survives ambient profiles
+- [x] `fix(cli): enumerate profiles from the base dir` — `config-export`'s
+      cross-profile guard (Wave 174) enumerated `getConfigDir()/profiles`, but
+      `getConfigDir()` follows `FREEBUFF_PROFILE`. With an ambient profile it
+      resolved `<base>/profiles/<ambient>/profiles`, `readdirSync` threw, and
+      the empty catch left every sibling profile unprotected. Exporting to
+      another profile's `config.json` exited 0 and replaced its settings and
+      feed trust-root keys. The guard now enumerates
+      `getConfigDir('default')`. `tests/cli-config-export.test.ts` pins the
+      ambient-profile case. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

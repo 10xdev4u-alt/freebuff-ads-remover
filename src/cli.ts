@@ -314,7 +314,7 @@ function cmdConfigExport(flags: Record<string, string | boolean>): number {
   // protect the default config and every enumerable profile config.
   const protectedPaths = new Set([path.resolve(getConfigPath()), path.resolve(getConfigPath('default')), path.resolve(live)]);
   try {
-    const profilesDir = path.join(getConfigDir(), 'profiles');
+    const profilesDir = path.join(getConfigDir('default'), 'profiles');
     for (const entry of fs.readdirSync(profilesDir, { withFileTypes: true })) {
       if (entry.isDirectory()) protectedPaths.add(path.resolve(profilesDir, entry.name, 'config.json'));
     }
