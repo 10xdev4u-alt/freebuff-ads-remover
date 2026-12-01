@@ -18,8 +18,25 @@ export class BlockLog {
     // export silently disagreed with the in-memory badge total. A pre-existing
     // .1 from older installs is still merged by read(), but never overwritten.
     try {
-      fs.appendFileSync(this.filePath, line);
+      // A crash mid-append leaves a tail with no newline. Appending directly
+      // onto it fuses the new record into the corrupt line, which read() then
+      // skips — one real block counted by the badge but missing from every
+      // export. Re-establish the line boundary first.
+      fs.appendFileSync(this.filePath, this.truncatedTail() ? '\n' + line : line);
     } catch { /* fail open */ }
+  }
+
+  private truncatedTail(): boolean {
+    try {
+      const { size } = fs.statSync(this.filePath);
+      if (size === 0) return false;
+      const fd = fs.openSync(this.filePath, 'r');
+      try {
+        const last = Buffer.alloc(1);
+        fs.readSync(fd, last, 0, 1, size - 1);
+        return last[0] !== 0x0a;
+      } finally { fs.closeSync(fd); }
+    } catch { return false; }
   }
 
   read(opts?: { since?: number; limit?: number }): BlockLogEntry[] {

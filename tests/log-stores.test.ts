@@ -169,6 +169,15 @@ describe('block-log json/csv', () => {
     expect(log.toCsv().split('\n')).toHaveLength(4);
   });
 
+  it('does not fuse a new block onto a truncated tail', () => {
+    const f = tmpFile('block-tail-');
+    fs.writeFileSync(f, '{"v":1,"at":2,"stage":"p');
+    const log = new BlockLog(f);
+    log.append({ v: 1, at: 3, stage: 'policy', surface: 'sponsorBreak', endpoint: '/api/ad/policy', session: 'default' });
+    expect(log.read().map((e) => e.at)).toEqual([3]);
+    expect(JSON.parse(log.toJson()) as unknown[]).toHaveLength(1);
+  });
+
   it('keeps the healthy segment when the other has a truncated line', () => {
     const f = tmpFile('block-partial-rot-');
     const entry = (at: number) => ({ v: 1, at, stage: 'policy', surface: 'sponsorBreak', endpoint: `/api/ad/${String(at)}`, session: 'default' });

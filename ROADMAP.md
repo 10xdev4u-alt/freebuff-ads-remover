@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-01 (Wave 210; Freebuff 0.0.205).
+Last updated: 2026-12-01 (Wave 211; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.8/94.3/91.2/95.9.
+      lines/functions/branches/statements, and the suite holds 97.8/95.3/91.1/96.0.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -1835,6 +1835,15 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       so the manifest's age is the age of the evidence it ships.
       `tests/check-ledger.test.ts` and `tests/feed.test.ts` pin the future
       cases. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 211 — Truncated tails keep the next block
+- [x] `fix(block-log): keep record after truncated tail` — a crash mid-append
+      left the block log ending in a partial line. `read()` skips that line
+      (Wave 144), but `append()` wrote at EOF, so the next real block fused
+      onto the fragment and was dropped by every read/export: the badge
+      counted it, the Paper Trail did not. The writer now re-establishes the
+      line boundary before appending. `tests/log-stores.test.ts` pins the
+      truncated-first-append case. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
