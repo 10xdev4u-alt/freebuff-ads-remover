@@ -59,8 +59,10 @@ export async function startVerifyService(
 
   const server = http.createServer((req, res) => {
     // Query strings are ordinary cache-busters/tracing params: route on the
-    // pathname only, as the /export branch already does.
-    const pathname = (req.url ?? '').split('?')[0] ?? '';
+    // pathname only, and match it exactly so a path that merely starts with a
+    // route name cannot borrow that route's response.
+    const rawUrl = req.url ?? '';
+    const pathname = rawUrl.split('?')[0] ?? '';
     const host = req.headers.host ?? '';
     // Fail closed: an absent Host (HTTP/1.0) must not bypass the rebinding
     // defense on the unauthenticated /health endpoint.
@@ -104,8 +106,8 @@ export async function startVerifyService(
       return;
     }
 
-    if (req.url && req.url.startsWith('/export') && req.method === 'GET') {
-      const url = new URL(req.url, 'http://127.0.0.1');
+    if (pathname === '/export' && req.method === 'GET') {
+      const url = new URL(rawUrl, 'http://127.0.0.1');
       const format = url.searchParams.get('format') === 'csv' ? 'csv' : 'json';
       if (blockLog) {
         const body = format === 'csv' ? blockLog.toCsv() : blockLog.toJson();
