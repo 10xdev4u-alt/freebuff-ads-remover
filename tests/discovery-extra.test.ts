@@ -32,6 +32,16 @@ describe('discovery extra branches', () => {
     expect(discover(entries, 3)).toEqual([]);
   });
 
+  it('does not propose dry-run would-blocks as new candidates', () => {
+    // Dry-run captures record blocked:false for a matched ad but keep the
+    // matched rule in decision.endpoint (see replay.ts); the path is covered.
+    const entries: ShadowEntry[] = Array.from({ length: 3 }, () => ({
+      ...entry('/api/ad/break'),
+      decision: { blocked: false, endpoint: '/api/ad/break' },
+    }));
+    expect(discover(entries, 3)).toEqual([]);
+  });
+
   it('sorts candidates by count descending', () => {
     const entries = [
       entry('/api/ad/common'),

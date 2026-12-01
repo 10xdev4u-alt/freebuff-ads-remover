@@ -15,7 +15,9 @@ export interface DiscoveredCandidate {
 export function discover(entries: ShadowEntry[], minCount = 3): DiscoveredCandidate[] {
   const counts = new Map<string, number>();
   for (const e of entries) {
-    if (e.decision.blocked) continue; // already blocked
+    // Dry-run captures store blocked:false for a matched ad but keep the
+    // matched rule in decision.endpoint (see replay.ts); it is already covered.
+    if (e.decision.blocked || e.decision.endpoint) continue;
     // One source of truth: a path the classifier does not consider ad-shaped
     // is not a candidate. A private token regex proposed "read" (contains
     // "ad") and "telemetry", which the classifier and audit reject.
