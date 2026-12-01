@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 231; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 232; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2075,6 +2075,17 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       path for a rolled-back rule. A new optional `onActivity` callback fires on
       any ad-shaped route, enabled or not; only enabled surfaces are logged and
       observed. Retry cadence is unchanged.
+
+### Wave 232 — First-run config stops muting presets
+- [x] `fix(config): keep presets live on materialized config` — `loadConfig()`
+      wrote the fully resolved `DEFAULT_CONFIG` on first run, so every default
+      was stored as if the user chose it. `resolveConfigValues()` then
+      re-applied the parsed file over the preset, making `"preset"` a label
+      with no effect on the app's own `config.json` (a sparse hand-written
+      file worked). First run now persists only `{"preset": null}`; schema
+      defaults still resolve through `farbuff config-get` and the launcher.
+      `tests/config-defaults.test.ts` pins first-run → add `minimal` → sparse
+      values. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
