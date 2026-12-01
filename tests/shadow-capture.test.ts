@@ -55,6 +55,19 @@ describe('ShadowCapture', () => {
     }
   });
 
+  it('caps the file when maxFiles is 1', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sc-mf1-'));
+    const sc = new ShadowCapture({ enabled: true, captureDir: tmp, maxFileBytes: 400, maxFiles: 1 });
+    const entry = {
+      method: 'GET', path: `/${'x'.repeat(240)}`, originHash: 'h', session: 's',
+      decision: { blocked: false }, ms: 0,
+    };
+    for (let i = 0; i < 30; i++) sc.record({ at: i, ...entry });
+
+    expect(fs.statSync(path.join(tmp, 'capture.jsonl')).size).toBeLessThanOrEqual(400);
+    expect(fs.existsSync(path.join(tmp, 'capture.jsonl.1'))).toBe(false);
+  });
+
   it('dryRun flag', () => {
     const sc = new ShadowCapture({ enabled: true, dryRun: true });
     expect(sc.isDryRun()).toBe(true);

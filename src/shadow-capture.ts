@@ -93,6 +93,13 @@ export class ShadowCapture {
 
   private rotate(): void {
     const base = this.currentFile();
+    // maxFiles is 1..20; at 1 there is no older segment to shift into, so the
+    // loop below never runs and the cap would be breached forever. Drop the
+    // only file instead of keeping an unbounded capture.
+    if (this.config.maxFiles <= 1) {
+      try { fs.rmSync(base, { force: true }); } catch { /* ignore */ }
+      return;
+    }
     for (let i = this.config.maxFiles - 1; i >= 1; i--) {
       const src = i === 1 ? base : `${base}.${String(i - 1)}`;
       const dst = `${base}.${String(i)}`;
