@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 237; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 238; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2145,6 +2145,16 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `canonicalize()` handles both sides. `tests/rule-registry.test.ts` pins
       the decoded match, malformed escapes and absolute URLs. No
       `AD_ENDPOINTS` or page-API change.
+
+### Wave 238 — Radar canvas keeps its face in light mode
+- [x] `fix(dashboard): paint the radar dial face` — the canvas clears to
+      transparent and draws white rings, spokes and sweep for a dark backdrop
+      it never painted. The OS light theme turns the panel white, so those
+      strokes composited to 1.00:1 and the default Radar view showed only the
+      dark hub and coloured wedges. `drawRadar` now fills the instrument face
+      with the dark panel surface (`#1b1e25`) right after `clearRect`; dark
+      mode is pixel-identical. `tests/dashboard-client-extra.test.ts` pins the
+      face arc and fill. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
