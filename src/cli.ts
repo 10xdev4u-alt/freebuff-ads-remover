@@ -125,13 +125,19 @@ function cmdReplay(flags: Record<string, string | boolean>): number {
   const config = loadConfig();
   const logger = new Logger('error', false);
   const interceptor = new AdInterceptor(config, logger);
+  // Captured endpoints come in three shapes: a '/'-prefixed path rule, a bare
+  // hostname (host rules), and an absolute URL (origin-scoped rules such as
+  // blockUpdates). Only the last two may contribute an origin; treating an
+  // absolute URL as a hostname built `https://https://…` and reported a block
+  // the interceptor really makes as a missed ad.
+  const originFor = (endpoint?: string): string => {
+    if (!endpoint || endpoint.startsWith('/')) return 'https://x';
+    if (!endpoint.includes('://')) return `https://${endpoint}`;
+    try { return new URL(endpoint).origin; } catch { return 'https://x'; }
+  };
   const matcher = {
-    isBlocked: (p: string, endpoint?: string) => {
-      // Path-rule endpoints start with '/', so keep the synthetic host; host
-      // rules are bare hostnames and must use the captured endpoint to fire.
-      const host = endpoint && !endpoint.startsWith('/') ? endpoint : 'x';
-      return interceptor.intercept(`https://${host}${p}`).blocked;
-    },
+    isBlocked: (p: string, endpoint?: string) =>
+      interceptor.intercept(`${originFor(endpoint)}${p}`).blocked,
     endpoints: ((interceptor as unknown as { patterns?: unknown[] }).patterns?.length) ?? 0,
   };
   const report = replay(entries as never, matcher, { recallFloor: config.shadow.recallFloor, precisionFloor: config.shadow.precisionFloor });

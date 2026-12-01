@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-01 (Wave 212; Freebuff 0.0.205).
+Last updated: 2026-12-01 (Wave 213; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1854,6 +1854,17 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `slice(-0)` sent the whole log. The CLI now reads the cap from config and
       treats a bad flag as "use the configured cap". `tests/cli-entrypoint.test.ts`
       pins both relays and the fallback. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 213 — Replay reproduces update blocks
+- [x] `fix(replay): keep absolute endpoint origins` — the replay matcher
+      assumed every endpoint that did not start with `/` was a bare hostname
+      and prefixed `https://` to it. `blockUpdates` records
+      `https://freebuff.com/api/desktop/updates`, so the rebuild was
+      `https://https://…` and every opt-in update block replayed as a missed
+      ad (`pass:false`, exit 1) while the live interceptor blocked the same
+      request. Path rules keep the synthetic host, bare hosts and absolute
+      URLs now each contribute the right origin. `tests/replay.test.ts` pins
+      the update-block case. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
