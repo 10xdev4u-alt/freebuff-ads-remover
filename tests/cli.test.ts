@@ -47,6 +47,33 @@ describe('autopilot audit shape', () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it('treats --dry-run=false and --dry-run=0 as apply', () => {
+    for (const flag of ['--dry-run=false', '--dry-run=0']) {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-autopilot-bool-'));
+      const oldDir = process.env.FREEBUFF_CONFIG_DIR;
+      process.env.FREEBUFF_CONFIG_DIR = dir;
+      const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+      try {
+        const audit = path.join(dir, 'audit.json');
+        fs.writeFileSync(audit, JSON.stringify({
+          routes: { missing: ['/api/ad/autopilot-new'], pass: false }, pass: false,
+        }));
+        const rc = runCli([
+          'autopilot', '--audit', audit, '--corpus', path.join(process.cwd(), 'corpus'), flag,
+        ]);
+        const result = JSON.parse(String(log.mock.calls.at(-1)?.[0] ?? '{}')) as { promoted?: boolean };
+        expect(rc, flag).toBe(0);
+        expect(result.promoted, flag).toBe(true);
+        expect(fs.existsSync(path.join(dir, 'rules.json')), flag).toBe(true);
+      } finally {
+        log.mockRestore();
+        if (oldDir === undefined) delete process.env.FREEBUFF_CONFIG_DIR;
+        else process.env.FREEBUFF_CONFIG_DIR = oldDir;
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    }
+  });
 });
 
 describe('feed kill switch', () => {
