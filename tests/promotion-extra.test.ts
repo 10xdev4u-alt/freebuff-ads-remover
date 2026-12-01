@@ -27,6 +27,23 @@ function verifier(report: VerificationReport): RuntimeVerifier {
 }
 
 describe('promotion engine extra branches', () => {
+  it('applies a live config update to the engine settings', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-promo-'));
+    const engine = makeEngine(tmp);
+    engine.beginLaunch();
+    engine.observe('route:/api/ad/wave233-live');
+    engine.updateConfig({ enabled: false, promoteAfter: 99 });
+    expect(engine.eligible()).toEqual([]);
+    expect(await engine.tick()).toEqual([]);
+    engine.updateConfig({ enabled: true, promoteAfter: 1, maxPromotedRules: 1 });
+    expect(engine.eligible()).toEqual(['route:/api/ad/wave233-live']);
+    expect(engine.canPromote()).toBe(true);
+    // An empty patch leaves every setting untouched.
+    engine.updateConfig({});
+    expect(engine.eligible()).toEqual(['route:/api/ad/wave233-live']);
+    expect(engine.canPromote()).toBe(true);
+  });
+
   it('uses the injected live gate when one is set', async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-promo-'));
     const seen: string[] = [];

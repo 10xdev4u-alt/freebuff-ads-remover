@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 232; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 233; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.8/95.3/91.1/96.0.
+      lines/functions/branches/statements, and the suite holds 97.8/95.4/91.1/96.0.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -2086,6 +2086,18 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       defaults still resolve through `farbuff config-get` and the launcher.
       `tests/config-defaults.test.ts` pins first-run → add `minimal` → sparse
       values. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 233 — Shield settings survive a live reload
+- [x] `fix(promotion): forward shield settings on reload` — the config watcher
+      reloaded the interceptor, CSS injector, hook, ghost runtime and verifier
+      but not `PromotionEngine`, whose `enabled`, `promoteAfter`,
+      `maxPromotedRules` and `rollbackOnFailure` were captured at construction.
+      Editing `shield.autoHeal` logged "Config changed, reloading..." and
+      silently kept the old value until restart. The engine now exposes
+      `updateConfig()` and the watcher forwards all four settings.
+      `tests/promotion-extra.test.ts` pins the engine semantics and
+      `tests/bootstrap-extra.test.ts` pins the reload wiring. No
+      `AD_ENDPOINTS` or page-API change.
 
 ---
 

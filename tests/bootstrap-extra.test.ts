@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { activate, deactivate, getStats, getShieldSnapshot, getGhostReport } from '../src/bootstrap.js';
 import { RuntimeVerifier } from '../src/runtime-verifier.js';
+import { PromotionEngine } from '../src/promotion.js';
 
 function tmpConfig(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'fb-boot-'));
@@ -81,6 +82,20 @@ describe('bootstrap extra', () => {
     let result: unknown = null;
     listener!({ url: 'https://ads.example.com/api/ad/break', method: 'GET' }, (r: unknown) => { result = r; });
     expect(result).toEqual({ cancel: true });
+  });
+
+  it('forwards shield settings on a live config reload', async () => {
+    fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ shield: { autoHeal: true } }));
+    const spy = vi.spyOn(PromotionEngine.prototype, 'updateConfig');
+    try {
+      expect(activate(undefined, undefined)).toBe(true);
+      fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ shield: { autoHeal: false } }));
+      await vi.waitFor(() => {
+        expect(spy).toHaveBeenCalledWith(expect.objectContaining({ enabled: false }));
+      }, { timeout: 3000 });
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('starts the verify service when enabled', async () => {
