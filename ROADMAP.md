@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 238; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 239; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2155,6 +2155,21 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       with the dark panel surface (`#1b1e25`) right after `clearRect`; dark
       mode is pixel-identical. `tests/dashboard-client-extra.test.ts` pins the
       face arc and fill. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 239 — Registry writes survive a full disk
+- [x] `fix(rules): write the registry atomically` — `RuleRegistry.save()`
+      truncated `rules.json` in place and rotated `rules.prev.json` with a
+      direct `copyFileSync`. A failed write (ENOSPC, quota, EFBIG) left a
+      partial `rules.json` **and deleted the good backup**, because libuv
+      unlinks the copy target when the copy fails. The next boot then loaded
+      only the static base while `shield-state.json` still marked those routes
+      promoted, so auto-heal skipped them forever and each one spent a
+      `maxPromotedRules` slot. The live file is now written to `rules.json.tmp`
+      and renamed, and the rotation copies through `rules.prev.json.tmp` before
+      renaming; a failure unlinks the temp and rethrows, leaving both good
+      files untouched. `tests/rule-registry.test.ts` stubs the first
+      `writeFileSync` to truncate and throw `ENOSPC` and pins both files plus
+      the reload. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
