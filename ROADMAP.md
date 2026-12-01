@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-01 (Wave 221; Freebuff 0.0.205).
+Last updated: 2026-12-01 (Wave 222; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1954,6 +1954,18 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       The branch now matches `pathname === '/export'` and the comment is
       accurate. `tests/verify-service-extra.test.ts` pins the prefix and the
       literal traversal path. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 222 — Shadow capture rotates at maxFiles 1
+- [x] `fix(shadow): cap the capture file when maxFiles is 1` —
+      `ShadowCapture.rotate()` shifted segments in a loop that starts at
+      `maxFiles - 1`, so at the schema's legal minimum of 1 the loop never ran
+      and nothing was removed; the active `capture.jsonl` grew without bound
+      past `maxFileBytes`. The class promises a bounded ring buffer, and
+      `farbuff captures`/`replay` would eventually load the whole file. At
+      `maxFiles <= 1` the capture now drops the only file instead of keeping
+      an unbounded one; `maxFiles >= 2` behavior is unchanged.
+      `tests/shadow-capture.test.ts` pins the cap. No `AD_ENDPOINTS` or
+      page-API change.
 
 ---
 
