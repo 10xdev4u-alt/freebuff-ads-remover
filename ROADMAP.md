@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-01 (Wave 213; Freebuff 0.0.205).
+Last updated: 2026-12-01 (Wave 214; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1865,6 +1865,17 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       request. Path rules keep the synthetic host, bare hosts and absolute
       URLs now each contribute the right origin. `tests/replay.test.ts` pins
       the update-block case. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 214 — Bound the rules a feed may inject
+- [x] `fix(feed): enforce configured maxRules cap` — `feed.maxRules` was in
+      the schema, defaults and changelog but no code read it, so a signed
+      manifest could install an unbounded number of endpoint/host/selector
+      rules no matter what the user configured. `feed-sync` now spends one
+      positive-integer budget across the three lists, keeps the newest status
+      honest with `truncated`, and the CLI plus launcher forward the configured
+      value (default 25). `tests/feed.test.ts`, `tests/cli.test.ts` and
+      `tests/launcher-env.test.ts` pin the cap. No `AD_ENDPOINTS` or page-API
+      change.
 
 ---
 

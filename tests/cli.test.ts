@@ -127,6 +127,29 @@ describe('feed kill switch', () => {
     }
   });
 
+  it('honours feed.maxRules from config', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-feed-cap-'));
+    const { privateKey, publicKey } = crypto.generateKeyPairSync('ed25519');
+    const priv = privateKey.export({ type: 'pkcs8', format: 'pem' });
+    const pub = publicKey.export({ type: 'spki', format: 'pem' });
+    fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ feed: { maxRules: 2 } }));
+    const manifestPath = path.join(dir, 'manifest.json');
+    const manifest = {
+      version: 1,
+      generatedAt: new Date().toISOString(),
+      entries: [{ healHash: 'h', rules: { addEndpoints: ['/e/1', '/e/2', '/e/3', '/e/4', '/e/5'] } }],
+    };
+    fs.writeFileSync(manifestPath, JSON.stringify({ ...manifest, sig: signManifest(manifest, priv) }));
+    try {
+      expect(feedSync(dir, pub, manifestPath)).toBe(0);
+      const rules = JSON.parse(fs.readFileSync(path.join(dir, 'feed-rules.json'), 'utf8')) as { addEndpoints: string[] };
+      expect(rules.addEndpoints).toEqual(['/e/1', '/e/2']);
+    } finally {
+      restoreEnv();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('honours feed.killSwitch from config', () => {
     const { dir, pub, manifestPath } = setup(true);
     try {
