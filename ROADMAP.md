@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 239; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 240; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2170,6 +2170,18 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       files untouched. `tests/rule-registry.test.ts` stubs the first
       `writeFileSync` to truncate and throw `ENOSPC` and pins both files plus
       the reload. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 240 — Discovery ignores dry-run would-blocks
+- [x] `fix(discovery): skip already-covered dry-run captures` — a dry-run
+      capture records `blocked:false` for a matched ad but keeps the matched
+      rule in `decision.endpoint`; `replay.ts` already treats that marker as
+      "was an ad". `discover()` only looked at `blocked`, so it proposed the
+      shipped `/api/ad/break` and `/api/ad/impression` rules as new candidates
+      and counted every would-block toward them (2,757 of 3,859 and 1,653 of
+      3,857 in a mixed capture). It now skips entries with an endpoint marker
+      too, so only genuine misses become candidates.
+      `tests/discovery-extra.test.ts` pins the dry-run shape. No
+      `AD_ENDPOINTS` or page-API change.
 
 ---
 
