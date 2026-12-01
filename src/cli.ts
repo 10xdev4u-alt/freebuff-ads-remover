@@ -188,6 +188,9 @@ function cmdFeedSync(flags: Record<string, string | boolean>): number {
       // manifests too instead of reporting "signature invalid".
       FEED_PREVIOUS_PUBLIC_KEY: feedConfig.previousPublicKey || '',
       FREEBUFF_FEED_KILL_SWITCH: killSwitch ? 'true' : 'false',
+      // The only bound on how many rules a manifest may inject; the applier
+      // enforces it, so it must receive the user's configured value.
+      FREEBUFF_FEED_MAX_RULES: String(feedConfig.maxRules),
     },
     encoding: 'utf8',
     stdio: 'inherit',

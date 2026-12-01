@@ -93,16 +93,41 @@ if (fs.existsSync(feedRulesPath)) {
   atomicCopy(feedRulesPath, path.join(dir, 'feed-rules.last-good.json'));
 }
 const entries = Array.isArray(manifest.entries) ? manifest.entries : [];
+// feed.maxRules is the only documented bound on how many rules a remote
+// manifest may inject, so enforce it where the rules materialize. One budget
+// covers endpoint, host and selector-string rules, in that order; a bad value
+// falls back to the schema default instead of disabling the cap.
+const maxRulesArg = Number(process.env.FREEBUFF_FEED_MAX_RULES ?? 25);
+const maxRules = Number.isInteger(maxRulesArg) && maxRulesArg > 0 ? maxRulesArg : 25;
+const allEndpoints = [...new Set(entries.flatMap((e) => e.rules?.addEndpoints ?? []))];
+const allHosts = [...new Set(entries.flatMap((e) => e.rules?.addHosts ?? []))];
+const allSelectors = Object.assign({}, ...entries.map((e) => e.rules?.addSelectors ?? {}));
+let budget = maxRules;
+const addEndpoints = allEndpoints.slice(0, budget);
+budget -= addEndpoints.length;
+const addHosts = allHosts.slice(0, budget);
+budget -= addHosts.length;
+const addSelectors = {};
+for (const [selector, values] of Object.entries(allSelectors)) {
+  if (budget <= 0) break;
+  const kept = values.slice(0, budget);
+  if (kept.length > 0) addSelectors[selector] = kept;
+  budget -= kept.length;
+}
+const selectorCount = Object.values(allSelectors).reduce((n, values) => n + values.length, 0);
+const keptCount = addEndpoints.length + addHosts.length
+  + Object.values(addSelectors).reduce((n, values) => n + values.length, 0);
+const truncated = allEndpoints.length + allHosts.length + selectorCount - keptCount;
 const merged = {
-  addEndpoints: [...new Set(entries.flatMap((e) => e.rules?.addEndpoints ?? []))],
-  ...(entries.some((e) => (e.rules?.addHosts ?? []).length > 0)
-    ? { addHosts: [...new Set(entries.flatMap((e) => e.rules?.addHosts ?? []))] }
-    : {}),
-  addSelectors: Object.assign({}, ...entries.map((e) => e.rules?.addSelectors ?? {})),
+  addEndpoints,
+  ...(allHosts.length > 0 ? { addHosts } : {}),
+  addSelectors,
   source: `feed:${entries.map((e) => e.healHash).join(',')}`,
   healHash: entries.map((e) => e.healHash).join(','),
 };
 atomicWrite(feedRulesPath, JSON.stringify(merged, null, 2));
 atomicWrite(statePath, JSON.stringify({ version, at: new Date().toISOString() }, null, 2));
 atomicWrite(path.join(dir, 'delivery-receipt.json'), JSON.stringify({ healHash: merged.healHash, version, appliedAt: new Date().toISOString() }, null, 2));
-console.log(JSON.stringify({ status: 'applied', version, entries: entries.length }));
+console.log(JSON.stringify({
+  status: 'applied', version, entries: entries.length, ...(truncated > 0 ? { truncated } : {}),
+}));

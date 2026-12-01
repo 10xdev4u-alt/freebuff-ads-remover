@@ -69,6 +69,31 @@ describe('feed sync', () => {
     expect(rules.addEndpoints).toContain('/api/monetize');
   });
 
+  it('caps the rules applied from a manifest', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-feed-cap-'));
+    const { privateKey, publicKey } = crypto.generateKeyPairSync('ed25519');
+    const privPem = privateKey.export({ type: 'pkcs8', format: 'pem' });
+    const pubPem = publicKey.export({ type: 'spki', format: 'pem' });
+    const base = {
+      version: 1,
+      generatedAt: new Date().toISOString(),
+      entries: [{ healHash: 'h1', rules: { addEndpoints: ['/e/1', '/e/2', '/e/3', '/e/4', '/e/5'] } }],
+      rollbackTo: null,
+    };
+    const manifestPath = path.join(tmp, 'm.json');
+    fs.writeFileSync(manifestPath, JSON.stringify({ ...base, sig: signManifest(base, privPem) }));
+    const cfg = path.join(tmp, 'cfg');
+    const r = spawnSync(
+      process.execPath,
+      [path.join(process.cwd(), 'scripts', 'feed-sync.mjs'), '--manifest', manifestPath, '--config-dir', cfg],
+      { env: { ...process.env, FEED_PUBLIC_KEY: pubPem, FREEBUFF_FEED_MAX_RULES: '2' }, encoding: 'utf8' },
+    );
+    expect(r.status).toBe(0);
+    const rules = JSON.parse(fs.readFileSync(path.join(cfg, 'feed-rules.json'), 'utf8')) as { addEndpoints: string[] };
+    expect(rules.addEndpoints).toEqual(['/e/1', '/e/2']);
+    expect(r.stdout).toContain('"truncated":3');
+  });
+
   it('rejects signed manifests with stale or missing generatedAt', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-feed-stale-'));
     const cfg = path.join(tmp, 'cfg');
