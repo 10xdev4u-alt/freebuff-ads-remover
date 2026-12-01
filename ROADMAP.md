@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-01 (Wave 211; Freebuff 0.0.205).
+Last updated: 2026-12-01 (Wave 212; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1844,6 +1844,16 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       counted it, the Paper Trail did not. The writer now re-establishes the
       line boundary before appending. `tests/log-stores.test.ts` pins the
       truncated-first-append case. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 212 — Relay batch cap comes from config
+- [x] `fix(cli): honour configured relay batch` — `inbound.maxBatch` and
+      `outbound.maxBatch` were documented and validated but never read: both
+      relays used the `--max-batch` flag or a hardcoded 100, so a user who set
+      `maxBatch: 1` to bound what leaves the machine still uploaded up to 100
+      envelopes per POST. A non-numeric or `0` flag was worse: `slice(-NaN)` /
+      `slice(-0)` sent the whole log. The CLI now reads the cap from config and
+      treats a bad flag as "use the configured cap". `tests/cli-entrypoint.test.ts`
+      pins both relays and the fallback. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

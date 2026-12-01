@@ -190,10 +190,19 @@ function cmdFeedSync(flags: Record<string, string | boolean>): number {
   return r.status ?? 1;
 }
 
+// A relay batch size must be a positive integer. `Number('abc')` is NaN and
+// `lines.slice(-0)` is `slice(0)`, so a bad flag used to upload the whole log
+// instead of failing shut; fall back to the configured cap in that case.
+function relayBatch(flags: Record<string, string | boolean>, fallback: number): number {
+  const raw = flags['max-batch'];
+  const n = typeof raw === 'string' ? Number(raw) : NaN;
+  return Number.isInteger(n) && n > 0 ? n : fallback;
+}
+
 function cmdSubmitOutcomes(flags: Record<string, string | boolean>): number {
   const url = flags['url'] as string;
   if (!url) { console.error('Usage: farbuff submit-outcomes --url <endpoint>'); return 2; }
-  const maxBatch = Number(flags['max-batch'] ?? 100);
+  const maxBatch = relayBatch(flags, loadConfig().outbound.maxBatch);
   submitOutcomes(url, maxBatch).then((r) => {
     console.log(JSON.stringify(r));
     // A rejected batch is not a success: let the launcher's fail-open warning
@@ -206,7 +215,7 @@ function cmdSubmitOutcomes(flags: Record<string, string | boolean>): number {
 function cmdSubmitMisses(flags: Record<string, string | boolean>): number {
   const url = flags['url'] as string;
   if (!url) { console.error('Usage: farbuff submit-misses --url <endpoint>'); return 2; }
-  const maxBatch = Number(flags['max-batch'] ?? 100);
+  const maxBatch = relayBatch(flags, loadConfig().inbound.maxBatch);
   submitMisses(url, maxBatch).then((r) => {
     console.log(JSON.stringify(r));
     // A rejected batch is not a success: let the launcher's fail-open warning
