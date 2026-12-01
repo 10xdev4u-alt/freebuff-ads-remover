@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 225; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 226; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1999,6 +1999,19 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       evidence it just read. Replay now builds the same registry production
       does; `tests/replay.test.ts` pins a feed-healed block. No `AD_ENDPOINTS`
       or page-API change.
+
+### Wave 226 — Runtime verifier reports a timeout as a timeout
+- [x] `fix(verify): stop folding timeouts into hard failures` —
+      `failureReason()` mapped any non-`blocked` ad probe to `ad-not-blocked`
+      and any non-`reached` control probe to `control-not-reached`, so a probe
+      that never answered was indistinguishable from a real failure.
+      `PromotionEngine` keeps `timeout` in `TRANSIENT_LIVE_FAILURES` to retry
+      later, but the verifier could never emit that reason — one hung probe
+      permanently quarantined a good rule, and a control timeout rolled
+      promoted rules back at boot. The verifier now reports `timeout` when
+      nothing hard failed, while a real answer still wins.
+      `tests/runtime-verifier-extra.test.ts` pins both directions. No
+      `AD_ENDPOINTS` or page-API change.
 
 ---
 

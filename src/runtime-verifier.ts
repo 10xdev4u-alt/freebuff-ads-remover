@@ -222,8 +222,16 @@ export class RuntimeVerifier {
   }
 
   private failureReason(adProbes: ProbeResult[], controlProbes: ProbeResult[]): string {
-    if (adProbes.some((p) => p.outcome !== 'blocked')) return 'ad-not-blocked';
-    if (controlProbes.some((p) => p.outcome !== 'reached')) return 'control-not-reached';
+    // A timeout is not evidence about the candidate. Reporting it as
+    // 'ad-not-blocked'/'control-not-reached' quarantines the route forever
+    // (promotion.ts) or rolls rules back at boot (bootstrap.ts), so a real
+    // answer still wins and only an all-timeout run reports 'timeout'.
+    const adHard = adProbes.filter((p) => p.outcome !== 'blocked' && p.outcome !== 'timeout');
+    const ctrlHard = controlProbes.filter((p) => p.outcome !== 'reached' && p.outcome !== 'timeout');
+    if (adHard.length > 0) return 'ad-not-blocked';
+    if (ctrlHard.length > 0) return 'control-not-reached';
+    if (adProbes.some((p) => p.outcome === 'timeout')) return 'timeout';
+    if (controlProbes.some((p) => p.outcome === 'timeout')) return 'timeout';
     if (adProbes.length === 0) return 'no-ad-probes';
     if (controlProbes.length === 0) return 'no-control-probes';
     return 'unknown';
