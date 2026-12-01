@@ -112,7 +112,7 @@ export class CssInjector {
   }
 
   private getEnabledSurfaces(): AdSurface[] {
-    if (!this.config.cssFallback) return [];
+    if (!this.config.enabled || !this.config.cssFallback) return [];
 
     return (Object.entries(this.config.surfaces) as [AdSurface, boolean][])
       .filter(([, enabled]) => enabled)

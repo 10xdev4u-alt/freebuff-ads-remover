@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 234; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 235; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.8/95.4/91.1/96.0.
+      lines/functions/branches/statements, and the suite holds 97.8/95.4/91.2/96.0.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -2109,6 +2109,18 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `Math.max(now, lastAt)`; monotonic clocks are unchanged.
       `tests/stats-store.test.ts` pins the minute and per-surface series and
       recent ordering. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 235 — Master toggle retires the CSS and DOM layers
+- [x] `fix(hook): honor the master toggle in cosmetic layers` — `enabled:
+      false` was honored by the network interceptor only. `CssInjector`
+      injected ad-hiding CSS whenever `cssFallback` was on, and
+      `ElectronHook` armed the DOM remover whenever `domRemoval` was on, so the
+      extension still hid and deleted ads with the documented master toggle
+      off. Live toggling off even re-injected CSS and kept the DOM rule armed.
+      Both layers now require `config.enabled`, matching the interceptor and
+      the documented contract. `tests/css-injector-extra.test.ts` and
+      `tests/per-surface-scoping.test.ts` pin boot and hot-reload retirement.
+      No `AD_ENDPOINTS` or page-API change.
 
 ---
 
