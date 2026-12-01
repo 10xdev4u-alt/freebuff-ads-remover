@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-01 (Wave 217; Freebuff 0.0.205).
+Last updated: 2026-12-01 (Wave 218; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1909,6 +1909,16 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       was the remaining instance. The reader still merges a legacy `.1`
       segment. `tests/log-stores.test.ts` pins the second-overflow case and the
       legacy merge. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 218 — Outcome export uses the shared reader
+- [x] `fix(cli): merge rotated outcomes on export` — `farbuff export-outcomes`
+      read only the active `outcomes.jsonl` and parsed every line, while the
+      relay path used `readOutcomeLogLines()` to merge the rotated segment and
+      skip malformed lines. The export therefore under-reported after a
+      rotation and exited 1 with no file when a crash left a partial tail.
+      It now goes through the shared reader, so `.1` rows are included and a
+      truncated tail is skipped. `tests/cli-export-outcomes.test.ts` pins both.
+      No `AD_ENDPOINTS` or page-API change.
 
 ---
 

@@ -11,6 +11,7 @@ import { discover } from './discovery.js';
 import { runGate } from './gate.js';
 import { loadCorpus, verifyCorpus } from './corpus.js';
 import { BlockLog } from './block-log.js';
+import { readOutcomeLogLines } from './outcome-log.js';
 import { submitMisses } from './miss-report.js';
 import { submitOutcomes } from './outcome-report.js';
 import { synthesizeDelta } from './rule-synthesis.js';
@@ -163,10 +164,10 @@ function cmdDiscover(flags: Record<string, string | boolean>): number {
 function cmdExportOutcomes(flags: Record<string, string | boolean>): number {
   const dir = getConfigDir();
   const out = (flags['out'] as string) || path.join(process.cwd(), 'outcomes.json');
+  // Use the same reader the relay drains with: it merges a legacy rotated
+  // segment and skips a crash-truncated tail instead of throwing.
   const logPath = path.join(dir, 'outcomes.jsonl');
-  const rows = fs.existsSync(logPath)
-    ? fs.readFileSync(logPath, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l) as unknown)
-    : [];
+  const rows: unknown[] = readOutcomeLogLines(logPath).map((l) => JSON.parse(l) as unknown);
   fs.writeFileSync(out, JSON.stringify(rows, null, 2));
   console.log('exported', rows.length, 'outcomes to', out);
   return 0;
