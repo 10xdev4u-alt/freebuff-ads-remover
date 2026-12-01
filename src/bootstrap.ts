@@ -205,6 +205,12 @@ export function activate(session?: unknown, electronApi?: ElectronApi): boolean 
       interceptor?.updateConfig(newConfig);
       void cssInjector?.updateConfig(newConfig);
       electronHook?.updateConfig(newConfig);
+      promotionEngine?.updateConfig({
+        enabled: newConfig.shield.autoHeal,
+        promoteAfter: newConfig.shield.promoteAfter,
+        maxPromotedRules: newConfig.shield.maxPromotedRules,
+        rollbackOnFailure: newConfig.shield.rollbackOnFailure,
+      });
       ghostRuntime?.updateConfig(newConfig.ghost);
       dashboard?.setEnabled(newConfig.dashboard);
       runtimeVerifier?.updateConfig({

@@ -63,6 +63,18 @@ export class PromotionEngine {
   setRuntimeVerifier(verifier: RuntimeVerifier | null): void { this.runtimeVerifier = verifier; }
   setLiveGate(fn: ((verifier: RuntimeVerifier, route: string) => Promise<VerificationReport>) | null): void { this.liveGate = fn; }
 
+  updateConfig(patch: {
+    enabled?: boolean;
+    promoteAfter?: number;
+    maxPromotedRules?: number;
+    rollbackOnFailure?: boolean;
+  }): void {
+    if (typeof patch.enabled === 'boolean') this.enabled = patch.enabled;
+    if (typeof patch.promoteAfter === 'number') this.promoteAfter = patch.promoteAfter;
+    if (typeof patch.maxPromotedRules === 'number') this.maxPromotedRules = patch.maxPromotedRules;
+    if (typeof patch.rollbackOnFailure === 'boolean') this.rollbackOnFailure = patch.rollbackOnFailure;
+  }
+
   beginLaunch(): string { return this.state.beginLaunch(); }
 
   observe(id: string): void {
