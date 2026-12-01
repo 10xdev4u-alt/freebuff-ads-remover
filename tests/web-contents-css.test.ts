@@ -92,6 +92,45 @@ describe('WebContentsCssTarget', () => {
     target.dispose();
   });
 
+  it('removes a sheet whose insert lands after the rule was retired', async () => {
+    const app = makeApp();
+    const wc = makeWebContents();
+    const pending: Array<(key: string) => void> = [];
+    wc.insertCSS = vi.fn(() => new Promise<string>((resolve) => { pending.push(resolve); }));
+    const target = new WebContentsCssTarget(app, () => [wc], new Logger('error', false));
+
+    const id = await target.insertCSS('.ad {}');
+    await target.removeCSS(id); // no key yet: the withdrawal must still win
+    pending.shift()?.('key-late');
+    await flush();
+
+    expect(wc.removeInsertedCSS).toHaveBeenCalledWith('key-late');
+    target.dispose();
+  });
+
+  it('keeps exactly one sheet when a rule is re-injected after load', async () => {
+    const app = makeApp();
+    const wc = makeWebContents();
+    const pending: Array<(key: string) => void> = [];
+    wc.insertCSS = vi.fn(() => new Promise<string>((resolve) => { pending.push(resolve); }));
+    const target = new WebContentsCssTarget(app, () => [wc], new Logger('error', false));
+
+    const id = await target.insertCSS('.ad {}'); // armed while the page loads
+    wc.emit('did-finish-load'); // documented re-injection path, same document
+    pending.shift()?.('key-load');
+    pending.shift()?.('key-reinject');
+    await flush();
+    // The stale duplicate is already gone, but the live sheet stays applied
+    // until the rule is withdrawn.
+    expect(wc.removeInsertedCSS).toHaveBeenCalledTimes(1);
+    expect(wc.removeInsertedCSS).toHaveBeenCalledWith('key-load');
+    await target.removeCSS(id);
+
+    expect(wc.removeInsertedCSS).toHaveBeenCalledTimes(2);
+    expect(wc.removeInsertedCSS).toHaveBeenLastCalledWith('key-reinject');
+    target.dispose();
+  });
+
   it('ignores webContents on foreign origins (previewed sites)', async () => {
     const app = makeApp();
     const wc = makeWebContents('https://example.com/page');

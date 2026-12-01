@@ -143,9 +143,14 @@ export class WebContentsCssTarget implements CssInjectionTarget {
       .insertCSS(css)
       .then((key) => {
         this.logger.debug('CSS injected', { url: contents.getURL(), id });
-        if (this.disposed) return;
-        const current = this.states.get(contents);
-        if (!current || current.generation !== generation) return;
+        const current = this.disposed ? undefined : this.states.get(contents);
+        // A rule retired while inserting (no key yet, so removeCSS could not
+        // withdraw it) and a duplicate arriving after a newer key owns the
+        // same generation both leave an unowned sheet behind. Drop it.
+        if (!current || current.generation !== generation || !this.rules.has(id) || current.keys.has(id)) {
+          void contents.removeInsertedCSS(key).catch(() => {});
+          return;
+        }
         current.keys.set(id, key);
       })
       .catch((err: unknown) => {
