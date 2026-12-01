@@ -205,7 +205,11 @@ export class AdInterceptor {
       const u = new URL(url);
       const path = normalizeRoute(u.pathname);
       const classification = classifyRoute(path);
-      const candidate = classification.candidate || isAdRoute(path);
+      // A surface the user disabled is not a miss: buildPatterns() refuses to
+      // install rules for it, so promoting one burns the heal quota on a rule
+      // that can never block.
+      const candidate = (classification.candidate || isAdRoute(path))
+        && this.config.surfaces[classifyEndpoint(path)];
       if (candidate && this.missLog) {
         let host: string | undefined;
         try { host = new URL(url).hostname; } catch { host = undefined; }
