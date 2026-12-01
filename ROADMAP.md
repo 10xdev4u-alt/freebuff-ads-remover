@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 236; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 237; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2132,6 +2132,19 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       feed trust-root keys. The guard now enumerates
       `getConfigDir('default')`. `tests/cli-config-export.test.ts` pins the
       ambient-profile case. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 237 — Synthesized rules decode before matching
+- [x] `fix(rules): decode synthesized endpoint patterns` — the miss path
+      stores `URL.pathname` percent-encoded, and `synthesizeDelta` copied it
+      verbatim into `addEndpoints`. `matchRoute` decodes only the request side,
+      so a promoted rule like `/api/ad/creative%20banner` could never match the
+      request that created it — yet `delta-gate` approved it (`recall 1`,
+      `precision 1`) and `shield-state` marked the route promoted forever,
+      spending a `maxPromotedRules` slot. Path gaps are now decoded the way
+      `matchRoute` decodes the URL; absolute URLs stay verbatim because
+      `canonicalize()` handles both sides. `tests/rule-registry.test.ts` pins
+      the decoded match, malformed escapes and absolute URLs. No
+      `AD_ENDPOINTS` or page-API change.
 
 ---
 
