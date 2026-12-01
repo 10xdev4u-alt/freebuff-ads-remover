@@ -5,6 +5,7 @@ import path from 'node:path';
 import { RuleRegistry, baseRuleSet, hashRuleSet, loadEffectiveRegistry } from '../src/rule-registry.js';
 import type { RuleSet } from '../src/rule-registry.js';
 import { synthesizeDelta } from '../src/rule-synthesis.js';
+import { matchRoute } from '../src/url-match.js';
 import { loadGeneratedRules } from '../src/generated-rules.js';
 
 function tmpDir(prefix: string): string {
@@ -196,6 +197,17 @@ describe('synthesizeDelta', () => {
   it('ignores a selector without a surface', () => {
     const delta = synthesizeDelta([{ selector: '[data-ad]' }], 'audit');
     expect(delta).toBeNull();
+  });
+
+  it('decodes a percent-encoded gap so the minted pattern can match', () => {
+    const delta = synthesizeDelta([{ route: '/api/ad/creative%20banner' }], 'audit');
+    expect(delta?.addEndpoints).toEqual(['/api/ad/creative banner']);
+    expect(matchRoute('https://freebuff.com/api/ad/creative%20banner', delta?.addEndpoints[0] ?? '')).toBe(true);
+    // Malformed escapes keep today's behaviour instead of throwing.
+    expect(synthesizeDelta([{ route: '/api/ad/100%' }], 'audit')?.addEndpoints).toEqual(['/api/ad/100%']);
+    // Absolute URLs must stay verbatim: canonicalize() re-encodes both sides.
+    expect(synthesizeDelta([{ route: 'https://ads.example.com/a%20b' }], 'audit')?.addEndpoints)
+      .toEqual(['https://ads.example.com/a%20b']);
   });
 });
 
