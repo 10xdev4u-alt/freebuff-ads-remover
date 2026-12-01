@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 241; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 242; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.8/95.4/91.2/96.0.
+      lines/functions/branches/statements, and the suite holds 97.8/95.2/91.4/96.1.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -2195,6 +2195,20 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       the delta. Promoted and shipped rules are untouched. `tests/feed.test.ts`
       pins rollback plus snapshot, keeping the promoted rule. No
       `AD_ENDPOINTS` or page-API change.
+
+### Wave 242 — CSS withdrawal wins the insert race
+- [x] `fix(css): discard sheets that no live rule owns` — `injectInto`
+      recorded the returned sheet key whenever the document generation still
+      matched. A rule retired while its `insertCSS` was in flight was already
+      gone from `this.rules`, but the key arrived later and was stored under a
+      dead id, so `removeCSS` had nothing to withdraw and the
+      `display:none!important` sheet stayed live for the document's life. A
+      `did-finish-load` re-inject in the same generation had the same hole: the
+      stale key could overwrite the new one, leaving one unowned sheet.
+      Resolve now discards and removes the sheet when the rule is gone,
+      disposed, generation-stale, or when a newer key already owns the id.
+      `tests/web-contents-css.test.ts` pins both races with a deferred insert.
+      No `AD_ENDPOINTS` or page-API change.
 
 ---
 
