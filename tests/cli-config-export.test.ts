@@ -119,6 +119,16 @@ describe('config-export CLI', () => {
     expect(fs.readFileSync(devPath, 'utf8')).toBe(before);
   });
 
+  it('refuses another profile config when an ambient profile is set', () => {
+    saveProfile('dev', { logLevel: 'error' });
+    saveProfile('work', { logLevel: 'warn' });
+    const devPath = getConfigPath('dev');
+    const before = fs.readFileSync(devPath, 'utf8');
+    process.env.FREEBUFF_PROFILE = 'work';
+    expect(runCli(['config-export', '--out', devPath, '--profile', 'work'])).toBe(2);
+    expect(fs.readFileSync(devPath, 'utf8')).toBe(before);
+  });
+
   it('does not create config.json for a missing profile', () => {
     saveConfig(DEFAULT_CONFIG);
     expect(runCli(['config-export', '--out', out(), '--profile', 'dev'])).toBe(2);
