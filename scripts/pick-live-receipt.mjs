@@ -19,7 +19,7 @@ const receipts = files
     try { return { file: f, ...JSON.parse(fs.readFileSync(path.join(receiptsDir, f), 'utf8')) }; }
     catch { return null; }
   })
-  .filter((r) => r && r.pass === true && r.provenance === 'live-e2e');
+  .filter((r) => r && r.pass === true && r.gate?.pass === true && r.provenance === 'live-e2e');
 receipts.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
 const latest = receipts[0];
 if (!latest) { console.error('no passing live-e2e receipt'); process.exit(1); }

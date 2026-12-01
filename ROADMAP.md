@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-11-30 (Wave 206; Freebuff 0.0.205).
+Last updated: 2026-11-30 (Wave 207; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -1794,6 +1794,13 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       example now says 40/40 and `ledger-check` pins it to the corpus count.
       `tests/check-ledger.test.ts` covers the stale case. No `AD_ENDPOINTS` or
       page-API change.
+
+### Wave 207 — Gate the receipt gate flag
+- [x] `fix(receipts): gate live receipts on gate.pass` — a live receipt with
+      `pass: true` but `gate: {pass: false}` was still published as proof and
+      passed the ledger, while `feed-build` rejected the same artifact. The
+      publisher, ledger and release-cut gate now all require `gate.pass === true`.
+      Three RED cases pin the divergence. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

@@ -25,6 +25,7 @@ function makeFixture() {
     payloadVersion: '0.0.205',
     provenance: 'live-e2e',
     pass: true,
+    gate: { pass: true },
     probes: 9,
     artifactHash,
     corpusHash,

@@ -170,6 +170,7 @@ export async function checkLedger(root, deps = {}) {
     else if (liveAge > RECEIPT_MAX_AGE_MS) fail('live receipt is stale (>7d)');
     if (latestLive.provenance !== 'live-e2e') fail('live receipt missing provenance: live-e2e');
     if (latestLive.pass !== true) fail('live receipt did not pass');
+    if (latestLive.gate?.pass !== true) fail('live receipt gate not pass');
     if (!Number.isFinite(latestLive.probes) || latestLive.probes <= 0) fail('live receipt has no probes');
     // The live receipt must describe the artifact currently shipped: a passing
     // run for artifact A must not green-light artifact B.

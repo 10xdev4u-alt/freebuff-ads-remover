@@ -22,7 +22,7 @@ function makeFixture() {
   const corpus = '{"path":"/api/ad/x","label":"ad"}\n';
   const corpusHash = sha(corpus);
   const now = new Date().toISOString();
-  const liveReceipt = { at: now, payloadVersion: '0.0.204', provenance: 'live-e2e', pass: true, probes: 5, artifactHash, corpusHash };
+  const liveReceipt = { at: now, payloadVersion: '0.0.204', provenance: 'live-e2e', pass: true, gate: { pass: true }, probes: 5, artifactHash, corpusHash };
   write('README.md', 'npm test # vitest, 1 tests\n![version-1.2.3-blue](x)\nVerified live on `0.0.204`;\n# -> 1/1 ad routes blocked\n');
   write('index.html', [
     '<span class="ver-pill">v1.2.3</span>',
@@ -127,6 +127,16 @@ describe('ledger gate', () => {
     fs.rmSync(path.join(f.root, 'receipts', 'live-0.0.204.json'));
     const r = await checkLedger(f.root, deps);
     expect(r.findings).toContain('no live-e2e receipt present (run e2e-headless --feed to generate)');
+  });
+
+  it('fails when the live receipt gate did not pass', async () => {
+    const f = fixture();
+    const p = path.join(f.root, 'receipts', 'live-0.0.204.json');
+    const receipt = JSON.parse(fs.readFileSync(p, 'utf8')) as { gate: { pass: boolean } };
+    receipt.gate.pass = false;
+    fs.writeFileSync(p, JSON.stringify(receipt));
+    const r = await checkLedger(f.root, deps);
+    expect(r.findings).toContain('live receipt gate not pass');
   });
 
   it('fails when the live receipt has no probes', async () => {
