@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 276; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 277; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2752,6 +2752,23 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       the real `main`, and asserts the launch log does not contain
       `Is a directory` and does reach the app-discovery failure (RED: the log
       contained `Is a directory`). No `AD_ENDPOINTS` or page-API change.
+
+### Wave 277 — Live proof rejects future-dated receipts
+- [x] `fix(proof): bound the live-receipt age on both ends` — the publisher
+      and the ledger gate share `isFreshReceipt()`, which checked only
+      `age <= RECEIPT_MAX_AGE_MS`. A future `at` produces a negative age, so
+      it satisfied the upper bound forever: `pick-live-receipt` published a
+      receipt dated 2099 to the public live-proof page and exited 0, while
+      `release-gate` rejected the same file with "live receipt timestamp is in
+      the future". Publishing a forever-fresh proof defeats the page's whole
+      purpose, and the existing XSS test had been relying on a 2099 fixture and
+      quietly documenting the bug. `isFreshReceipt` now also requires
+      `age >= -RECEIPT_MAX_FUTURE_MS`, a 5-minute skew allowance matching
+      `release-gate` and `check-runtime-load`.
+      `tests/pick-live-receipt.test.ts` publishes a receipt dated 30 days ahead
+      and expects exit 1 with no output file (RED: exit 0 and a published
+      page); the XSS fixture now uses a current timestamp so it still exercises
+      HTML escaping. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
