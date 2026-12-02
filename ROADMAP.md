@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-03 (Wave 284; Freebuff 0.0.205).
+Last updated: 2026-12-03 (Wave 285; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2906,6 +2906,26 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       simulates Node's failed truncate-then-write (`ENOSPC`), and reloads from
       disk; it expects both records to survive and no `.tmp` left behind (RED:
       `promotedCount()` was 0). No `AD_ENDPOINTS` or page-API change.
+
+### Wave 285 — session-created reads the session Electron actually passes
+- [x] `fix(hook): take the session-created Session as the first argument` —
+      `ElectronHook` registered `app.on('session-created', (_event, session) =>
+      hookSession(session))`. Electron emits that event with **only** the
+      `Session` — the docs and `EmitWithoutEvent` in the main process source
+      show no event argument, unlike `web-contents-created`. The handler
+      therefore called `hookSession(undefined)`, which returns immediately, so
+      every session created after activation was silently dropped. Sessions
+      reachable only through this event (service-worker, `net.request`,
+      utility-process, or a dynamically created partition with no webContents)
+      never received the wildcard `onBeforeRequest` listener, and their ad
+      requests went through unblocked. This also made the ROADMAP claim that
+      `session-created` sessions are hooked false. The handler now reads the
+      Session as its first parameter. Three tests encoded the stale
+      two-argument shape (`section2-network-truth`, `electron-hook`,
+      `electron-hook-extra`); they now emit the real one-argument contract, and
+      `section2-network-truth` is the RED before the source change (`Number of
+      calls: 0`). No new test file; the corrected contract test is the
+      regression. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

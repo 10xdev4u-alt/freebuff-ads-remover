@@ -86,7 +86,7 @@ describe('section 2 network truth through the session hook', () => {
   it('hooks a session-created worker session and cancels its ad fetch', () => {
     const { hook, app } = hookFor();
     const worker = makeWebRequest();
-    app.emit('session-created', {}, { webRequest: worker });
+    app.emit('session-created', { webRequest: worker });
     expect(worker.onBeforeRequest).toHaveBeenCalledWith({ urls: ['*://*/*'] }, expect.any(Function));
     expect(hook.getSessionCount()).toBe(2);
     expect(fire(worker, { url: AD_URL, method: 'GET' })).toHaveBeenCalledWith({ cancel: true });

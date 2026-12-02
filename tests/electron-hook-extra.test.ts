@@ -110,7 +110,7 @@ describe('ElectronHook extra', () => {
     hook.activate({ defaultSession: session }, { app, webContents: { getAllWebContents: () => [] } });
 
     const before = webRequest.onBeforeRequest.mock.calls.length;
-    app.emit('session-created', {}, session);
+    app.emit('session-created', session);
     expect(webRequest.onBeforeRequest.mock.calls.length).toBeGreaterThan(before);
     expect(hook.getSessionCount()).toBe(1);
   });

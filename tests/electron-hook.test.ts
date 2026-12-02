@@ -248,7 +248,7 @@ describe('ElectronHook', () => {
     hook.activate(mockSession, { app, webContents: { getAllWebContents: () => [] } });
 
     const lateRequest = { onBeforeRequest: vi.fn() };
-    app.emit('session-created', {}, { webRequest: lateRequest });
+    app.emit('session-created', { webRequest: lateRequest });
 
     expect(lateRequest.onBeforeRequest).toHaveBeenCalled();
     expect(hook.getSessionCount()).toBe(2);
