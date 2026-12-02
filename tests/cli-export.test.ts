@@ -103,4 +103,18 @@ describe('farbuff export reads the writer config dir', () => {
     expect(runCli(['export', '--format', 'csv'])).toBe(0);
     expect(output()).toBe(EXPECTED_CSV);
   });
+
+  it('reports the valid records instead of throwing on a crash-torn capture', () => {
+    const file = path.join(base, 'capture.jsonl');
+    const valid = JSON.stringify({
+      v: 1, at: 1, method: 'GET', path: '/api/ad/break', originHash: 'h', session: 's',
+      decision: { blocked: true, endpoint: '/api/ad/break' }, ms: 0,
+    });
+    fs.writeFileSync(file, `${valid}\n{"v":1,"at":2,"method":"GET","path":"/api/ad/torn"`);
+
+    expect(runCli(['replay', '--capture', file])).toBe(0);
+    const report = JSON.parse(output()) as { capture: { entries: number }; pass: boolean };
+    expect(report.capture.entries).toBe(1);
+    expect(report.pass).toBe(true);
+  });
 });

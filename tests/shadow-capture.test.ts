@@ -22,6 +22,19 @@ describe('ShadowCapture', () => {
     expect(content).toContain('/api/ad/policy');
     expect(content).not.toContain('token');
   });
+  it('starts a new line after a crash-torn tail', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sc-torn-'));
+    const file = path.join(tmp, 'capture.jsonl');
+    fs.writeFileSync(file, '{"v":1,"at":1');
+    const sc = new ShadowCapture({ enabled: true, captureDir: tmp });
+    sc.record({ at: 2, method: 'GET', path: '/api/ad/after', originHash: 'h', session: 's', decision: { blocked: true }, ms: 1 });
+
+    const lines = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean);
+    expect(lines).toHaveLength(2);
+    expect(() => { JSON.parse(lines[1] ?? ''); }).not.toThrow();
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
   it('disabled does not record', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sc2-'));
     const sc = new ShadowCapture({ enabled: false, captureDir: tmp });
