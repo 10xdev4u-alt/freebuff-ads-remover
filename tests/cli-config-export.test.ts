@@ -110,6 +110,23 @@ describe('config-export CLI', () => {
     expect(fs.readFileSync(getConfigPath(), 'utf8')).toBe(before);
   });
 
+  it('refuses symlinked or hard-linked aliases of the live config', () => {
+    const dotfiles = path.join(outDir, 'dotfiles');
+    fs.mkdirSync(dotfiles);
+    const target = path.join(dotfiles, 'config.json');
+    fs.writeFileSync(target, JSON.stringify({ ...DEFAULT_CONFIG, logLevel: 'debug' }));
+    const before = fs.readFileSync(target, 'utf8');
+
+    fs.symlinkSync(target, getConfigPath());
+    expect(runCli(['config-export', '--out', target])).toBe(2);
+    expect(fs.readFileSync(target, 'utf8')).toBe(before);
+
+    fs.unlinkSync(getConfigPath());
+    fs.linkSync(target, getConfigPath());
+    expect(runCli(['config-export', '--out', target])).toBe(2);
+    expect(fs.readFileSync(target, 'utf8')).toBe(before);
+  });
+
   it('refuses to overwrite another profile config', () => {
     saveProfile('dev', { logLevel: 'error' });
     saveProfile('work', { logLevel: 'warn' });
