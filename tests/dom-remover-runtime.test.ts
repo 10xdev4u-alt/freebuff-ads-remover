@@ -118,4 +118,45 @@ describe('DomArmor runtime lifecycle', () => {
   it('keeps the guard version in sync with the iframe test', () => {
     expect(arm(['.ad']).version).toBe(3);
   });
+
+  it('does not arm a torn-down instance from a pending DOMContentLoaded', async () => {
+    const original = Object.getOwnPropertyDescriptor(document, 'readyState');
+    let phase: 'loading' | 'interactive' | 'complete' = 'loading';
+    Object.defineProperty(document, 'readyState', { configurable: true, get: () => phase });
+    try {
+      // One config save produces two fs.watch events (Wave 251). Pass 1
+      // injects the remover while the document is parsing; pass 2 tears that
+      // pending instance down before its deferred start, then re-injects.
+      const first = arm(['.old-loading']);
+      expect(first.stats.passes).toBe(0);
+
+      // updateConfig pass 2: postScript(teardown) then replaceScript(code).
+      first.teardown();
+      const second = arm(['.new-loading']);
+      expect(second).not.toBe(first);
+
+      phase = 'interactive';
+      document.dispatchEvent(new Event('DOMContentLoaded'));
+
+      const stale = ad('old-loading');
+      const fresh = ad('new-loading');
+      document.body.append(stale, fresh);
+      await flush();
+
+      // The retired instance must not have armed when parsing finished.
+      expect(first.stats.passes).toBe(0);
+      expect(stale.parentNode).not.toBeNull();
+      expect(fresh.parentNode).toBeNull();
+
+      // ...and a later disable must not leave the old selector active either.
+      second.teardown();
+      const afterDisable = ad('old-loading');
+      document.body.appendChild(afterDisable);
+      await flush();
+      expect(afterDisable.parentNode).not.toBeNull();
+    } finally {
+      if (original) Object.defineProperty(document, 'readyState', original);
+      else Reflect.deleteProperty(document, 'readyState');
+    }
+  });
 });
