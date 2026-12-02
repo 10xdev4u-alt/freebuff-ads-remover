@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 245; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 246; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2246,6 +2246,19 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       starts it, and a bind that resolves after the user disabled it closes
       itself. `tests/verify-service-reload.test.ts` mocks the service and pins
       both directions. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 246 — Feed credits only the rules it added
+- [x] `fix(interceptor): exclude static rules from feed attribution` — the
+      provenance test was `source.startsWith('feed') && endpoints.includes(
+      pattern)`. The registry is always seeded with the shipped endpoints, so
+      that was true for every static rule once any feed delta was active:
+      every shipped `/api/ad/*` block was written as a `suppressed:true`
+      outcome for the feed heal, saturating `suppressionRate` and crowding the
+      relay batch with blocks the feed never added. Static
+      `AD_ENDPOINTS`/`TRACKING_ENDPOINTS` patterns are now excluded; a
+      feed-added route still reports. `tests/interceptor-extra.test.ts` pins a
+      shipped block (no envelope) followed by a feed-only block (one).
+      No `AD_ENDPOINTS` or page-API change.
 
 ---
 

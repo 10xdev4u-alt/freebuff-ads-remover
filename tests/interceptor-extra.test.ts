@@ -189,6 +189,18 @@ describe('AdInterceptor extra', () => {
     expect(outcomeLog.read()[0]?.route).toBe('/api/ad/feed-only-route');
   });
 
+  it('does not credit a shipped static endpoint block to an active feed', () => {
+    const registry = new RuleRegistry();
+    registry.apply({ addEndpoints: ['/api/ad/feed-only-route'], addSelectors: {}, source: 'feed:2026-01-01' });
+    const outcomeLog = new OutcomeLog(tmp('out-static-vs-feed-'));
+    const ic = new AdInterceptor(config(), logger, new StatsStore(), null, registry, null, null, null, outcomeLog);
+
+    expect(ic.intercept('https://freebuff.com/api/ad/break', 'POST').blocked).toBe(true);
+    expect(outcomeLog.read()).toEqual([]); // shipped rule is not a feed suppression
+    expect(ic.intercept('https://freebuff.com/api/ad/feed-only-route', 'POST').blocked).toBe(true);
+    expect(outcomeLog.read()).toHaveLength(1); // the feed's own rule still reports
+  });
+
   it('does not credit host or update blocks to an unrelated feed heal', () => {
     const registry = new RuleRegistry();
     registry.apply({ addEndpoints: [], addHosts: [], addSelectors: {}, source: 'feed:2026-01-01' });
