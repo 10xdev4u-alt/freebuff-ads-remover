@@ -194,7 +194,13 @@ export class AdInterceptor {
           stage: pattern.stage,
         };
         const source = this.registry?.current().source ?? '';
-        const fromFeed = source.startsWith('feed')
+        // The registry is always seeded with the shipped endpoints, so
+        // `endpoints.includes(pattern)` alone is true for every static rule.
+        // Only a pattern the static sets do not already contain can be a feed
+        // suppression; otherwise every shipped block is credited to the feed.
+        const staticPattern = (AD_ENDPOINTS as readonly string[]).includes(pattern.pattern)
+          || (TRACKING_ENDPOINTS as readonly string[]).includes(pattern.pattern);
+        const fromFeed = source.startsWith('feed') && !staticPattern
           && (this.registry?.current().endpoints ?? []).includes(pattern.pattern);
         this.recordBlock(url, method, pattern.surface, pattern.stage, pattern.pattern, captureStart, dryRun, fromFeed ? source : null);
         if (dryRun) return { blocked: false };
