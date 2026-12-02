@@ -529,8 +529,13 @@ import type { AdStage, BlockEvent, FarBuffShieldApi, ShieldInstallOptions, Stats
     return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
   }
 
+  /** Collapse `/api/ad/proposal/<opaque-id>` onto the route users recognize. */
+  function endpointRoute(endpoint: string): string {
+    return endpoint.replace(/^(\/api\/ad\/proposal)(?:\/.*)?$/, '$1');
+  }
+
   function endpointLabel(endpoint: string): string {
-    const parts = endpoint.split('/').filter(Boolean);
+    const parts = endpointRoute(endpoint).split('/').filter(Boolean);
     return parts[parts.length - 1] ?? endpoint;
   }
 
@@ -931,8 +936,16 @@ import type { AdStage, BlockEvent, FarBuffShieldApi, ShieldInstallOptions, Stats
   }
 
   function renderEndpoints(s: ShieldState, snapshot: StatsSnapshot): void {
-    const entries = Object.entries(snapshot.byEndpoint)
-      .filter(([, count]) => count > 0)
+    // v1 records the resolved route, so every proposal resource id is its own
+    // `byEndpoint` key. Six proposals would otherwise take the whole top-six
+    // list and hide the routes that actually repeat.
+    const counts = new Map<string, number>();
+    for (const [endpoint, count] of Object.entries(snapshot.byEndpoint)) {
+      if (count <= 0) continue;
+      const route = endpointRoute(endpoint);
+      counts.set(route, (counts.get(route) ?? 0) + count);
+    }
+    const entries = [...counts.entries()]
       .sort((a, b) => b[1] - a[1])
       .slice(0, 6);
     const doc = s.host.ownerDocument;
