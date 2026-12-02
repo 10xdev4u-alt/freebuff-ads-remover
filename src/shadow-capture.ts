@@ -113,10 +113,19 @@ export class ShadowCapture {
   }
 
   private enforceCap(): void {
-    // remove extra rotated files beyond maxFiles
-    for (let i = this.config.maxFiles + 1; i <= this.config.maxFiles + 5; i++) {
-      const f = `${this.currentFile()}.${String(i)}`;
-      try { fs.rmSync(f, { force: true }); } catch { /* ignore */ }
+    // Prune by directory scan, not a fixed index window: a capture dir that
+    // outlived a larger maxFiles holds segments above the current cap, and the
+    // old window started at maxFiles + 1, so the boundary segment (the .1 a
+    // maxFiles:1 config inherits) was never removed. Valid segments are
+    // 1..maxFiles-1; index maxFiles is already outside the ring.
+    let names: string[];
+    try { names = fs.readdirSync(this.dir); } catch { return; }
+    const prefix = path.basename(this.currentFile()) + '.';
+    for (const name of names) {
+      if (!name.startsWith(prefix)) continue;
+      const index = Number(name.slice(prefix.length));
+      if (!Number.isInteger(index) || index < this.config.maxFiles) continue;
+      try { fs.rmSync(path.join(this.dir, name), { force: true }); } catch { /* ignore */ }
     }
   }
 

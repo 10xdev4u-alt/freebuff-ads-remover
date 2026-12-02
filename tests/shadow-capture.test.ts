@@ -68,6 +68,38 @@ describe('ShadowCapture', () => {
     expect(fs.existsSync(path.join(tmp, 'capture.jsonl.1'))).toBe(false);
   });
 
+  it('prunes legacy segments when maxFiles is 1', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sc-mf1-legacy-'));
+    for (let i = 1; i <= 4; i++) fs.writeFileSync(path.join(tmp, `capture.jsonl.${String(i)}`), '{"v":1}\n');
+    const sc = new ShadowCapture({ enabled: true, captureDir: tmp, maxFileBytes: 400, maxFiles: 1 });
+    const entry = {
+      method: 'GET', path: `/${'x'.repeat(240)}`, originHash: 'h', session: 's',
+      decision: { blocked: false }, ms: 0,
+    };
+    for (let i = 0; i < 30; i++) sc.record({ at: i, ...entry });
+
+    // A .1 inherited from an earlier maxFiles >= 2 run cannot age out via
+    // rotate(), so the cap must remove it here.
+    expect(fs.readdirSync(tmp).filter((name) => name.startsWith('capture.jsonl.'))).toEqual([]);
+  });
+
+  it('prunes segments above a lowered maxFiles', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sc-mf-lowered-'));
+    for (let i = 1; i <= 19; i++) fs.writeFileSync(path.join(tmp, `capture.jsonl.${String(i)}`), '{"v":1}\n');
+    const sc = new ShadowCapture({ enabled: true, captureDir: tmp, maxFileBytes: 400, maxFiles: 20 });
+    sc.updateConfig({ maxFiles: 5 });
+    const entry = {
+      method: 'GET', path: `/${'x'.repeat(240)}`, originHash: 'h', session: 's',
+      decision: { blocked: false }, ms: 0,
+    };
+    for (let i = 0; i < 10; i++) sc.record({ at: i, ...entry });
+
+    const indexes = fs.readdirSync(tmp)
+      .filter((name) => name.startsWith('capture.jsonl.'))
+      .map((name) => Number(name.slice('capture.jsonl.'.length)));
+    expect(indexes.filter((index) => index >= 5)).toEqual([]);
+  });
+
   it('dryRun flag', () => {
     const sc = new ShadowCapture({ enabled: true, dryRun: true });
     expect(sc.isDryRun()).toBe(true);
