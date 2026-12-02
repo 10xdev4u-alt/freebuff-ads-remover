@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 264; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 265; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2525,6 +2525,26 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       returns defaults and `watchConfig` returns a callable no-op (RED:
       `EEXIST: file already exists, mkdir`, `ENOTDIR: not a directory, mkdir`).
       No `AD_ENDPOINTS` or page-API change.
+
+### Wave 265 — A failed disk rollback no longer swaps live rules
+- [x] `fix(registry): persist a disk rollback before committing it` —
+      `rollbackFromDisk()` assigned the recovered `rules.prev.json` set to
+      `this.currentSet` and then wrote `rules.json` in place. If that write
+      failed (`ENOSPC`/quota) or the process died mid-write, the method returned
+      `null`, so its only caller (`verify.runOnBoot` on `control-not-reached`)
+      skipped `syncPatterns()` and believed nothing had changed — while memory
+      had already switched to the recovered set and `rules.json` was truncated.
+      The session then kept blocking the rule the heal meant to remove, and the
+      next boot's `load()` could not parse the file and silently dropped every
+      saved rule instead of using the intact `rules.prev.json`; a later
+      promotion would rotate the truncated file over the only good backup.
+      The write now goes through `rules.json.tmp` + rename, memory commits
+      only after it, and a failure cleans the temp file and leaves everything
+      untouched. This is the unfinished half of the Wave 239 atomic `save()`.
+      `tests/rule-registry.test.ts` fails the write mid-rollback and asserts
+      the call returns `null`, memory and `rules.json` are unchanged, the next
+      load still sees the newer rule, and no `.tmp` is left (RED: memory
+      endpoint list lost the newer rule). No `AD_ENDPOINTS` or page-API change.
 
 ---
 
