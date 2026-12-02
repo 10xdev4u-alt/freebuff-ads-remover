@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 262; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 263; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.8/94.7/91.3/96.0.
+      lines/functions/branches/statements, and the suite holds 97.8/94.7/91.5/96.1.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -2488,6 +2488,24 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       autoHeal, then releases it and asserts the rule is neither promoted nor
       persisted (RED: `expected 'promoted' not to be 'promoted'`). No
       `AD_ENDPOINTS` or page-API change.
+
+### Wave 263 — v1 content routes keep their canonical surface
+- [x] `fix(interceptor): resolve v1 content routes to their canonical twin` —
+      the single `/api/v1/ads` prefix rule was classified from the prefix, so
+      every v1 content call (`proposal`, `prefs`, `partner`, `invitation`,
+      `intermission`, `billboard`) was reported and gated as `sponsorBreak` /
+      `inventory` instead of its `/api/ad/*` twin's surface and stage. The
+      default dashboard attributed every v1 block to the wrong bucket; the
+      `minimal` preset still canceled the v1 twins of surfaces the user had
+      disabled; and `showcase:false` let canonical proposal through only to
+      block the v1 form. The broad prefix is now installed whenever any surface
+      is on, and each v1 match resolves its surface, stage, miss gate, stats
+      record and `isAdUrl` answer through the canonical path (`prefs` maps to
+      `proposal-prefs`). `tests/v1-content-routes.test.ts` asserts the
+      showcase/bid bucket, both gate directions, encoded paths, tracking
+      parity, and the invitation twin (RED: `expected 'sponsorBreak' to be
+      'showcase'`, `expected true to be false`, `expected false to be true`).
+      No `AD_ENDPOINTS` or page-API change.
 
 ---
 
