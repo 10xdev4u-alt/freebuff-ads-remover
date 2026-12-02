@@ -6,6 +6,8 @@ import path from 'node:path';
 import { ElectronHook } from '../src/electron-hook.js';
 import { AdInterceptor } from '../src/interceptor.js';
 import { CssInjector } from '../src/css-injector.js';
+import { StatsStore } from '../src/stats-store.js';
+import { BlockLog } from '../src/block-log.js';
 import { WebContentsScriptTarget } from '../src/web-contents-script.js';
 import { DEFAULT_CONFIG } from '../src/types.js';
 import { Logger } from '../src/logger.js';
@@ -215,6 +217,54 @@ describe('ElectronHook extra', () => {
     const safeCallback = vi.fn();
     headers({ statusCode: 302, url: 'https://freebuff.com/start', responseHeaders: { location: ['https://freebuff.com/landing'] } }, safeCallback);
     expect(safeCallback).toHaveBeenCalledWith({});
+  });
+
+  it('counts and logs a 3xx redirect block instead of only cancelling it', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hook-redirect-'));
+    const stats = new StatsStore(() => 1000);
+    const blockLog = new BlockLog(path.join(dir, 'block-log.jsonl'));
+    const ic = new AdInterceptor(DEFAULT_CONFIG, logger, stats, undefined, undefined, blockLog);
+    const webRequest = makeWebRequest();
+    const hook = new ElectronHook(ic, cssInjector, logger);
+    hook.activate({ defaultSession: makeSession(webRequest) });
+
+    const headers = webRequest.listeners.headersReceived[0]!;
+    const callback = vi.fn();
+    headers({ statusCode: 302, url: 'https://freebuff.com/start', responseHeaders: { location: ['https://ads.example.com/api/ad/break'] } }, callback);
+
+    expect(callback).toHaveBeenCalledWith({ cancel: true });
+    expect(ic.getStats().blockCount).toBe(1);
+    expect(stats.snapshot().total).toBe(1);
+    expect(blockLog.read()).toHaveLength(1);
+    expect(blockLog.read()[0]?.endpoint).toBe('/api/ad/break');
+
+    hook.deactivate();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('records a redirect flagged by onBeforeRedirect once before the chain cancels the hop', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hook-redirect-chain-'));
+    const stats = new StatsStore(() => 1000);
+    const blockLog = new BlockLog(path.join(dir, 'block-log.jsonl'));
+    const ic = new AdInterceptor(DEFAULT_CONFIG, logger, stats, undefined, undefined, blockLog);
+    const webRequest = makeWebRequest();
+    const hook = new ElectronHook(ic, cssInjector, logger);
+    hook.activate({ defaultSession: makeSession(webRequest) });
+
+    const redirect = webRequest.listeners.beforeRedirect[0]!;
+    redirect({ id: 9, redirectURL: 'https://freebuff.com/api/ad/break' });
+    expect(ic.getStats().blockCount).toBe(1);
+
+    const request = webRequest.listeners.beforeRequest[0]!;
+    const callback = vi.fn();
+    request({ id: 9, url: 'https://freebuff.com/landing', method: 'GET' }, callback);
+
+    expect(callback).toHaveBeenCalledWith({ cancel: true });
+    expect(ic.getStats().blockCount).toBe(1);
+    expect(blockLog.read()).toHaveLength(1);
+
+    hook.deactivate();
+    fs.rmSync(dir, { recursive: true, force: true });
   });
 
   it('skips header rewriting when onHeadersReceived is absent', () => {

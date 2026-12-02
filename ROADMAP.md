@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 266; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 267; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2561,6 +2561,25 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       keys and `byEndpoint` counts plus the bare-prefix case (RED: received
       `['/api/v1/ads', '/api/v1/ads', '/api/v1/ads']`). No `AD_ENDPOINTS` or
       page-API change.
+
+### Wave 267 — Redirect-cancelled ads are counted and logged
+- [x] `fix(hook): record redirect blocks through the interceptor` — the
+      redirect layer cancelled ad requests without ever calling
+      `AdInterceptor.intercept`: `onHeadersReceived` cancelled a 3xx whose
+      `Location` is an ad, and `onBeforeRedirect` only flagged the chain for the
+      next hop, which `handleBeforeRequest` cancels before `intercept` runs.
+      The ad was blocked, but the badge/header total, `blockedRequests`
+      telemetry, `stats`, `block-log.jsonl`, the Paper Trail JSON/CSV, shadow
+      capture, and outcome receipts all omitted it — and the promotion engine
+      never saw the activity signal. Both redirect sites now call `intercept`
+      on the resolved ad URL, so the block flows through the normal recording
+      path (surface/stage/endpoint, stats, log, capture). The chain flag still
+      suppresses the next hop, so it is recorded exactly once.
+      `tests/electron-hook-extra.test.ts` asserts cancel + `blockCount`,
+      `snapshot().total`, and one block-log entry for a 3xx, and asserts the
+      `onBeforeRedirect` path records once while the next hop is cancelled
+      (RED: `expected +0 to be 1` on both). No `AD_ENDPOINTS` or page-API
+      change.
 
 ---
 
