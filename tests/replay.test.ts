@@ -43,6 +43,44 @@ describe('replay dry-run captures', () => {
   });
 });
 
+describe('replay rotated capture segments', () => {
+  it('does not pass when the only evidence of a regression rotated out', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'replay-ring-'));
+    const oldDir = process.env.FREEBUFF_CONFIG_DIR;
+    process.env.FREEBUFF_CONFIG_DIR = dir;
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ enabled: true }));
+      const capture = path.join(dir, 'capture.jsonl');
+      // The writer moved the earlier ad into a retained segment; the active
+      // file only holds a later control.
+      fs.writeFileSync(`${capture}.1`, JSON.stringify({
+        v: 1, at: 1, method: 'GET', path: '/api/ad/zzz-regression', originHash: 'h', session: 's',
+        decision: { blocked: true }, ms: 1,
+      }) + '\n');
+      fs.writeFileSync(capture, JSON.stringify({
+        v: 1, at: 2, method: 'GET', path: '/healthz', originHash: 'h', session: 's',
+        decision: { blocked: false }, ms: 1,
+      }) + '\n');
+
+      const rc = runCli(['replay', '--capture', capture]);
+      const report = JSON.parse(String(log.mock.calls.at(-1)?.[0] ?? '{}')) as {
+        capture: { entries: number; ads: number }; recall: number; pass: boolean; missedAds: unknown[];
+      };
+      expect(rc).toBe(1);
+      expect(report.capture.entries).toBe(2);
+      expect(report.capture.ads).toBe(1);
+      expect(report.missedAds).toHaveLength(1);
+      expect(report.pass).toBe(false);
+    } finally {
+      log.mockRestore();
+      if (oldDir === undefined) delete process.env.FREEBUFF_CONFIG_DIR;
+      else process.env.FREEBUFF_CONFIG_DIR = oldDir;
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('replay host-based blocks', () => {
   it('does not report a host block as missed against the same rule set', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'replay-host-'));

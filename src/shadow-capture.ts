@@ -56,15 +56,34 @@ const DEFAULTS: ShadowConfig = {
  * it instead of aborting the whole file.
  */
 export function readCaptureLines(filePath: string): string[] {
-  let raw = '';
-  try { raw = fs.readFileSync(filePath, 'utf8'); } catch { return []; }
-  return raw.split('\n').filter((line) => {
-    if (!line.trim()) return false;
-    try {
-      const parsed = JSON.parse(line) as unknown;
-      return parsed !== null && typeof parsed === 'object';
-    } catch { return false; }
-  });
+  // The writer rotates the live file into capture.jsonl.1..N, so reading only
+  // the live file drops the retained ring and can pass a replay gate on the
+  // newest sliver of evidence. Merge numeric segments oldest-first.
+  const dir = path.dirname(filePath);
+  const prefix = path.basename(filePath) + '.';
+  const segments: string[] = [];
+  try {
+    const names = fs.readdirSync(dir)
+      .filter((name) => name.startsWith(prefix) && /^\d+$/.test(name.slice(prefix.length)))
+      .sort((a, b) => Number(b.slice(prefix.length)) - Number(a.slice(prefix.length)));
+    for (const name of names) segments.push(path.join(dir, name));
+  } catch { /* no readable directory: fall back to the active file */ }
+  segments.push(filePath);
+
+  const lines: string[] = [];
+  for (const segment of segments) {
+    let raw = '';
+    try { raw = fs.readFileSync(segment, 'utf8'); } catch { continue; }
+    const parsed = raw.split('\n').filter((line) => {
+      if (!line.trim()) return false;
+      try {
+        const value = JSON.parse(line) as unknown;
+        return value !== null && typeof value === 'object';
+      } catch { return false; }
+    });
+    for (const line of parsed) lines.push(line);
+  }
+  return lines;
 }
 
 export class ShadowCapture {
