@@ -396,4 +396,19 @@ describe('dashboard client extra', () => {
     expect(canvas.width).toBe(120);
     expect(rafQueue.size).toBe(1);
   });
+
+  it('counts ad nodes already in the page when install runs', () => {
+    document.getElementById('far-shield-host')?.remove();
+    const pre = document.createElement('div');
+    pre.setAttribute('data-ad-surface', 'billboard');
+    document.body.appendChild(pre);
+    try {
+      // The client is injected on did-finish-load, after the page's own ads
+      // exist; the observer cannot see anything that was already there.
+      api().install({ hideSelectors: HIDE_SELECTORS });
+      expect(shadowEl('.dom-hidden').textContent).toContain('1');
+    } finally {
+      pre.remove();
+    }
+  });
 });

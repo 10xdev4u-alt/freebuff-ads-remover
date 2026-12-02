@@ -1313,6 +1313,11 @@ import type { AdStage, BlockEvent, FarBuffShieldApi, ShieldInstallOptions, Stats
     renderVersion(next);
     wireExports(next);
     ensureObserver(doc, next);
+    // The client is injected after did-finish-load, so ads that already exist
+    // matched before the observer was watching and would never be counted. A
+    // fresh install scans once; a preserve re-mount carries the total forward
+    // (and a new `counted` set), so rescanning would double-count.
+    if (!preserve && countMatches(doc.documentElement, next)) renderDomCount(next);
   }
 
   function update(snapshot: StatsSnapshot): void {
