@@ -30,6 +30,23 @@ function guardStreams(): void {
   }
 }
 
+/**
+ * A log file is attached to bug reports by default (see the issue template),
+ * and ad/tracking request URLs carry session ids, emails and tokens in their
+ * query string. Keep the origin and path, drop the query and fragment,
+ * matching how ShadowCapture and outcome receipts already treat request URLs.
+ */
+function redactUrlData(line: string): string {
+  return line.replace(/https?:\/\/[^\s"'<>`]+/gi, (raw) => {
+    try {
+      const u = new URL(raw);
+      return u.origin + u.pathname;
+    } catch {
+      return raw;
+    }
+  });
+}
+
 function formatArg(arg: unknown): string {
   if (typeof arg === 'string') return arg;
   if (typeof arg === 'number' || typeof arg === 'boolean' || typeof arg === 'bigint') {
@@ -90,7 +107,7 @@ export class Logger {
     const timestamp = new Date().toISOString();
     const formatted = `[${timestamp}] [${level.toUpperCase()}] ${message}`;
     const parts = args.map(formatArg);
-    const line = parts.length > 0 ? `${formatted} ${parts.join(' ')}` : formatted;
+    const line = redactUrlData(parts.length > 0 ? `${formatted} ${parts.join(' ')}` : formatted);
 
     guardStreams();
     try {

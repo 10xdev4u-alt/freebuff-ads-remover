@@ -112,6 +112,18 @@ describe('logger formatting and file sink', () => {
     }
   });
 
+  it('redacts query strings from logged URLs', () => {
+    tempHome();
+    const logger = new Logger('debug', true);
+    logger.info('blocked https://freebuff.com/api/ad/policy?session=SECRET&email=user%40example.com');
+    logger.debug('script target', { url: 'https://freebuff.com/api/ad/policy?token=ARG_SECRET' });
+
+    const raw = fs.readFileSync(logger.getLogPath(), 'utf8');
+    expect(raw).toContain('https://freebuff.com/api/ad/policy');
+    expect(raw).not.toContain('SECRET');
+    expect(raw).not.toContain('user%40example.com');
+  });
+
   it('swallows a failing file write', () => {
     tempHome();
     const dir = path.join(process.env.HOME as string, '.config', 'freebuff-ads-remover');
