@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ShadowCapture } from '../src/shadow-capture.js';
+import { ShadowCapture, readCaptureLines } from '../src/shadow-capture.js';
 
 describe('ShadowCapture', () => {
   it('hashes origin', () => {
@@ -22,6 +22,18 @@ describe('ShadowCapture', () => {
     expect(content).toContain('/api/ad/policy');
     expect(content).not.toContain('token');
   });
+  it('reads rotated segments oldest-first around the active file', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sc-ring-'));
+    const file = path.join(tmp, 'capture.jsonl');
+    fs.writeFileSync(`${file}.2`, '{"v":1,"at":1}\n');
+    fs.writeFileSync(`${file}.1`, '{"v":1,"at":2}\n');
+    fs.writeFileSync(file, '{"v":1,"at":3}\n');
+
+    const lines = readCaptureLines(file);
+    expect(lines.map((l) => (JSON.parse(l) as { at: number }).at)).toEqual([1, 2, 3]);
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
   it('starts a new line after a crash-torn tail', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sc-torn-'));
     const file = path.join(tmp, 'capture.jsonl');

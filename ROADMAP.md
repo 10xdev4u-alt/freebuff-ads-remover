@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 271; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 272; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2652,6 +2652,27 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       start a real 127.0.0.1 server that 302s and assert the call rejects and
       the queue survives (RED: both promises resolved `{status:200}` instead of
       rejecting). No `AD_ENDPOINTS` or page-API change.
+
+### Wave 272 — Replay reads the retained capture ring, not just the active file
+- [x] `fix(capture): merge rotated segments when reading a capture` —
+      `readCaptureLines()` read only `capture.jsonl`, while `ShadowCapture`
+      rotates the live file into `capture.jsonl.1..N` (default 8 MiB per file,
+      five files). Any ad or control older than the newest segment vanished
+      from `farbuff replay` and `farbuff discover`. Replay then scored the
+      remaining sliver: a rotated-out ad contributed nothing to `ads`, zero ads
+      forces `recall = 1`, and the report returned `pass: true` with exit 0
+      even though the only evidence of the regression was sitting in
+      `capture.jsonl.1`. The retained ring (up to ~40 MB) was mostly unread,
+      and discovery could never propose candidates whose hits were older than
+      the active file. The reader now enumerates numeric segments, reads them
+      oldest-first (highest index is oldest), then the active file, skipping
+      malformed lines per segment as before. Legacy `miss-log`/`outcome-log`
+      readers already merge their rotated segment; capture now matches them.
+      `tests/shadow-capture.test.ts` seeds `.2`, `.1`, and the active file and
+      asserts oldest-first order; `tests/replay.test.ts` seeds a rotated ad for
+      an unblocked route and asserts replay exits 1 with the miss (RED: reader
+      returned `[3]` instead of `[1,2,3]`, replay exited 0). No `AD_ENDPOINTS`
+      or page-API change.
 
 ---
 
