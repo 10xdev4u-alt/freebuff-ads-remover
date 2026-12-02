@@ -14,6 +14,19 @@ import type { MissLog } from './miss-log.js';
 import type { OutcomeLog } from './outcome-log.js';
 import type { RuleRegistry } from './rule-registry.js';
 
+/** Canonical `/api/ad/*` twin of a v1 URL (v1 spells proposal-prefs `prefs`). */
+function canonicalV1Path(url: string): string {
+  let path = url;
+  try { path = new URL(url).pathname; } catch { /* path-only input */ }
+  try { path = decodeURIComponent(path); } catch { /* keep the raw path */ }
+  const marker = '/api/v1/ads/';
+  const at = path.toLowerCase().indexOf(marker);
+  if (at < 0) return path;
+  const rest = path.slice(at + marker.length);
+  const canonical = /^prefs(?:\/|$)/i.test(rest) ? 'proposal-prefs' + rest.slice(5) : rest;
+  return path.slice(0, at) + '/api/ad/' + canonical;
+}
+
 export class AdInterceptor {
   private config: Config;
   private logger: Logger;
@@ -49,11 +62,15 @@ export class AdInterceptor {
 
   private buildPatterns(): AdPattern[] {
     const patterns: AdPattern[] = [];
+    const anySurface = Object.values(this.config.surfaces).some(Boolean);
 
     const endpoints = this.registry ? this.registry.current().endpoints : AD_ENDPOINTS;
     for (const endpoint of endpoints) {
       const surface = classifyEndpoint(endpoint);
-      if (this.config.surfaces[surface]) {
+      // The broad v1 prefix is a catch-all: keep it whenever any surface is on
+      // and resolve the real surface/stage per request.
+      const enabled = endpoint === '/api/v1/ads' ? anySurface : this.config.surfaces[surface];
+      if (enabled) {
         patterns.push({
           pattern: endpoint,
           surface,
@@ -151,8 +168,9 @@ export class AdInterceptor {
     // party hosts are exempt, so a misconfigured entry cannot break the app.
     const hostBlock = this.hostMatch(url);
     if (hostBlock) {
-      const surface = classifyEndpoint(url);
-      const stage = stageForEndpoint(url);
+      const canonical = canonicalV1Path(url);
+      const surface = classifyEndpoint(canonical);
+      const stage = stageForEndpoint(canonical);
       const result: InterceptResult = {
         blocked: true,
         reason: `Ad host: ${hostBlock}`,
@@ -186,12 +204,18 @@ export class AdInterceptor {
 
     for (const pattern of this.patterns) {
       if (this.matches(url, pattern.pattern)) {
+        // The v1 prefix catches every remote ad call; label and gate it by the
+        // canonical twin of the actual route instead of the generic bucket.
+        const v1 = pattern.pattern.toLowerCase().includes('/api/v1/ads');
+        const surface = v1 ? classifyEndpoint(canonicalV1Path(url)) : pattern.surface;
+        if (v1 && !this.config.surfaces[surface]) continue;
+        const stage = v1 ? stageForEndpoint(canonicalV1Path(url)) : pattern.stage;
         const result: InterceptResult = {
           blocked: true,
-          reason: `Ad surface: ${pattern.surface}`,
-          surface: pattern.surface,
+          reason: `Ad surface: ${surface}`,
+          surface,
           endpoint: pattern.pattern,
-          stage: pattern.stage,
+          stage,
         };
         const source = this.registry?.current().source ?? '';
         // The registry is always seeded with the shipped endpoints, so
@@ -202,7 +226,7 @@ export class AdInterceptor {
           || (TRACKING_ENDPOINTS as readonly string[]).includes(pattern.pattern);
         const fromFeed = source.startsWith('feed') && !staticPattern
           && (this.registry?.current().endpoints ?? []).includes(pattern.pattern);
-        this.recordBlock(url, method, pattern.surface, pattern.stage, pattern.pattern, captureStart, dryRun, fromFeed ? source : null);
+        this.recordBlock(url, method, surface, stage, pattern.pattern, captureStart, dryRun, fromFeed ? source : null);
         if (dryRun) return { blocked: false };
         return result;
       }
@@ -214,7 +238,7 @@ export class AdInterceptor {
       const path = normalizeRoute(u.pathname);
       const classification = classifyRoute(path);
       const adShape = classification.candidate || isAdRoute(path);
-      const surfaceEnabled = this.config.surfaces[classifyEndpoint(path)];
+      const surfaceEnabled = this.config.surfaces[classifyEndpoint(canonicalV1Path(path))];
       // Any ad-shaped traffic wakes the promotion engine so a rolled-back rule
       // gets retried. A surface the user disabled is not a miss:
       // buildPatterns() refuses to install rules for it, so promoting one
@@ -316,7 +340,10 @@ export class AdInterceptor {
     // predicate must agree, including redirect chains and 3xx redirects.
     if (this.shadow && this.shadow.isEnabled() && this.shadow.isDryRun()) return false;
     if (!this.config.blockTracking && !this.hostMatch(url) && this.isTracking(url)) return false;
-    return this.blockUpdates(url) || this.hostMatch(url) !== null || this.patterns.some((p) => this.matches(url, p.pattern));
+    return this.blockUpdates(url) || this.hostMatch(url) !== null
+      || this.patterns.some((p) => this.matches(url, p.pattern)
+        && (!p.pattern.toLowerCase().includes('/api/v1/ads')
+          || this.config.surfaces[classifyEndpoint(canonicalV1Path(url))]));
   }
 
   private isTracking(url: string): boolean {
