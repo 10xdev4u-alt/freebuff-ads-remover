@@ -2,7 +2,7 @@ import type { RuleRegistry, RuleDelta } from './rule-registry.js';
 import type { AdInterceptor } from './interceptor.js';
 import type { RuntimeVerifier, VerificationReport } from './runtime-verifier.js';
 import { ShieldStateStore } from './shield-state.js';
-import { synthesizeDelta } from './rule-synthesis.js';
+import { matchableRoute, synthesizeDelta } from './rule-synthesis.js';
 import { classifyRoute } from './candidates.js';
 import { verifyDelta } from './delta-gate.js';
 
@@ -94,6 +94,8 @@ export class PromotionEngine {
     if (!this.enabled) return [];
     if (this.tickPromise) return this.tickPromise;
     this.tickPromise = (async () => {
+      const live = new Set(this.registry.current().endpoints);
+      this.state.reconcilePromotions((route) => live.has(matchableRoute(route)));
       const results: PromotionResult[] = [];
       for (const id of this.eligible()) {
       if (this.state.isPromoted(id)) continue; // already promoted: never re-apply or spend quota twice

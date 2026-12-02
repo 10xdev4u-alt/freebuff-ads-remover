@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 249; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 250; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.8/94.8/91.1/96.0.
+      lines/functions/branches/statements, and the suite holds 97.8/94.8/91.2/96.0.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -2298,6 +2298,25 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       target, with the existing `WeakSet` keeping re-tags and re-adds
       single-count. `tests/dashboard-client.test.ts` pins a late
       `data-ad-surface` and a late class. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 250 — Promotions follow the live registry
+- [x] `fix(promotion): prune promotions the registry lost` — `shield-state.json`
+      kept a `promoted` entry forever. When the boot heal rolled a promoted
+      endpoint out of `rules.json` after `control-not-reached`, or feed
+      retirement removed it, `tick()` still skipped it at `isPromoted`,
+      `promotedCount()` kept charging it against `maxPromotedRules`, and the
+      route could never be auto-healed again; only deleting the state file
+      recovered it. Each stale entry also permanently consumed a quota slot,
+      so enough drift stopped promotion for unrelated candidates too.
+      `ShieldStateStore.reconcilePromotions()` now drops entries whose route is
+      absent from the live registry at the start of every tick; a still-live
+      promotion is kept. Candidates are minted from raw miss paths, so the
+      membership check runs the same `matchableRoute` decode that
+      `synthesizeDelta` applies, or an encoded id such as
+      `route:/api/ad/%41lpha` would be pruned from `/api/ad/Alpha` and
+      re-promoted (or quarantined) on the next tick.
+      `tests/promotion.test.ts` pins both directions and the encoded-id case.
+      No `AD_ENDPOINTS` or page-API change.
 
 ---
 

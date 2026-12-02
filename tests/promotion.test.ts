@@ -317,4 +317,72 @@ describe('runtime promotion branches', () => {
     const store = new ShieldStateStore(statePath);
     expect(store.launches('x')).toBe(0);
   });
+
+  it('forgets a promotion the registry no longer contains', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-promo-drift-'));
+    const engine = new PromotionEngine({
+      promoteAfter: 99,
+      enabled: true,
+      registry: new RuleRegistry(),
+      statePath: path.join(tmp, 'shield-state.json'),
+      corpusDir,
+      configDir: tmp,
+      maxPromotedRules: 1,
+    });
+    engine.beginLaunch();
+    engine.observe('route:/api/ad/alpha');
+    engine.stateStore().promote('route:/api/ad/alpha');
+    expect(engine.canPromote()).toBe(false);
+
+    await engine.tick();
+
+    expect(engine.stateStore().promotedCount()).toBe(0);
+    expect(engine.canPromote()).toBe(true);
+  });
+
+  it('keeps a promotion whose endpoint is still live', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-promo-live-'));
+    const registry = new RuleRegistry();
+    registry.apply({ addEndpoints: ['/api/ad/live'], addSelectors: {}, source: 'test' });
+    const engine = new PromotionEngine({
+      promoteAfter: 99,
+      enabled: true,
+      registry,
+      statePath: path.join(tmp, 'shield-state.json'),
+      corpusDir,
+      configDir: tmp,
+      maxPromotedRules: 1,
+    });
+    engine.beginLaunch();
+    engine.observe('route:/api/ad/live');
+    engine.stateStore().promote('route:/api/ad/live');
+
+    await engine.tick();
+
+    expect(engine.stateStore().promotedCount()).toBe(1);
+    expect(engine.stateStore().isPromoted('route:/api/ad/live')).toBe(true);
+  });
+
+  it('keeps a promotion whose encoded id matches a decoded endpoint', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-promo-encoded-'));
+    const registry = new RuleRegistry();
+    registry.apply({ addEndpoints: ['/api/ad/Alpha'], addSelectors: {}, source: 'test' });
+    const engine = new PromotionEngine({
+      promoteAfter: 99,
+      enabled: true,
+      registry,
+      statePath: path.join(tmp, 'shield-state.json'),
+      corpusDir,
+      configDir: tmp,
+      maxPromotedRules: 1,
+    });
+    engine.beginLaunch();
+    engine.observe('route:/api/ad/%41lpha');
+    engine.stateStore().promote('route:/api/ad/%41lpha');
+
+    await engine.tick();
+
+    expect(engine.stateStore().isPromoted('route:/api/ad/%41lpha')).toBe(true);
+    expect(engine.canPromote()).toBe(false);
+  });
 });
