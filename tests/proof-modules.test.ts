@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -107,6 +108,28 @@ describe('miss-report', () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 500 })));
     await expect(submitMisses('https://example.test/submit', 10)).resolves.toEqual({ submitted: 1, status: 500 });
     expect(fs.readFileSync(log, 'utf8').trim()).not.toBe('');
+  });
+
+  it('keeps the log when the endpoint redirects the POST', async () => {
+    const log = path.join(dir, 'miss-log.jsonl');
+    const server = http.createServer((req, res) => {
+      if (req.url === '/submit') {
+        res.writeHead(302, { location: '/final' });
+        res.end();
+        return;
+      }
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end('{"ok":true}');
+    });
+    await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', () => { resolve(); }); });
+    const { port } = server.address() as { port: number };
+    fs.writeFileSync(log, JSON.stringify({ v: 1, route: '/api/ad/a' }) + '\n');
+    try {
+      await expect(submitMisses(`http://127.0.0.1:${String(port)}/submit`, 10)).rejects.toThrow();
+      expect(fs.readFileSync(log, 'utf8').trim()).not.toBe('');
+    } finally {
+      await new Promise<void>((resolve) => { server.close(() => { resolve(); }); });
+    }
   });
 });
 

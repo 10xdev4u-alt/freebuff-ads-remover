@@ -13,6 +13,10 @@ export async function submitOutcomes(submitUrl: string, maxBatch: number): Promi
   if (batch.length === 0) return { submitted: 0, status: 204 };
   const res = await fetch(submitUrl, {
     method: 'POST',
+    // A 301/302 rewrites this POST into a bodiless GET, and `res.ok` then
+    // reports the redirect target's 2xx as a delivery. Refuse to follow:
+    // redirecting user telemetry is never the configured destination.
+    redirect: 'error',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ v: 1, envelopes: batch }),
   });
