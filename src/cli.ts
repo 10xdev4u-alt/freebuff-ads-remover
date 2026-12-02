@@ -194,8 +194,15 @@ function cmdFeedSync(flags: Record<string, string | boolean>): number {
   const url = (flags['url'] as string) || '';
   if (!url) { console.error('Usage: farbuff feed-sync --url <manifest-url>'); return 2; }
   const dir = (flags['dir'] as string) || getConfigDir();
-  const key = (flags['key'] as string) || process.env.FEED_PUBLIC_KEY || '';
-  const feedConfig = loadConfig().feed;
+  // `dir` is where feed-sync writes state, so it is also the config that
+  // supplies the trust root and caps. loadConfig() only knows the ambient
+  // profile, and feed.publicKey was never forwarded at all.
+  let feedConfig = loadConfig().feed;
+  try {
+    const raw = JSON.parse(fs.readFileSync(path.join(dir, 'config.json'), 'utf8')) as Parameters<typeof resolveConfigValues>[0];
+    feedConfig = resolveConfigValues(raw).feed;
+  } catch { /* no config in --dir: fall back to the ambient profile */ }
+  const key = (flags['key'] as string) || process.env.FEED_PUBLIC_KEY || feedConfig.publicKey;
   const killSwitch = feedConfig.killSwitch;
   const script = path.join(__dirname, '..', 'scripts', 'feed-sync.mjs');
   const r = spawnSync(process.execPath, [script, '--manifest', url, '--config-dir', dir], {

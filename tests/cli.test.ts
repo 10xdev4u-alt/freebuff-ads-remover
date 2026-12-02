@@ -177,6 +177,61 @@ describe('feed kill switch', () => {
     }
   });
 
+  it('uses feed.publicKey from the --dir config when no env key is set', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-feed-config-key-'));
+    const ambient = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-feed-ambient-key-'));
+    const { privateKey, publicKey } = crypto.generateKeyPairSync('ed25519');
+    const priv = privateKey.export({ type: 'pkcs8', format: 'pem' });
+    const pub = publicKey.export({ type: 'spki', format: 'pem' });
+    fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ feed: { publicKey: pub } }));
+    const manifestPath = path.join(dir, 'manifest.json');
+    const manifest = {
+      version: 1,
+      generatedAt: new Date().toISOString(),
+      entries: [{ healHash: 'h', rules: { addEndpoints: ['/api/ad/config-key'] } }],
+    };
+    fs.writeFileSync(manifestPath, JSON.stringify({ ...manifest, sig: signManifest(manifest, priv) }));
+    delete process.env.FEED_PUBLIC_KEY;
+    process.env.FREEBUFF_CONFIG_DIR = ambient;
+    try {
+      expect(runCli(['feed-sync', '--url', manifestPath, '--dir', dir])).toBe(0);
+      const rules = JSON.parse(fs.readFileSync(path.join(dir, 'feed-rules.json'), 'utf8')) as { addEndpoints: string[] };
+      expect(rules.addEndpoints).toEqual(['/api/ad/config-key']);
+    } finally {
+      restoreEnv();
+      fs.rmSync(dir, { recursive: true, force: true });
+      fs.rmSync(ambient, { recursive: true, force: true });
+    }
+  });
+
+  it('uses feed.maxRules from the --dir config, not the ambient one', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-feed-cap-target-'));
+    const ambient = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-feed-cap-ambient-'));
+    const { privateKey, publicKey } = crypto.generateKeyPairSync('ed25519');
+    const priv = privateKey.export({ type: 'pkcs8', format: 'pem' });
+    const pub = publicKey.export({ type: 'spki', format: 'pem' });
+    fs.writeFileSync(path.join(ambient, 'config.json'), JSON.stringify({ feed: { maxRules: 1 } }));
+    fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ feed: { maxRules: 5 } }));
+    const manifestPath = path.join(dir, 'manifest.json');
+    const manifest = {
+      version: 1,
+      generatedAt: new Date().toISOString(),
+      entries: [{ healHash: 'h', rules: { addEndpoints: ['/e/1', '/e/2', '/e/3', '/e/4', '/e/5'] } }],
+    };
+    fs.writeFileSync(manifestPath, JSON.stringify({ ...manifest, sig: signManifest(manifest, priv) }));
+    process.env.FEED_PUBLIC_KEY = pub;
+    process.env.FREEBUFF_CONFIG_DIR = ambient;
+    try {
+      expect(runCli(['feed-sync', '--url', manifestPath, '--dir', dir])).toBe(0);
+      const rules = JSON.parse(fs.readFileSync(path.join(dir, 'feed-rules.json'), 'utf8')) as { addEndpoints: string[] };
+      expect(rules.addEndpoints).toEqual(['/e/1', '/e/2', '/e/3', '/e/4', '/e/5']);
+    } finally {
+      restoreEnv();
+      fs.rmSync(dir, { recursive: true, force: true });
+      fs.rmSync(ambient, { recursive: true, force: true });
+    }
+  });
+
   it('honours feed.killSwitch from config', () => {
     const { dir, pub, manifestPath } = setup(true);
     try {
