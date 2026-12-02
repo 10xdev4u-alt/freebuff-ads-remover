@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 250; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 251; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.8/94.8/91.2/96.0.
+      lines/functions/branches/statements, and the suite holds 97.7/94.7/91.2/96.0.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -2317,6 +2317,20 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       re-promoted (or quarantined) on the next tick.
       `tests/promotion.test.ts` pins both directions and the encoded-id case.
       No `AD_ENDPOINTS` or page-API change.
+
+### Wave 251 — CSS reloads cannot overlap
+- [x] `fix(css): serialize live config reloads` — `updateConfig` removed the
+      current sheet keys and then re-inserted its own set with no guard
+      against a second reload starting mid-flight. Two `fs.watch` events for
+      one save were enough: both passes removed the old key, cleared the map,
+      and inserted a full set, so the document kept one unowned
+      `display:none!important` sheet per surface while the map only tracked
+      the other set. A user disabling a surface kept it hidden until the next
+      page load. Reloads now run through a promise queue, each pass using the
+      latest config, and `deactivate` waits for an in-flight pass before
+      withdrawing. `tests/css-injector-extra.test.ts` overlaps two reloads and
+      asserts the live-sheet count equals the enabled surface count (RED:
+      16 sheets for 8 surfaces). No `AD_ENDPOINTS` or page-API change.
 
 ---
 

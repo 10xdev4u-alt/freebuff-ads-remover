@@ -85,4 +85,30 @@ describe('CssInjector extra branches', () => {
     expect(t.insertCSS).toHaveBeenCalledTimes(1);
     expect(String(t.insertCSS.mock.calls[0]?.[0])).toContain('display: none !important');
   });
+
+  it('leaves no orphan sheets when two reloads overlap', async () => {
+    const live = new Set<string>();
+    let seq = 0;
+    const t: CssInjectionTarget = {
+      insertCSS: vi.fn(async () => {
+        const key = `k${String(++seq)}`;
+        live.add(key);
+        return key;
+      }),
+      removeCSS: vi.fn(async (key: string) => { live.delete(key); }),
+    };
+    const surfaces = { ...DEFAULT_CONFIG.surfaces, billboard: false, sponsoredCard: false };
+    const injector = new CssInjector(config({ surfaces }), logger);
+    await injector.activate(t);
+
+    // Two fs.watch events for one save: both reloads start before either
+    // finishes, so each removes the old sheets and inserts its own set.
+    await Promise.all([
+      injector.updateConfig(config({ surfaces })),
+      injector.updateConfig(config({ surfaces })),
+    ]);
+
+    expect(injector.getInjectedSurfaces()).toHaveLength(8);
+    expect(live.size).toBe(8);
+  });
 });

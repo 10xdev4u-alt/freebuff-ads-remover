@@ -16,6 +16,7 @@ export class CssInjector {
   private active: boolean;
   private registry: RuleRegistry | null;
   private activeTarget: CssInjectionTarget | null;
+  private updateQueue: Promise<void> = Promise.resolve();
 
   constructor(config: Config, logger: Logger, registry: RuleRegistry | null = null) {
     this.config = config;
@@ -26,8 +27,20 @@ export class CssInjector {
     this.activeTarget = null;
   }
 
-  async updateConfig(config: Config): Promise<void> {
+  updateConfig(config: Config): Promise<void> {
     this.config = config;
+    // Two watch events can land while the first reload is still awaiting
+    // removeCSS/insertCSS. Each pass removes the current keys then inserts its
+    // own set, so overlapping passes leave one unowned sheet per surface — the
+    // user disables a surface and it keeps being hidden until page reload.
+    // Serialise the passes; each one uses the latest config.
+    this.updateQueue = this.updateQueue.then(() => this.reapply()).catch((err: unknown) => {
+      this.logger.warn('CSS injector reload failed', err);
+    });
+    return this.updateQueue;
+  }
+
+  private async reapply(): Promise<void> {
     // Live config edits must refresh the CSS layer just like the DOM layer.
     if (!this.active || !this.activeTarget) return;
     const target = this.activeTarget;
@@ -56,6 +69,8 @@ export class CssInjector {
   }
 
   async deactivate(target: CssInjectionTarget): Promise<void> {
+    // Let a reload in flight finish touching the document before withdrawing.
+    await this.updateQueue;
     this.active = false;
     this.activeTarget = null;
 
