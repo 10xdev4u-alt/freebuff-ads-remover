@@ -23,8 +23,16 @@ function canonicalV1Path(url: string): string {
   const at = path.toLowerCase().indexOf(marker);
   if (at < 0) return path;
   const rest = path.slice(at + marker.length);
+  if (!rest) return path;
   const canonical = /^prefs(?:\/|$)/i.test(rest) ? 'proposal-prefs' + rest.slice(5) : rest;
   return path.slice(0, at) + '/api/ad/' + canonical;
+}
+
+/** The v1 content route behind a generic prefix match, or the matched pattern. */
+function endpointForV1(pattern: string, url: string): string {
+  if (pattern !== '/api/v1/ads') return pattern;
+  const canonical = canonicalV1Path(url);
+  return canonical.includes('/api/ad/') ? canonical : pattern;
 }
 
 export class AdInterceptor {
@@ -210,11 +218,14 @@ export class AdInterceptor {
         const surface = v1 ? classifyEndpoint(canonicalV1Path(url)) : pattern.surface;
         if (v1 && !this.config.surfaces[surface]) continue;
         const stage = v1 ? stageForEndpoint(canonicalV1Path(url)) : pattern.stage;
+        // The generic prefix must not collapse every content route into one
+        // dashboard/export bucket: record the resolved route, not the matcher.
+        const endpoint = endpointForV1(pattern.pattern, url);
         const result: InterceptResult = {
           blocked: true,
           reason: `Ad surface: ${surface}`,
           surface,
-          endpoint: pattern.pattern,
+          endpoint,
           stage,
         };
         const source = this.registry?.current().source ?? '';
@@ -226,7 +237,7 @@ export class AdInterceptor {
           || (TRACKING_ENDPOINTS as readonly string[]).includes(pattern.pattern);
         const fromFeed = source.startsWith('feed') && !staticPattern
           && (this.registry?.current().endpoints ?? []).includes(pattern.pattern);
-        this.recordBlock(url, method, surface, stage, pattern.pattern, captureStart, dryRun, fromFeed ? source : null);
+        this.recordBlock(url, method, surface, stage, endpoint, captureStart, dryRun, fromFeed ? source : null);
         if (dryRun) return { blocked: false };
         return result;
       }

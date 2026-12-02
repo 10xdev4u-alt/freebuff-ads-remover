@@ -65,4 +65,23 @@ describe('v1 content routes carry their canonical surface and stage', () => {
     const off = withSurfaces({ invitation: false, sponsorBreak: true });
     expect(off.intercept('https://freebuff.com/api/v1/ads/invitation/click', 'POST').blocked).toBe(false);
   });
+
+  it('records every v1 content block under its canonical endpoint', () => {
+    const stats = new StatsStore(() => 1000);
+    const ic = new AdInterceptor(DEFAULT_CONFIG, logger, stats);
+    const blocked = ['proposal', 'partner', 'prefs'].map((route) =>
+      ic.intercept(`https://freebuff.com/api/v1/ads/${route}`, 'POST'));
+
+    expect(blocked.map((r) => r.endpoint)).toEqual([
+      '/api/ad/proposal', '/api/ad/partner', '/api/ad/proposal-prefs',
+    ]);
+    expect(stats.snapshot().byEndpoint).toEqual({
+      '/api/ad/proposal': 1,
+      '/api/ad/partner': 1,
+      '/api/ad/proposal-prefs': 1,
+    });
+
+    // The bare prefix has no content route to resolve to; keep its own key.
+    expect(ic.intercept('https://freebuff.com/api/v1/ads', 'POST').endpoint).toBe('/api/v1/ads');
+  });
 });
