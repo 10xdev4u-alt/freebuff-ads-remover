@@ -285,7 +285,13 @@ main() {
   sanitize_env
 
   if command -v flock >/dev/null 2>&1; then
-    exec 9>"${TMPDIR:-/tmp}/freebuff-ads-remover-$UID.lock"
+    # Keep the lock in a per-user directory instead of a predictable name
+    # directly in world-writable /tmp. There another local user can pre-create
+    # that name as a directory (every launch dies opening it) or as a symlink
+    # (the `exec 9>` open truncates whatever victim file it points at).
+    LOCK_DIR="${XDG_RUNTIME_DIR:-${HOME}/.cache}/freebuff-ads-remover"
+    mkdir -p "$LOCK_DIR"
+    exec 9>"$LOCK_DIR/launch.lock"
     if ! flock -w 120 9; then
       echo "Another launcher is extracting/patching; try again shortly." >&2
       exit 1

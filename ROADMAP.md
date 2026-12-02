@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 275; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 276; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2732,6 +2732,26 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       function`, payload arrived as `SECRET`). `tests/ghost-extra.test.ts`
       updates the disable assertion from "uninstalled" to "installed but
       pass-through", which is the new contract.
+
+### Wave 276 — Launch lock moves out of the predictable /tmp name
+- [x] `fix(launcher): keep the launch lock in a per-user directory` — the
+      launcher serialized extract/patch through
+      `exec 9>"${TMPDIR:-/tmp}/freebuff-ads-remover-$UID.lock"`. That name is
+      predictable and lives directly in world-writable `/tmp`, so another
+      local user could pre-create it as a directory — `exec 9>` then fails,
+      and `set -e` kills every launch before extraction — or as a symlink, in
+      which case the truncating open destroys whatever victim-owned file it
+      points at. The launcher already documents this exact threat for its
+      extract root, but reintroduced it for the lock. The lock now lives at
+      `${XDG_RUNTIME_DIR:-$HOME/.cache}/freebuff-ads-remover/launch.lock`,
+      a per-user directory the attacker cannot write to, created with
+      `mkdir -p` before the open. `flock -w 120` behavior and the
+      120-second contention message are unchanged.
+      `tests/launcher-env.test.ts` pre-creates the old predictable name as a
+      directory, sets `TMPDIR` to that directory like the old fallback, runs
+      the real `main`, and asserts the launch log does not contain
+      `Is a directory` and does reach the app-discovery failure (RED: the log
+      contained `Is a directory`). No `AD_ENDPOINTS` or page-API change.
 
 ---
 

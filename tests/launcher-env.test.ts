@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, chmodSync, rmSync, readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, chmodSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -59,6 +59,33 @@ describe('launch-freebuff sanitize_env', () => {
     expect(out).not.toContain('LEAK:');
     expect(out).toContain('KEEP:/tmp/far-config');
     expect(out).toContain('PROFILE:work');
+  });
+
+  it('keeps the launch lock out of a predictable world-writable path', () => {
+    const home = join(root, 'home');
+    const runtime = join(root, 'runtime');
+    mkdirSync(home, { recursive: true });
+    // Another local user pre-creates the old predictable lock name as a
+    // directory: opening it for write fails, and `set -e` kills every launch.
+    const decoy = join(root, `freebuff-ads-remover-${String(process.getuid?.() ?? 0)}.lock`);
+    mkdirSync(decoy, { recursive: true });
+
+    spawnSync('bash', ['-c', 'source "$1"; main', '_', harness], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        HOME: home,
+        TMPDIR: root,
+        XDG_RUNTIME_DIR: runtime,
+        PATH: '/usr/bin:/bin',
+        FREEBUFF_CMD: 'freebuff-does-not-exist',
+        FREEBUFF_ADS_REMOVER_DIR: root,
+      },
+    });
+
+    const log = readFileSync(join(home, '.config', 'freebuff-desktop', 'launch.log'), 'utf8');
+    expect(log).not.toContain('Is a directory');
+    expect(log).toContain('Freebuff Desktop not found');
   });
 
   it('runs before any exec of the app binary', () => {    const src = readFileSync(launcherPath, 'utf8');
