@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 243; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 244; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2220,6 +2220,21 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `normalizeRoute(new URL(url).pathname)` and keeps the raw value only if
       the URL cannot be parsed. `tests/interceptor-extra.test.ts` pins the
       path with a secret query. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 244 — Feed sync reads the profile it writes to
+- [x] `fix(cli): read feed settings from --dir` — `feed-sync` built the child
+      environment from `loadConfig()` (the ambient profile) even when `--dir`
+      named another config, and never forwarded `feed.publicKey` at all. On a
+      stock install with the production trust root already in `config.json`,
+      the command exited 2 without reading the manifest; a non-ambient profile
+      silently ran with the ambient `killSwitch`, `previousPublicKey` and
+      `maxRules` (observed: target cap 5 truncated to 1, target
+      `killSwitch:false` reported `kill-switch` and applied nothing). Settings
+      now resolve from `<dir>/config.json`, falling back to the ambient
+      profile only when it is absent; precedence stays
+      `--key` > `FEED_PUBLIC_KEY` > config. `tests/cli.test.ts` pins the
+      config-only key and the divergent maxRules. No `AD_ENDPOINTS` or
+      page-API change.
 
 ---
 
