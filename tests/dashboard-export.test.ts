@@ -115,6 +115,19 @@ describe('dashboard block-log export', () => {
     expect(await (createObjectURL.mock.calls[0]?.[0] as Blob).text()).toBe('B');
   });
 
+  it('exports the newest snapshot after a same-document re-injection', async () => {
+    api().update(emptySnapshot({ json: 'A', csv: 'A' }));
+    // The stored injection rule re-runs on did-finish-load (and on a config
+    // hot-reload) in the same document. The second evaluation adopts the
+    // existing host, but the export listeners still belong to the first one.
+    vi.resetModules();
+    await import('../src/dashboard-client.js');
+    api().install({ hideSelectors: HIDE_SELECTORS });
+    api().update(emptySnapshot({ json: 'B', csv: 'B' }));
+    shadowEl('[data-f="exportJson"]').click();
+    expect(await (createObjectURL.mock.calls[0]?.[0] as Blob).text()).toBe('B');
+  });
+
   it('does nothing after unmount', () => {
     const button = shadowEl('[data-f="exportJson"]');
     api().unmount();

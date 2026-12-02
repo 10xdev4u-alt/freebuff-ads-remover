@@ -515,6 +515,9 @@ import type { AdStage, BlockEvent, FarBuffShieldApi, ShieldInstallOptions, Stats
     lastBlipCount: number;
     view: ShieldView;
     radar: RadarState;
+    /** Newest snapshot received for this host. Lives on the shared state so a
+     *  re-injected closure's update() also feeds the first closure's listeners. */
+    latest: StatsSnapshot | null;
   }
 
   interface HostWithRegistry extends HTMLElement {
@@ -704,6 +707,7 @@ import type { AdStage, BlockEvent, FarBuffShieldApi, ShieldInstallOptions, Stats
       lastBlipCount: preserve ? previous?.lastBlipCount ?? 0 : 0,
       view: previous?.view ?? 'radar',
       radar: { ctx: null, size: 0, dpr: 0, sweep: -Math.PI / 2, blips: [], frame: null, last: 0 },
+      latest: preserve ? previous?.latest ?? null : null,
     };
     (host as HostWithRegistry).__farShield = nextState;
     if (preserve && previous && !previous.bound.panel.hasAttribute('hidden')) {
@@ -1248,12 +1252,10 @@ import type { AdStage, BlockEvent, FarBuffShieldApi, ShieldInstallOptions, Stats
     ctx.stroke();
   }
 
-  let latest: StatsSnapshot | null = null;
-
   /** Browser-only export: build a Blob in the click handler, never at load. */
   function downloadLog(kind: 'json' | 'csv', s: ShieldState): void {
-    if (state !== s || !latest?.exportLog) return;
-    const body = kind === 'json' ? latest.exportLog.json : latest.exportLog.csv;
+    if (state !== s || !s.latest?.exportLog) return;
+    const body = kind === 'json' ? s.latest.exportLog.json : s.latest.exportLog.csv;
     const blob = new Blob([body], { type: kind === 'json' ? 'application/json' : 'text/csv' });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
@@ -1286,7 +1288,7 @@ import type { AdStage, BlockEvent, FarBuffShieldApi, ShieldInstallOptions, Stats
     if (s.radar.blips.length > 0) {
       s.radar.blips = s.radar.blips.filter((blip) => blip.born >= cutoff);
     }
-    if (latest) drawRadar(s, now, latest.byStage);
+    if (s.latest) drawRadar(s, now, s.latest.byStage);
     s.radar.frame = requestAnimationFrame((t) => { step(s, t); });
   }
 
@@ -1339,7 +1341,7 @@ import type { AdStage, BlockEvent, FarBuffShieldApi, ShieldInstallOptions, Stats
       install({ hideSelectors: state.selectors, version: state.version }, true);
     }
     const s = state;
-    latest = snapshot;
+    s.latest = snapshot;
 
     s.bound.badgeCount.textContent = String(snapshot.total);
     s.bound.headerTotal.textContent = String(snapshot.total);
@@ -1384,7 +1386,6 @@ import type { AdStage, BlockEvent, FarBuffShieldApi, ShieldInstallOptions, Stats
       state.host.ownerDocument.removeEventListener('keydown', state.shortcut);
     }
     state = null;
-    latest = null;
     document.getElementById(HOST_ID)?.remove();
   }
 
