@@ -124,6 +124,19 @@ export class ShieldStateStore {
     this.save();
   }
 
+  /**
+   * Forget promotions whose endpoint is no longer in the live registry: the
+   * boot heal, feed retirement and a failed save can all remove a promoted
+   * endpoint, and a leftover entry would skip it forever and hold a quota slot.
+   */
+  reconcilePromotions(hasEndpoint: (route: string) => boolean): void {
+    const before = this.state.promoted.length;
+    this.state.promoted = this.state.promoted.filter((entry) =>
+      hasEndpoint(entry.route.replace(/^route:/, '')),
+    );
+    if (this.state.promoted.length !== before) this.save();
+  }
+
   promotedCount(): number { return this.state.promoted.length; }
 
   isPromoted(id: string): boolean {

@@ -94,6 +94,8 @@ export class PromotionEngine {
     if (!this.enabled) return [];
     if (this.tickPromise) return this.tickPromise;
     this.tickPromise = (async () => {
+      const live = new Set(this.registry.current().endpoints);
+      this.state.reconcilePromotions((route) => live.has(route));
       const results: PromotionResult[] = [];
       for (const id of this.eligible()) {
       if (this.state.isPromoted(id)) continue; // already promoted: never re-apply or spend quota twice
