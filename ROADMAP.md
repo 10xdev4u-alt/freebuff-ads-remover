@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 258; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 259; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2425,6 +2425,22 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `tests/crash-guard.test.ts` writes a live child's pid as the sentinel
       with `crash-count` 2 and asserts both survive a foreign clean exit (RED:
       `expected false to be true`). No `AD_ENDPOINTS` or page-API change.
+
+### Wave 259 — Preview documents never receive the ads CSS
+- [x] `fix(css): skip localhost previews outside the app session` — the CSS
+      target selected documents by URL alone, and `localhost`/`127.0.0.1` is
+      both the app UI origin and the origin of agent dev-server and HTML
+      previews. With the default `cssFallback: true`, every previewed page in
+      its own `freebuff-browser-*` partition received `HIDE_ALL_ADS_CSS`, whose
+      substring selectors (`[class*="showcase"]`, `[class*="spotlight"]`, …)
+      hide a previewed app's own sections and stop them receiving clicks. The
+      target now takes the app's `defaultSession` and skips `APP_URL_PATTERN`
+      documents whose session is a different one; no session means no guess,
+      so the old behavior survives for callers that pass nothing.
+      `tests/web-contents-css.test.ts` gives a UI tab the default session and a
+      preview tab a separate one, then asserts only the UI tab is injected
+      (RED: `expected "vi.fn()" to not be called at all, but actually been
+      called 1 times`). No `AD_ENDPOINTS` or page-API change.
 
 ---
 

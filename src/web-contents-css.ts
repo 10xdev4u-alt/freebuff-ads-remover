@@ -1,8 +1,9 @@
 import type { CssInjectionTarget } from './css-injector.js';
-import type { ElectronAppLike } from './electron-bridge.js';
+import type { ElectronAppLike, ElectronSessionLike } from './electron-bridge.js';
 import type { Logger } from './logger.js';
 
 interface WebContentsLike {
+  session?: ElectronSessionLike | null;
   getType(): string;
   getURL(): string;
   isDestroyed(): boolean;
@@ -47,6 +48,7 @@ export class WebContentsCssTarget implements CssInjectionTarget {
     private readonly getAllWebContents: (() => unknown[]) | null,
     private readonly logger: Logger,
     private allowHosted = false,
+    private readonly appSession: ElectronSessionLike | null = null,
   ) {
     this.onCreated = (_event: unknown, contents: unknown): void => {
       this.watch(contents);
@@ -137,10 +139,28 @@ export class WebContentsCssTarget implements CssInjectionTarget {
     });
   }
 
+  /**
+   * Previewed sites (dev servers and the HTML preview server) are served on
+   * localhost too, but they run in their own `freebuff-browser-*` partition.
+   * Only the default session's localhost document is the app's own UI, so a
+   * localhost document in another session must never receive these rules.
+   */
+  private isPreview(contents: WebContentsLike, url: string): boolean {
+    return (
+      this.appSession !== null &&
+      APP_URL_PATTERN.test(url) &&
+      contents.session !== undefined &&
+      contents.session !== null &&
+      contents.session !== this.appSession
+    );
+  }
+
   private injectInto(contents: WebContentsLike, id: string, css: string): void {
     if (this.disposed || contents.isDestroyed()) return;
     if (contents.getType() === 'devtools') return;
-    if (!isInjectionTarget(contents.getURL(), this.allowHosted)) return;
+    const url = contents.getURL();
+    if (!isInjectionTarget(url, this.allowHosted)) return;
+    if (this.isPreview(contents, url)) return;
     const state = this.states.get(contents);
     if (!state) return;
     const generation = state.generation;
