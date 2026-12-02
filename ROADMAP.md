@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 261; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 262; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.8/94.7/91.4/96.0.
+      lines/functions/branches/statements, and the suite holds 97.8/94.7/91.3/96.0.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -2472,6 +2472,21 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       (RED: `expected [ Array(1) ] to have a length of 2 but got 1`);
       `tests/cli-export.test.ts` replays a valid record followed by a torn tail
       (RED: `SyntaxError: Expected ',' or '}' after property value`). No
+      `AD_ENDPOINTS` or page-API change.
+
+### Wave 262 — Disabling autoHeal cancels an in-flight promotion
+- [x] `fix(promotion): honour disable during the live gate` — `tick()` checked
+      `enabled` only at entry, then applied the candidate, saved it, and awaited
+      the live gate. A config reload that set `shield.autoHeal: false` while
+      that await was pending was ignored: the rule was still promoted, synced
+      into the live interceptor, persisted to `rules.json`, and marked promoted
+      in `shield-state.json`, so it survived restarts with autoHeal off and
+      consumed a `maxPromotedRules` slot. The post-gate path now re-checks
+      `enabled`, rolls back the provisional apply, re-saves the known-good set,
+      and reports `skipped` without quarantining (an opt-out is not evidence the
+      rule is bad). `tests/promotion.test.ts` holds the live gate open, disables
+      autoHeal, then releases it and asserts the rule is neither promoted nor
+      persisted (RED: `expected 'promoted' not to be 'promoted'`). No
       `AD_ENDPOINTS` or page-API change.
 
 ---

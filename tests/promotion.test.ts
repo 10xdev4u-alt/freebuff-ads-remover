@@ -385,4 +385,37 @@ describe('runtime promotion branches', () => {
     expect(engine.stateStore().isPromoted('route:/api/ad/%41lpha')).toBe(true);
     expect(engine.canPromote()).toBe(false);
   });
+
+  it('does not promote when autoHeal is disabled during the live gate', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-promo-disable-'));
+    const registry = new RuleRegistry();
+    const syncPatterns = vi.fn();
+    const interceptor = { syncPatterns } as unknown as AdInterceptor;
+    let release!: (report: VerificationReport) => void;
+    const gate = new Promise<VerificationReport>((resolve) => { release = resolve; });
+    const verifier = { run: () => gate } as unknown as RuntimeVerifier;
+    const engine = new PromotionEngine({
+      promoteAfter: 1,
+      enabled: true,
+      registry,
+      statePath: path.join(tmp, 'shield-state.json'),
+      corpusDir,
+      configDir: tmp,
+      interceptor,
+      runtimeVerifier: verifier,
+    });
+    engine.setLiveGate(() => gate);
+    engine.beginLaunch();
+    engine.observe('route:/api/ad/wave29-proof');
+
+    const pending = engine.tick();
+    // A config reload lands while the awaited verification is in flight.
+    engine.updateConfig({ enabled: false });
+    release({ pass: true, targets: 1, probes: [], at: Date.now() });
+    const results = await pending;
+
+    expect(results[0]?.status).not.toBe('promoted');
+    const saved = JSON.parse(fs.readFileSync(path.join(tmp, 'rules.json'), 'utf8')) as { endpoints: string[] };
+    expect(saved.endpoints).not.toContain('/api/ad/wave29-proof');
+  });
 });
