@@ -6,11 +6,12 @@ import { Dashboard, loadPackageVersion } from '../src/dashboard.js';
 import { StatsStore } from '../src/stats-store.js';
 import { Logger } from '../src/logger.js';
 import { BlockLog } from '../src/block-log.js';
-import type { ElectronAppLike } from '../src/electron-bridge.js';
+import type { ElectronAppLike, ElectronSessionLike } from '../src/electron-bridge.js';
 
 const APP_URL = 'http://127.0.0.1:5174/';
 
 interface MockWebContents {
+  session?: ElectronSessionLike | null;
   getType: () => string;
   getURL: () => string;
   isDestroyed: () => boolean;
@@ -19,11 +20,11 @@ interface MockWebContents {
   emit: (event: string) => void;
 }
 
-function makeWebContents(): MockWebContents {
+function makeWebContents(url = APP_URL): MockWebContents {
   const listeners = new Map<string, Array<() => void>>();
   return {
     getType: () => 'window',
-    getURL: () => APP_URL,
+    getURL: () => url,
     isDestroyed: () => false,
     executeJavaScript: vi.fn(() => Promise.resolve()),
     on: (event: string, listener: () => void) => {
@@ -251,6 +252,22 @@ describe('Dashboard', () => {
     expect(wc.executeJavaScript).toHaveBeenCalledTimes(1);
     wc.emit('did-finish-load');
     expect(wc.executeJavaScript).toHaveBeenCalledTimes(2);
+    dashboard.deactivate();
+  });
+
+  it('does not install the shield into a localhost preview tab', () => {
+    const app = makeApp();
+    const defaultSession: ElectronSessionLike = {};
+    const ui = makeWebContents();
+    ui.session = defaultSession;
+    const preview = makeWebContents('http://127.0.0.1:5173/');
+    preview.session = {};
+    const dashboard = new Dashboard(store, logger, { clientSource: CLIENT_SOURCE });
+
+    dashboard.activate(app, () => [ui, preview], defaultSession);
+
+    expect(ui.executeJavaScript).toHaveBeenCalledTimes(1);
+    expect(preview.executeJavaScript).not.toHaveBeenCalled();
     dashboard.deactivate();
   });
 });

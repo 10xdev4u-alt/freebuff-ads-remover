@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { ElectronAppLike } from './electron-bridge.js';
+import type { ElectronAppLike, ElectronSessionLike } from './electron-bridge.js';
 import type { Logger } from './logger.js';
 import type { StatsStore } from './stats-store.js';
 import type { BlockLog } from './block-log.js';
@@ -63,6 +63,7 @@ export class Dashboard {
   private timer: ReturnType<typeof setInterval> | null;
   private app: ElectronAppLike | null;
   private getAllWebContents: (() => unknown[]) | null;
+  private appSession: ElectronSessionLike | null;
   private active: boolean;
 
   constructor(stats: StatsStore, logger: Logger, options: DashboardOptions = {}) {
@@ -76,12 +77,18 @@ export class Dashboard {
     this.timer = null;
     this.app = null;
     this.getAllWebContents = null;
+    this.appSession = null;
     this.active = false;
   }
 
-  activate(app: ElectronAppLike, getAllWebContents: (() => unknown[]) | null): void {
+  activate(
+    app: ElectronAppLike,
+    getAllWebContents: (() => unknown[]) | null,
+    appSession: ElectronSessionLike | null = null,
+  ): void {
     this.app = app;
     this.getAllWebContents = getAllWebContents;
+    this.appSession = appSession;
     if (!this.enabled) {
       this.logger.debug('Dashboard disabled by config');
       return;
@@ -125,7 +132,12 @@ export class Dashboard {
     const source = this.clientSource ?? loadClientSource();
     if (source) {
       const install = JSON.stringify({ hideSelectors: HIDE_SELECTORS, version: loadPackageVersion() });
-      this.target = new WebContentsScriptTarget(this.app, this.getAllWebContents, this.logger);
+      this.target = new WebContentsScriptTarget(
+        this.app,
+        this.getAllWebContents,
+        this.logger,
+        this.appSession,
+      );
       this.target.injectScript(
         `${source}\n;globalThis.farBuffShield && globalThis.farBuffShield.install(${install});`,
       );
