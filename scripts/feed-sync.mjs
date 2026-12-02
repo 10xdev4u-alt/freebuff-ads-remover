@@ -48,6 +48,19 @@ function readDelta(file) {
   } catch { return null; }
 }
 
+// Compare only the rules a feed can change, not version/source metadata: an
+// identical republish must not rotate the last-good snapshot.
+function feedRulesEqual(a, b) {
+  const norm = (delta) => {
+    const uniq = (list) => [...new Set(Array.isArray(list) ? list : [])].sort();
+    const selectors = {};
+    const raw = delta && delta.addSelectors && typeof delta.addSelectors === 'object' ? delta.addSelectors : {};
+    for (const key of Object.keys(raw).sort()) selectors[key] = uniq(raw[key]);
+    return JSON.stringify({ endpoints: uniq(delta && delta.addEndpoints), hosts: uniq(delta && delta.addHosts), selectors });
+  };
+  return norm(a) === norm(b);
+}
+
 // A promotion snapshots the whole effective registry (saved + shipped +
 // generated + feed) into rules.json, so a feed rule also lives there after one
 // promotion. Rewriting feed-rules.json alone can never retire it: drop the
@@ -134,13 +147,6 @@ if (manifest.rollbackTo) {
   console.log(JSON.stringify({ status: 'rolled-back', to: manifest.rollbackTo }));
   process.exit(0);
 }
-// materialize last-good before overwriting
-if (fs.existsSync(feedRulesPath)) {
-  atomicCopy(feedRulesPath, path.join(dir, 'feed-rules.last-good.json'));
-  // A corrective feed can drop a rule too: forget the outgoing set before the
-  // new delta replaces it.
-  forgetFeedRules(readDelta(feedRulesPath));
-}
 const entries = Array.isArray(manifest.entries) ? manifest.entries : [];
 // feed.maxRules is the only documented bound on how many rules a remote
 // manifest may inject, so enforce it where the rules materialize. One budget
@@ -174,6 +180,18 @@ const merged = {
   source: `feed:${entries.map((e) => e.healHash).join(',')}`,
   healHash: entries.map((e) => e.healHash).join(','),
 };
+// The daily publisher re-emits identical rules under a fresh run number, so
+// "applied" does not imply "changed". Rotating last-good on a no-op apply
+// snapshots the current rules onto themselves; the next rollback then restores
+// the bad feed it was meant to remove while reporting success.
+const previous = readDelta(feedRulesPath);
+const changed = !previous || !feedRulesEqual(previous, merged);
+if (previous && changed) atomicCopy(feedRulesPath, path.join(dir, 'feed-rules.last-good.json'));
+if (changed) {
+  // A corrective feed can drop a rule too: forget the outgoing set before the
+  // new delta replaces it.
+  forgetFeedRules(previous);
+}
 atomicWrite(feedRulesPath, JSON.stringify(merged, null, 2));
 atomicWrite(statePath, JSON.stringify({ version, at: new Date().toISOString() }, null, 2));
 atomicWrite(path.join(dir, 'delivery-receipt.json'), JSON.stringify({ healHash: merged.healHash, version, appliedAt: new Date().toISOString() }, null, 2));

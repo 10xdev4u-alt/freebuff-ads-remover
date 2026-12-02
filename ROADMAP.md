@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 251; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 252; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2331,6 +2331,18 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       withdrawing. `tests/css-injector-extra.test.ts` overlaps two reloads and
       asserts the live-sheet count equals the enabled surface count (RED:
       16 sheets for 8 surfaces). No `AD_ENDPOINTS` or page-API change.
+
+### Wave 252 — Identical republishes keep last-good
+- [x] `fix(feed): keep last-good snapshot on no-op apply` — the sync rotated
+      `feed-rules.last-good.json` on every apply, but the daily publisher
+      re-emits byte-identical rules under a fresh run number. One bad publish
+      plus its next-day republish left last-good holding the bad rules, so the
+      operator's `rollbackTo` restored them and reported `rolled-back`. The
+      snapshot now rotates only when the rules themselves change (endpoints,
+      hosts, selectors), while `feed-state.json` still advances its version.
+      `tests/feed.test.ts` replays good → bad → identical republish → rollback
+      and asserts last-good and the restored rules stay on the good feed (RED:
+      last-good became `['/api/ad/bad']`). No `AD_ENDPOINTS` or page-API change.
 
 ---
 

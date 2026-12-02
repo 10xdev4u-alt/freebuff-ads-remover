@@ -277,4 +277,44 @@ describe('feed sync', () => {
     expect(JSON.parse(fs.readFileSync(rulesPath, 'utf8'))).toEqual({ addEndpoints: ['/api/old'] });
     expect(fs.existsSync(`${rulesPath}.tmp`)).toBe(false);
   });
+
+  it('keeps the last-good snapshot when a republish carries identical rules', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-feed-lastgood-'));
+    const cfg = path.join(tmp, 'cfg');
+    const { privateKey, publicKey } = crypto.generateKeyPairSync('ed25519');
+    const privPem = privateKey.export({ type: 'pkcs8', format: 'pem' });
+    const pubPem = publicKey.export({ type: 'spki', format: 'pem' });
+    const run = (name: string, base: Parameters<typeof signManifest>[0]) => {
+      const manifestPath = path.join(tmp, `${name}.json`);
+      const withTime = { ...base, generatedAt: new Date().toISOString() };
+      fs.writeFileSync(manifestPath, JSON.stringify({ ...withTime, sig: signManifest(withTime, privPem) }));
+      return spawnSync(
+        process.execPath,
+        [path.join(process.cwd(), 'scripts', 'feed-sync.mjs'), '--manifest', manifestPath, '--config-dir', cfg],
+        { env: { ...process.env, FEED_PUBLIC_KEY: pubPem }, encoding: 'utf8' },
+      );
+    };
+    const rules = () => JSON.parse(fs.readFileSync(path.join(cfg, 'feed-rules.json'), 'utf8')) as { addEndpoints: string[] };
+
+    expect(run('good', {
+      version: 38, rollbackTo: null,
+      entries: [{ healHash: 'good', rules: { addEndpoints: ['/api/ad/good'] } }],
+    }).stdout).toContain('applied');
+    expect(run('bad', {
+      version: 39, rollbackTo: null,
+      entries: [{ healHash: 'bad', rules: { addEndpoints: ['/api/ad/bad'] } }],
+    }).stdout).toContain('applied');
+    // The daily publisher re-emits identical rules under a new run number.
+    expect(run('republish', {
+      version: 40, rollbackTo: null,
+      entries: [{ healHash: 'bad', rules: { addEndpoints: ['/api/ad/bad'] } }],
+    }).stdout).toContain('applied');
+
+    // An identical republish must not rotate last-good onto its own rules.
+    const lastGood = JSON.parse(fs.readFileSync(path.join(cfg, 'feed-rules.last-good.json'), 'utf8')) as { addEndpoints: string[] };
+    expect(lastGood.addEndpoints).toEqual(['/api/ad/good']);
+
+    expect(run('rollback', { version: 41, rollbackTo: '38', entries: [] }).stdout).toContain('rolled-back');
+    expect(rules().addEndpoints).toEqual(['/api/ad/good']);
+  });
 });
