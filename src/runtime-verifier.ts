@@ -118,8 +118,10 @@ export class RuntimeVerifier {
     if (!dbg) return false;
     try {
       dbg.attach('1.3');
-      void dbg.sendCommand('Network.enable');
-      void dbg.sendCommand('Runtime.enable');
+      // A target can close between attach() and these commands; a voided
+      // rejection escapes as an unhandled rejection and kills the host.
+      void dbg.sendCommand('Network.enable').catch(() => {});
+      void dbg.sendCommand('Runtime.enable').catch(() => {});
       this.attached.add(wc);
       const u = wc.getURL?.() ?? '';
       let origin = this.config.orchestratorOrigin.replace(/\/$/, '');
@@ -326,7 +328,9 @@ export class RuntimeVerifier {
 
       // Trigger the fetch in the renderer.
       const evalExpr = `fetch(${JSON.stringify(url)}, { credentials: 'include', cache: 'no-store' }).catch(function(){})`;
-      void dbg.sendCommand('Runtime.evaluate', { expression: evalExpr, awaitPromise: false });
+      // A close mid-probe rejects the command; absorb it and let the timer
+      // report the transient timeout instead of crashing the process.
+      void dbg.sendCommand('Runtime.evaluate', { expression: evalExpr, awaitPromise: false }).catch(() => {});
 
       timer = setTimeout(() => {
         cleanup();

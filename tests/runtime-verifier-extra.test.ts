@@ -337,4 +337,30 @@ describe('RuntimeVerifier.run', () => {
     expect(internals(v).config.concurrency).toBe(2);
     expect(internals(v).config.probeRoutes.length).toBeGreaterThan(0);
   });
+
+  it('keeps a debugger rejection inside the verifier instead of crashing the host', async () => {
+    const rejections: unknown[] = [];
+    const onRejection = (err: unknown): void => { rejections.push(err); };
+    process.on('unhandledRejection', onRejection);
+    try {
+      const { wc } = makeWc();
+      // Electron's debugger.sendCommand returns a promise that rejects when the
+      // target closes after attach (or detaches mid-probe). That is the async
+      // form of the "evaluate throws" the module promises to absorb.
+      (wc.debugger as FakeDebugger).sendCommand = (method: string) =>
+        Promise.reject(new Error(`${method}: target closed`));
+      const v = new RuntimeVerifier(logger(), {
+        probeRoutes: ['/api/ad/policy'], controlRoutes: [], concurrency: 1, timeoutMs: 10,
+      });
+      v.attachAll([wc]);
+      const report = await v.run();
+      // Let Node emit unhandledRejection for any promise that escaped.
+      await new Promise((r) => setTimeout(r, 25));
+      expect(report.pass).toBe(false);
+      expect(report.reason).toBe('timeout');
+      expect(rejections).toHaveLength(0);
+    } finally {
+      process.off('unhandledRejection', onRejection);
+    }
+  });
 });
