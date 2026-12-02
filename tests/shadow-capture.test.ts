@@ -68,6 +68,55 @@ describe('ShadowCapture', () => {
     expect(fs.existsSync(path.join(tmp, 'capture.jsonl.1'))).toBe(false);
   });
 
+  it('prunes legacy segments when maxFiles is 1', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sc-mf1-legacy-'));
+    for (let i = 1; i <= 4; i++) fs.writeFileSync(path.join(tmp, `capture.jsonl.${String(i)}`), '{"v":1}\n');
+    const sc = new ShadowCapture({ enabled: true, captureDir: tmp, maxFileBytes: 400, maxFiles: 1 });
+    const entry = {
+      method: 'GET', path: `/${'x'.repeat(240)}`, originHash: 'h', session: 's',
+      decision: { blocked: false }, ms: 0,
+    };
+    for (let i = 0; i < 30; i++) sc.record({ at: i, ...entry });
+
+    // A .1 inherited from an earlier maxFiles >= 2 run cannot age out via
+    // rotate(), so the cap must remove it here.
+    expect(fs.readdirSync(tmp).filter((name) => name.startsWith('capture.jsonl.'))).toEqual([]);
+  });
+
+  it('prunes segments above a lowered maxFiles', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sc-mf-lowered-'));
+    for (let i = 1; i <= 19; i++) fs.writeFileSync(path.join(tmp, `capture.jsonl.${String(i)}`), '{"v":1}\n');
+    const sc = new ShadowCapture({ enabled: true, captureDir: tmp, maxFileBytes: 400, maxFiles: 20 });
+    sc.updateConfig({ maxFiles: 5 });
+    const entry = {
+      method: 'GET', path: `/${'x'.repeat(240)}`, originHash: 'h', session: 's',
+      decision: { blocked: false }, ms: 0,
+    };
+    for (let i = 0; i < 10; i++) sc.record({ at: i, ...entry });
+
+    const indexes = fs.readdirSync(tmp)
+      .filter((name) => name.startsWith('capture.jsonl.'))
+      .map((name) => Number(name.slice('capture.jsonl.'.length)));
+    expect(indexes.filter((index) => index >= 5)).toEqual([]);
+  });
+
+  it('does not delete non-segment suffixes that Number() would parse', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sc-mf-suffix-'));
+    // captureDir is user-configurable; only decimal segment names are ours.
+    const foreign = ['capture.jsonl.1e2', 'capture.jsonl.0x10', 'capture.jsonl.+7', 'capture.jsonl.notes'];
+    for (const name of foreign) fs.writeFileSync(path.join(tmp, name), 'keep\n');
+    fs.writeFileSync(path.join(tmp, 'capture.jsonl.1'), '{"v":1}\n');
+    const sc = new ShadowCapture({ enabled: true, captureDir: tmp, maxFileBytes: 400, maxFiles: 1 });
+    const entry = {
+      method: 'GET', path: `/${'x'.repeat(240)}`, originHash: 'h', session: 's',
+      decision: { blocked: false }, ms: 0,
+    };
+    for (let i = 0; i < 30; i++) sc.record({ at: i, ...entry });
+
+    const left = fs.readdirSync(tmp).filter((name) => name.startsWith('capture.jsonl.'));
+    expect(left.sort()).toEqual([...foreign].sort());
+  });
+
   it('dryRun flag', () => {
     const sc = new ShadowCapture({ enabled: true, dryRun: true });
     expect(sc.isDryRun()).toBe(true);

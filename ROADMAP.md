@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 255; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 256; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2382,6 +2382,22 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       generation and is rewritten. `tests/proof-modules.test.ts` covers both
       shapes (RED: `expected '' to match /^[0-9a-f]{32}$/`). No `AD_ENDPOINTS`
       or page-API change.
+
+### Wave 256 — Capture cap prunes every out-of-range segment
+- [x] `fix(capture): prune segments by directory scan` — `enforceCap()` removed
+      `${base}.${maxFiles+1}` through `${base}.${maxFiles+5}`, a fixed window
+      that never touched the boundary segment at exactly `maxFiles`. A `.1`
+      inherited from an earlier `maxFiles >= 2` run therefore survived every
+      rotation at `maxFiles: 1` (2 segments kept for a cap of 1), and lowering
+      20 → 5 left `.11`–`.19` forever — up to ~112 MB retained against a 40 MB
+      cap, contradicting the setting a user changed to stop retaining traffic.
+      Pruning now scans the capture directory and removes every numeric
+      segment index `>= maxFiles`, keeping the valid `1..maxFiles-1` ring.
+      `tests/shadow-capture.test.ts` pins the inherited `.1` and the 20 → 5
+      case (RED: `['capture.jsonl.1']` and `[11..19]` retained), plus a
+      non-segment guard: only decimal suffixes are pruned, so `1e2`, `0x10`
+      and `+7` files in a user-chosen capture dir survive (RED: three foreign
+      files deleted). No `AD_ENDPOINTS` or page-API change.
 
 ---
 
