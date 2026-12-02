@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 257; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 258; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2411,6 +2411,20 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `tests/dashboard-client-extra.test.ts` seeds an ad node before install
       and asserts the footer reads `1` (RED: `expected '0 hidden in page' to
       contain '1'`). No `AD_ENDPOINTS` or page-API change.
+
+### Wave 258 — Only the sentinel owner clears crash state
+- [x] `fix(crash): only the owner clears the sentinel` — `markCleanExit()`
+      deleted the sentinel and zeroed the crash counter unconditionally, but
+      the sentinel is pid-owned: the read path only consumes it after proving
+      its pid is dead. `deactivate()` runs from `will-quit` in every process
+      that ever activated, so a second instance or a slow-quitting previous
+      launch erased a live launch's record. The crash that followed was never
+      counted and the crash-loop guard never tripped. The clear now requires
+      the sentinel's pid to equal `process.pid`; a launch that never wrote a
+      sentinel no longer zeroes the counter, since it cannot prove ownership.
+      `tests/crash-guard.test.ts` writes a live child's pid as the sentinel
+      with `crash-count` 2 and asserts both survive a foreign clean exit (RED:
+      `expected false to be true`). No `AD_ENDPOINTS` or page-API change.
 
 ---
 

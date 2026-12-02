@@ -74,8 +74,15 @@ export function createCrashGuard(): CrashGuard {
       } catch { /* ignore */ }
     },
     markCleanExit() {
-      try { fs.rmSync(sentinelPath(), { force: true }); } catch { /* ignore */ }
-      try { fs.writeFileSync(counterPath(), '0'); } catch { /* ignore */ }
+      // Only the launch that wrote the sentinel may clear it. A second
+      // instance (or a slow-quitting previous launch) that calls deactivate()
+      // must not erase a live launch's record, or that launch's crash is never
+      // counted and the crash-loop guard never trips.
+      try {
+        if (Number(fs.readFileSync(sentinelPath(), 'utf8').trim()) !== process.pid) return;
+        fs.rmSync(sentinelPath(), { force: true });
+        fs.writeFileSync(counterPath(), '0');
+      } catch { /* no sentinel of ours: nothing to clear */ }
     },
     count() { return readCount(); },
   };

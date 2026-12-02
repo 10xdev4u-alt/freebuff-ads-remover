@@ -73,4 +73,19 @@ describe('crash-guard', () => {
     expect(fs.existsSync(sentinel)).toBe(false);
     expect(g.count()).toBe(0);
   });
+
+  it('a launch that does not own the sentinel cannot clear it', () => {
+    const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 30000)']);
+    try {
+      fs.writeFileSync(sentinel, String(child.pid));
+      fs.writeFileSync(counter, '2');
+      // A second instance quitting must not erase the live launch's record:
+      // its crash would never be counted and the guard would never trip.
+      createCrashGuard().markCleanExit();
+      expect(fs.existsSync(sentinel)).toBe(true);
+      expect(fs.readFileSync(counter, 'utf8')).toBe('2');
+    } finally {
+      child.kill();
+    }
+  });
 });
