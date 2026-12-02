@@ -54,11 +54,19 @@ export class ShieldStateStore {
   }
 
   private writeNow(): void {
+    const tmpPath = `${this.filePath}.tmp`;
     try {
       const dir = path.dirname(this.filePath);
       if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-      fs.writeFileSync(this.filePath, JSON.stringify(this.state, null, 2));
-    } catch { /* fail open */ }
+      // writeFileSync truncates before it writes, so a full disk (ENOSPC) or a
+      // process death mid-write leaves the only copy of the promoted and
+      // quarantined state empty. Commit through a temp file instead.
+      fs.writeFileSync(tmpPath, JSON.stringify(this.state, null, 2));
+      fs.renameSync(tmpPath, this.filePath);
+    } catch {
+      try { fs.unlinkSync(tmpPath); } catch { /* no temp file */ }
+      /* fail open */
+    }
   }
 
   private scheduleSave(): void {

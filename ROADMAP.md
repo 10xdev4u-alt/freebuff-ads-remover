@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-03 (Wave 283; Freebuff 0.0.205).
+Last updated: 2026-12-03 (Wave 284; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2887,6 +2887,25 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       lets the insert settle, emits `did-finish-load`, and asserts one live
       sheet that `removeCSS` can still withdraw (RED: two live sheets, one
       tracked). No `AD_ENDPOINTS` or page-API change.
+
+### Wave 284 — shield-state.json survives a failed write
+- [x] `fix(state): commit shield-state through a temp file` —
+      `ShieldStateStore.writeNow()` wrote `shield-state.json` in place with
+      `writeFileSync`, which opens the target with `'w'` and truncates before
+      writing. On a full disk (`ENOSPC`), a quota error, or process death
+      between truncate and write, the only copy of the promotion, quarantine,
+      and launch-observation state was left empty; `load()` silently treats
+      that as a fresh install. The result: promoted routes vanished from the
+      counter while still blocking, quarantines that had failed the live gate
+      could be re-verified and re-promoted, and `maxPromotedRules` reset,
+      bypassing the cap. `writeNow()` now writes a sibling `.tmp` and renames
+      it over the target, unlinking the temp file on failure. Wave 239/Wave 265
+      made `rules.json` atomic; this is the other persisted file in the same
+      subsystem and was never converted.
+      `tests/shield-state-extra.test.ts` seeds a promotion and a quarantine,
+      simulates Node's failed truncate-then-write (`ENOSPC`), and reloads from
+      disk; it expects both records to survive and no `.tmp` left behind (RED:
+      `promotedCount()` was 0). No `AD_ENDPOINTS` or page-API change.
 
 ---
 

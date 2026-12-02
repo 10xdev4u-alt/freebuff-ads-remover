@@ -122,4 +122,32 @@ describe('ShieldStateStore', () => {
     store.save();
     expect(fs.existsSync(nested)).toBe(true);
   });
+
+  it('keeps the last good state when a save cannot be written', () => {
+    const store = new ShieldStateStore(file);
+    store.promote('route:/api/ad/keep', 'hash-keep');
+    store.quarantine('route:/api/ad/bad', 'live-gate');
+    expect(store.promotedCount()).toBe(1);
+
+    const realWrite = fs.writeFileSync.bind(fs) as (p: string, data: string) => void;
+    const spy = vi.spyOn(fs, 'writeFileSync').mockImplementation(((
+      p: string,
+    ) => {
+      // Node opens the target with 'w' and truncates before writing; a failed
+      // write (ENOSPC/quota) therefore leaves the file empty or partial.
+      realWrite(p, '');
+      throw Object.assign(new Error('ENOSPC: no space left on device'), { code: 'ENOSPC' });
+    }) as unknown as typeof fs.writeFileSync);
+
+    try {
+      store.save();
+    } finally {
+      spy.mockRestore();
+    }
+
+    const reloaded = new ShieldStateStore(file);
+    expect(reloaded.promotedCount()).toBe(1);
+    expect(reloaded.isQuarantined('route:/api/ad/bad')).toBe(true);
+    expect(fs.existsSync(file + '.tmp')).toBe(false);
+  });
 });
