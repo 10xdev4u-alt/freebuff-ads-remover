@@ -1,11 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import { WebContentsCssTarget } from '../src/web-contents-css.js';
 import { Logger } from '../src/logger.js';
-import type { ElectronAppLike } from '../src/electron-bridge.js';
+import type { ElectronAppLike, ElectronSessionLike } from '../src/electron-bridge.js';
 
 const APP_URL = 'http://127.0.0.1:5174/';
 
 interface MockWebContents {
+  session?: ElectronSessionLike;
   getType: () => string;
   getURL: () => string;
   isDestroyed: () => boolean;
@@ -250,5 +251,26 @@ describe('WebContentsCssTarget', () => {
 
     target.dispose();
     expect(target.isDisposed()).toBe(true);
+  });
+
+  it('ignores localhost previews in a non-default session', async () => {
+    const app = makeApp();
+    const defaultSession: ElectronSessionLike = {};
+    const ui = makeWebContents(APP_URL);
+    ui.session = defaultSession;
+    // Agent dev-server previews are served on localhost too, but the app puts
+    // them in their own `freebuff-browser-*` partition. Only the default
+    // session's localhost document is the app's own UI.
+    const preview = makeWebContents('http://127.0.0.1:5173/');
+    preview.session = {};
+    const logger = new Logger('error', false);
+    const target = new WebContentsCssTarget(app, () => [ui, preview], logger, false, defaultSession);
+
+    await target.insertCSS('.ad {}');
+    await flush();
+
+    expect(ui.insertCSS).toHaveBeenCalledWith('.ad {}');
+    expect(preview.insertCSS).not.toHaveBeenCalled();
+    target.dispose();
   });
 });

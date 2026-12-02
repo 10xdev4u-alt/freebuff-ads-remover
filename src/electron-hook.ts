@@ -130,6 +130,9 @@ export class ElectronHook {
         getAllWebContents,
         this.logger,
         this.config.cssFallbackHosted,
+        // Previewed dev servers share the localhost origin but never the
+        // default session; the target uses this to keep their documents clean.
+        defaultSession,
       );
       void this.cssInjector.activate(this.cssTarget);
       this.scriptTarget = new WebContentsScriptTarget(electronApi.app, getAllWebContents, this.logger);
