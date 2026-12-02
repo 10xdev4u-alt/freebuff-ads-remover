@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 267; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 268; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2580,6 +2580,25 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `onBeforeRedirect` path records once while the next hop is cancelled
       (RED: `expected +0 to be 1` on both). No `AD_ENDPOINTS` or page-API
       change.
+
+### Wave 268 — Saved rule snapshots receive shipped selector fixes
+- [x] `fix(registry): rebase shipped selectors over a saved snapshot` —
+      `loadEffectiveRegistry()` started from `rules.json` when it existed. A
+      promotion writes a snapshot of the whole effective registry there, so the
+      saved set froze the selectors of the release that wrote it. `apply()` only
+      unions selectors, and `config/generated-rules.json` is an empty delta, so
+      every later correction or addition in `AD_CSS_SELECTORS` was invisible to
+      any install with a promotion snapshot: the pre-Wave-188 bare
+      `[class*="sponsored-"]` kept hiding sponsored-task/run cards even when
+      those surfaces were disabled, and new ad classes were never hidden.
+      Loading now rebases the surfaces the shipped list knows onto the current
+      shipped selectors (recomputing the hash) before the shipped/user/feed
+      deltas are applied; saved endpoints, hosts, and extra surface keys are
+      preserved, and a feed that dropped a selector stays dropped.
+      `tests/per-surface-scoping.test.ts` loads a pre-scoping `rules.json`
+      through `loadEffectiveRegistry` and asserts a disabled sponsored-task card
+      is no longer matched while a proposal card still is (RED: `expected true
+      to be false`). No `AD_ENDPOINTS` or page-API change.
 
 ---
 

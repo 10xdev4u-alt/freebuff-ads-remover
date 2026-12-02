@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {
   buildDomRemoverFromSelectors,
   selectorsForSurfaces,
@@ -12,7 +15,7 @@ import {
 import type { AdSurface } from '../src/types.js';
 import type { Config } from '../src/config.js';
 import { CssInjector } from '../src/css-injector.js';
-import { RuleRegistry } from '../src/rule-registry.js';
+import { RuleRegistry, loadEffectiveRegistry } from '../src/rule-registry.js';
 import { Logger } from '../src/logger.js';
 import { AdInterceptor } from '../src/interceptor.js';
 import { CssInjector as Css } from '../src/css-injector.js';
@@ -111,6 +114,39 @@ describe('per-surface CSS scoping', () => {
     expect(matches('sponsored-task-card')).toBe(false);
     expect(matches('sponsored-run-banner')).toBe(false);
     expect(matches('sponsored-proposal-card')).toBe(true);
+  });
+
+  it('re-arms a pre-scoping selector frozen into rules.json', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'far-scoping-'));
+    // A snapshot written before the scoped selector existed still carries the
+    // bare catch-all. Loading it verbatim would keep hiding sponsored-task
+    // cards even though that surface is disabled.
+    const selectors = {
+      ...AD_CSS_SELECTORS,
+      sponsoredCard: AD_CSS_SELECTORS.sponsoredCard.map((s) =>
+        s.includes('sponsored-task') ? '[class*="sponsored-"]' : s),
+    };
+    fs.writeFileSync(path.join(dir, 'rules.json'), JSON.stringify({
+      version: 1, endpoints: [], hosts: [], selectors, source: 'promotion', hash: 'h',
+    }));
+
+    const registry = loadEffectiveRegistry(dir);
+    const t = { insertCSS: vi.fn().mockResolvedValue('key'), removeCSS: vi.fn().mockResolvedValue(undefined) };
+    const injector = new CssInjector(
+      withSurfaces({ sponsoredTask: false, sponsoredRun: false }), logger, registry,
+    );
+    await injector.activate(t);
+    const css = t.insertCSS.mock.calls
+      .map((c) => String(c[0]).replace(/\s*\{[^}]*\}\s*$/, ''))
+      .join(',');
+    const matches = (cls: string): boolean => {
+      const el = document.createElement('div');
+      el.className = cls;
+      return el.matches(css);
+    };
+    expect(matches('sponsored-task-card')).toBe(false);
+    expect(matches('sponsored-proposal-card')).toBe(true);
+    fs.rmSync(dir, { recursive: true, force: true });
   });
 
   it('does not use the global rule when a surface is disabled in the registry', async () => {
