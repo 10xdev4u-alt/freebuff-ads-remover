@@ -83,6 +83,24 @@ describe('checkAuditDeltas', () => {
     expect(findings).toContain(`generated-rules delta blocks known-good route: ${endpoint}`);
   });
 
+  it('rejects a delta prefix that blocks a baseline-known non-ad route', () => {
+    const { root } = makeFixture();
+    const route = '/api/v1/cloud/skills';
+    fs.writeFileSync(
+      path.join(root, 'config', 'endpoint-baseline.json'),
+      JSON.stringify({
+        version: 1, payloadVersion: '0.0.205', routes: [route],
+        classifications: { [route]: classifyRoute(route) },
+      }),
+    );
+    fs.writeFileSync(
+      path.join(root, 'config', 'generated-rules.json'),
+      JSON.stringify({ addEndpoints: ['/api/v1/cloud'], addSelectors: {}, source: 'hand-edited' }),
+    );
+    const findings = checkAuditDeltas(root, deps).findings;
+    expect(findings).toContain('generated-rules delta blocks known-good route: /api/v1/cloud');
+  });
+
   it('rejects a delta that blocks a control route', () => {
     const { root } = makeFixture();
     fs.writeFileSync(

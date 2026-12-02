@@ -129,6 +129,8 @@ export function checkAuditDeltas(root, deps = {}) {
         // so this cross-check is the only guard for baseline-known non-ads.
         // matchRoute normalizes case and duplicate slashes at runtime, so an
         // exact-string lookup would let a variant block a known-good route.
+        // Path-only patterns match by substring, so a prefix blocks everything
+        // beneath it and must be caught here too.
         const norm = (route) => String(route).toLowerCase().replace(/\/{2,}/g, '/');
         const nonAds = new Map(
           Object.keys(classifications)
@@ -136,7 +138,8 @@ export function checkAuditDeltas(root, deps = {}) {
             .map((route) => [norm(route), route]),
         );
         for (const ep of delta?.addEndpoints ?? []) {
-          if (nonAds.has(norm(ep))) {
+          const target = norm(ep);
+          if ([...nonAds.keys()].some((route) => route.includes(target))) {
             findings.push(`generated-rules delta blocks known-good route: ${ep}`);
           }
         }
