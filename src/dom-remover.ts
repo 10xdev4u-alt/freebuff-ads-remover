@@ -179,6 +179,9 @@ export function buildDomRemoverScript(options: DomRemoverOptions): string {
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start, { once: true });
+    // teardown() can run before parsing finishes (config reload mid-load); the
+    // deferred start must not survive it.
+    teardownFns.push(function () { document.removeEventListener('DOMContentLoaded', start); });
   } else {
     start();
   }

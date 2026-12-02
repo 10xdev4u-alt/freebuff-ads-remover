@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-03 (Wave 280; Freebuff 0.0.205).
+Last updated: 2026-12-03 (Wave 281; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2827,6 +2827,28 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `RuleRegistry.load(tmp)` has no unverified endpoint, then releases the
       gate and asserts the promotion is persisted (RED: the endpoint was
       already on disk). No `AD_ENDPOINTS` or page-API change.
+
+### Wave 281 — A retired DOM remover cannot arm from a pending DOMContentLoaded
+- [x] `fix(dom): drop the deferred start when a remover is torn down` —
+      `buildDomRemoverScript()` injects its guard while the page may still be
+      parsing. In that case it defers arming to a one-shot `DOMContentLoaded`
+      listener. That listener was registered outside `start()` and never pushed
+      into `teardownFns`, so `teardown()` could not remove it. One config save
+      produces two `fs.watch` events (Wave 251): pass 1 injects a remover
+      mid-parse, pass 2 tears the pending instance down and re-injects. When
+      parsing then finished, the retired instance still called `start()`,
+      installed untracked observers, listeners, and history patches, and kept
+      removing nodes with the **old** selector set after the config reload or
+      disable — a stale instance acting against the user's newer choice. The
+      deferred listener is now pushed into `teardownFns` (the same cleanup list
+      already used for the load/popstate handlers), so `teardown()` removes it
+      before `start()` ever runs.
+      `tests/dom-remover-runtime.test.ts` forces `readyState:'loading'`, arms
+      an old-selector instance, tears it down, arms a new one, then dispatches
+      `DOMContentLoaded`; it asserts the retired instance never ran and that
+      only the new selector is removed (RED: `first.stats.passes` was 2). It
+      also tears the new instance down and asserts the old selector is left
+      alone. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
