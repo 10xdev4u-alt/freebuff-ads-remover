@@ -144,6 +144,40 @@ describe('RuleRegistry', () => {
     expect(fs.existsSync(`${rulesPath}.tmp`)).toBe(false);
   });
 
+  it('keeps memory and rules.json intact when a disk rollback cannot be written', () => {
+    const dir = tmpDir('rr-rollback-atomic-');
+    const reg = new RuleRegistry();
+    reg.apply({ addEndpoints: ['/api/ad/x'], addSelectors: {}, source: 'x' });
+    reg.save(dir);
+    reg.apply({ addEndpoints: ['/api/ad/y'], addSelectors: {}, source: 'y' });
+    reg.save(dir);
+
+    const boot = RuleRegistry.load(dir)!;
+    const rulesPath = path.join(dir, 'rules.json');
+    const rulesBefore = fs.readFileSync(rulesPath, 'utf8');
+    const before = boot.current().endpoints;
+
+    const realWrite = fs.writeFileSync;
+    const spy = vi.spyOn(fs, 'writeFileSync').mockImplementationOnce(((
+      file: fs.PathLike,
+      data: string,
+    ) => {
+      realWrite(file, data.slice(0, 10));
+      throw Object.assign(new Error('ENOSPC: no space left on device'), { code: 'ENOSPC' });
+    }) as typeof fs.writeFileSync);
+    const rolled = boot.rollbackFromDisk(dir);
+    spy.mockRestore();
+
+    // A failed persist must not switch memory to a set that never reached
+    // disk, truncate the live file, or report success to the caller.
+    expect(rolled).toBeNull();
+    expect(boot.current().endpoints).toEqual(before);
+    expect(boot.current().endpoints).toContain('/api/ad/y');
+    expect(fs.readFileSync(rulesPath, 'utf8')).toBe(rulesBefore);
+    expect(RuleRegistry.load(dir)!.current().endpoints).toContain('/api/ad/y');
+    expect(fs.existsSync(`${rulesPath}.tmp`)).toBe(false);
+  });
+
   it('persists a disk rollback so the next load sees the recovered ruleset', () => {
     const dir = tmpDir('rr-persist-');
     const reg = new RuleRegistry();

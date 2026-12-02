@@ -114,10 +114,21 @@ export class RuleRegistry {
     try {
       const rs = JSON.parse(fs.readFileSync(prevPath, 'utf8')) as RuleSet;
       const normalized: RuleSet = { ...rs, hosts: Array.isArray(rs.hosts) ? [...rs.hosts] : [] };
+      // Persist through a temp file and commit memory only after the rename:
+      // a failed write (ENOSPC/quota) must leave the live set, the good
+      // rules.json, and the caller's view untouched instead of switching
+      // memory to a set that never reached disk. Do not call save() here — it
+      // would overwrite rules.prev.json.
+      const currentPath = path.join(dir, 'rules.json');
+      const tmpPath = `${currentPath}.tmp`;
+      try {
+        fs.writeFileSync(tmpPath, JSON.stringify(normalized, null, 2));
+        fs.renameSync(tmpPath, currentPath);
+      } catch (err) {
+        try { fs.unlinkSync(tmpPath); } catch { /* ignore */ }
+        throw err;
+      }
       this.currentSet = normalized;
-      // Persist the recovered set: otherwise the bad rules.json returns on the
-      // next boot. Do not call save() here — it would overwrite rules.prev.json.
-      fs.writeFileSync(path.join(dir, 'rules.json'), JSON.stringify(normalized, null, 2));
       return normalized;
     } catch { return null; }
   }
