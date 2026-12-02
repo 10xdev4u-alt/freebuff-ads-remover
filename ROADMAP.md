@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 278; Freebuff 0.0.205).
+Last updated: 2026-12-03 (Wave 279; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2784,6 +2784,27 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       outcome receipts are unchanged. `tests/dashboard-endpoints.test.ts`
       feeds one bare proposal count plus two ids (1 + 1 + 2) and expects a
       single `proposal` row with `4` (RED: three rows). No `AD_ENDPOINTS` or
+      page-API change.
+
+### Wave 279 — Verifier absorbs debugger rejections instead of crashing
+- [x] `fix(verify): catch rejected debugger commands` — `RuntimeVerifier`
+      documents "the host app is never crashed", but all three CDP calls were
+      fire-and-forget: `void dbg.sendCommand('Network.enable')`,
+      `'Runtime.enable'`, and the probe's `'Runtime.evaluate'`. Electron's
+      `sendCommand()` returns a promise that rejects when the target closes or
+      DevTools detaches the debugger after `attach()`, and the surrounding
+      `try/catch` only covers the synchronous `attach` call. Node 22 terminates
+      on an unhandled rejection, so a window closing mid-probe killed the
+      Electron main process before `deactivate()`; the crash guard then left
+      `running.sentinel`, and three such exits disabled ad blocking entirely.
+      With a host-installed handler the probe still never resolved and burned
+      the full 30 s timeout. Each command now ends in `.catch(() => {})`, so a
+      mid-probe close lands in the existing transient `timeout` path that
+      `PromotionEngine` already treats as retryable.
+      `tests/runtime-verifier-extra.test.ts` uses a debugger whose every
+      `sendCommand` rejects, collects `unhandledRejection` events, and asserts
+      the run resolves `pass:false`, `reason:'timeout'` with zero escaped
+      rejections (RED: three rejections observed). No `AD_ENDPOINTS` or
       page-API change.
 
 ---
