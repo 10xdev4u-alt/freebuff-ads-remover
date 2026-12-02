@@ -142,6 +142,20 @@ export class PromotionEngine {
         }
       }
 
+      // A reload can disable autoHeal while the awaited live gate is in
+      // flight. Promoting now would keep blocking (and persist the rule) after
+      // the user opted out, so undo the provisional apply. This is an opt-out,
+      // not evidence the rule is bad, so the candidate is not quarantined.
+      if (!this.enabled) {
+        if (applied) {
+          this.registry.rollback();
+          try { this.registry.save(this.configDir, false); } catch { /* ignore */ }
+          this.interceptor?.syncPatterns();
+        }
+        results.push({ id, status: 'skipped', reason: 'disabled' });
+        continue;
+      }
+
       if (livePass) {
         this.state.promote(id, this.registry.current().hash);
         results.push({ id, status: 'promoted' });
