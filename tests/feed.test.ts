@@ -253,6 +253,40 @@ describe('feed sync', () => {
     expect(JSON.parse(fs.readFileSync(statePath, 'utf8')) as { version: number }).toEqual({ version: 5 });
   });
 
+  it('rejects signed rules that collide with first-party control routes or hosts', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-feed-collision-'));
+    const cfg = path.join(tmp, 'cfg');
+    fs.mkdirSync(cfg, { recursive: true });
+    const { privateKey, publicKey } = crypto.generateKeyPairSync('ed25519');
+    const privPem = privateKey.export({ type: 'pkcs8', format: 'pem' });
+    const pubPem = publicKey.export({ type: 'spki', format: 'pem' });
+    const run = (name: string, rules: { addEndpoints: string[]; addHosts?: string[]; addSelectors: Record<string, string[]> }) => {
+      const manifestPath = path.join(tmp, `${name}.json`);
+      const base = {
+        version: 1, generatedAt: new Date().toISOString(), rollbackTo: null,
+        entries: [{ healHash: 'h1', rules }],
+      };
+      fs.writeFileSync(manifestPath, JSON.stringify({ ...base, sig: signManifest(base, privPem) }));
+      return spawnSync(
+        process.execPath,
+        [path.join(process.cwd(), 'scripts', 'feed-sync.mjs'), '--manifest', manifestPath, '--config-dir', cfg],
+        { env: { ...process.env, FEED_PUBLIC_KEY: pubPem }, encoding: 'utf8' },
+      );
+    };
+
+    const endpoint = run('endpoint', { addEndpoints: ['/api/config'], addSelectors: {} });
+    expect(endpoint.status).toBe(1);
+    expect(endpoint.stderr).toContain('protected-route-collision');
+
+    const host = run('host', { addEndpoints: [], addHosts: ['freebuff.com'], addSelectors: {} });
+    expect(host.status).toBe(1);
+    expect(host.stderr).toContain('protected-host-collision');
+
+    // A rejected manifest must not materialize any of its files.
+    expect(fs.existsSync(path.join(cfg, 'feed-rules.json'))).toBe(false);
+    expect(fs.existsSync(path.join(cfg, 'feed-state.json'))).toBe(false);
+  });
+
   it('keeps the previous rules when the manifest signature is invalid', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-feed-'));
     const manifestPath = path.join(tmp, 'm.json');

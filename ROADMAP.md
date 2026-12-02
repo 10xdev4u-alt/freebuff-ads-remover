@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 268; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 269; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2599,6 +2599,23 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       through `loadEffectiveRegistry` and asserts a disabled sponsored-task card
       is no longer matched while a proposal card still is (RED: `expected true
       to be false`). No `AD_ENDPOINTS` or page-API change.
+
+### Wave 269 — Signed feeds cannot block first-party routes
+- [x] `fix(feed): reject signed rules that collide with control routes` — the
+      client verified the Ed25519 signature and the freshness/version/budget
+      checks, then installed whatever the manifest contained. The publisher's
+      `verifyDelta` rejects control-route and first-party-host rules, but
+      `scripts/feed-sync.mjs` never applied that policy, so a compromised
+      signing key (the threat model's explicit adversary) could make every
+      client block `/api/config` and other `CORE_ROUTES`/`PROTECTED_ROUTES`, or
+      install a first-party host rule. `feed-sync` now mirrors the publisher
+      gate with `hasProtectedCollision()` and rejects first-party or
+      path-bearing host rules before any file is written, so a refused manifest
+      leaves `feed-rules.json`, `feed-state.json`, and the receipt untouched.
+      `tests/feed.test.ts` signs a manifest carrying `/api/config` and one
+      carrying `freebuff.com`, expects exit 1 with the specific reason, and
+      asserts no rule/state file was materialized (RED: `expected +0 to be 1`).
+      No `AD_ENDPOINTS` or page-API change.
 
 ---
 
