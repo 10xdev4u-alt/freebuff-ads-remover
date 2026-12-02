@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 269; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 270; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2616,6 +2616,23 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       carrying `freebuff.com`, expects exit 1 with the specific reason, and
       asserts no rule/state file was materialized (RED: `expected +0 to be 1`).
       No `AD_ENDPOINTS` or page-API change.
+
+### Wave 270 — Config export refuses linked aliases of the live config
+- [x] `fix(cli): protect the live config from linked export destinations` —
+      `config-export` guarded the live config with a set of resolved path
+      strings, then wrote the destination in place. A destination that is a
+      symlink or hard link to the live `config.json` resolves to a different
+      name, so `protectedPaths.has(path.resolve(destination))` missed it and
+      the export truncated the live file and stripped its `feed.publicKey` /
+      `feed.previousPublicKey` while exiting 0 — the user's feed trust roots
+      were silently destroyed by a backup path they thought was separate. The
+      guard now also compares device/inode identity (`sameFile`) against every
+      protected config, which catches symlinks and hard links. A missing
+      destination (a fresh export path) still exports normally.
+      `tests/cli-config-export.test.ts` points the live config at an external
+      file through both a symlink and a hard link, expects exit 2, and asserts
+      the external file is byte-identical afterward (RED: `expected +0 to be
+      2`). No `AD_ENDPOINTS` or page-API change.
 
 ---
 

@@ -297,6 +297,21 @@ function cmdConfigGet(flags: Record<string, string | boolean>, positional: strin
 const CONFIG_EXPORT_USAGE = 'Usage: farbuff config-export --out FILE [--profile ID]';
 
 /**
+ * True when two paths name the same file. A backup destination can be a
+ * symlink or a hard link to the live config, so its resolved path string
+ * matches nothing in `protectedPaths`; dev/ino identity catches both.
+ */
+function sameFile(a: string, b: string): boolean {
+  try {
+    const sa = fs.statSync(a);
+    const sb = fs.statSync(b);
+    return sa.dev === sb.dev && sa.ino === sb.ino;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Exports the effective config without the signed-feed verification keys.
  * Read-only with respect to the live config: it never imports or writes back.
  */
@@ -327,7 +342,12 @@ function cmdConfigExport(flags: Record<string, string | boolean>): number {
       if (entry.isDirectory()) protectedPaths.add(path.resolve(profilesDir, entry.name, 'config.json'));
     }
   } catch { /* no profiles directory */ }
-  if (!fs.existsSync(live) || protectedPaths.has(path.resolve(destination))) {
+  if (!fs.existsSync(live)) {
+    console.error(CONFIG_EXPORT_USAGE);
+    return 2;
+  }
+  if (protectedPaths.has(path.resolve(destination))
+      || [...protectedPaths].some((p) => sameFile(destination, p))) {
     console.error(CONFIG_EXPORT_USAGE);
     return 2;
   }
