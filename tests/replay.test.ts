@@ -27,6 +27,20 @@ describe('replay dry-run captures', () => {
     expect(r.falsePositives).toEqual([]);
     expect(r.pass).toBe(true);
   });
+
+  it('does not score an unblocked ad-shaped request as a control', () => {
+    // The capture predates the heal: the ad-shaped route was recorded as a
+    // miss, and the current registry blocks it. That is the shield working,
+    // not a false positive.
+    const r = replay([entry('/api/ad/newroute', false), entry('/healthz', false)], {
+      isBlocked: (p: string) => p === '/api/ad/newroute', endpoints: 1,
+    });
+    expect(r.capture).toEqual({ entries: 2, ads: 0, controls: 1 });
+    expect(r.falsePositives).toEqual([]);
+    expect(r.precision).toBe(1);
+    expect(r.recall).toBe(1);
+    expect(r.pass).toBe(true);
+  });
 });
 
 describe('replay host-based blocks', () => {
