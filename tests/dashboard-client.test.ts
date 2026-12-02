@@ -266,6 +266,30 @@ describe('dashboard client', () => {
     expect(shadowEl('.dom-hidden').textContent).toContain('1');
   });
 
+  it('counts an ad that gains its attribute after insertion', async () => {
+    api().install({ hideSelectors: HIDE_SELECTORS });
+    const node = document.createElement('div');
+    document.body.appendChild(node);
+    await flush();
+    expect(shadowEl('.dom-hidden').textContent).toContain('0');
+
+    node.setAttribute('data-ad-surface', 'billboard');
+    await flush();
+    expect(shadowEl('.dom-hidden').textContent).toContain('1');
+  });
+
+  it('counts an ad that gains its class after insertion', async () => {
+    api().install({ hideSelectors: HIDE_SELECTORS });
+    const node = document.createElement('a');
+    document.body.appendChild(node);
+    await flush();
+    expect(shadowEl('.dom-hidden').textContent).toContain('0');
+
+    node.className = 'sponsored-ad';
+    await flush();
+    expect(shadowEl('.dom-hidden').textContent).toContain('1');
+  });
+
   it('adopts an existing host instead of double-mounting after re-injection', () => {
     api().install({ hideSelectors: HIDE_SELECTORS });
     shadowEl('.badge').click();

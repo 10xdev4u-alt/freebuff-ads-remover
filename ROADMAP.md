@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 248; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 249; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.8/94.8/91.2/96.0.
+      lines/functions/branches/statements, and the suite holds 97.8/94.8/91.1/96.0.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -2285,6 +2285,19 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `tests/dom-probe.test.ts` executes the real remover and probe in jsdom
       for the full surface set and a single-surface subset, and pins that a
       missing armor still fails. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 249 — Counter sees late ad attributes
+- [x] `fix(dashboard): observe late attribute changes` — the panel's
+      "hidden in page" counter watched only `childList`, so a node inserted
+      neutral and then given `data-ad-surface` or an ad class was never
+      counted: the footer reported `0 hidden in page` while the shield was
+      hiding that node. The DOM remover fixed the same case for its own
+      observer in Wave 147; the counter kept `observer.observe(...,
+      { childList: true, subtree: true })`. It now also observes
+      `class`/`data-ad-surface` attribute changes and counts the mutated
+      target, with the existing `WeakSet` keeping re-tags and re-adds
+      single-count. `tests/dashboard-client.test.ts` pins a late
+      `data-ad-surface` and a late class. No `AD_ENDPOINTS` or page-API change.
 
 ---
 

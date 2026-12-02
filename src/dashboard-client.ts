@@ -795,6 +795,12 @@ import type { AdStage, BlockEvent, FarBuffShieldApi, ShieldInstallOptions, Stats
     const observer = new MutationObserver((entries) => {
       let changed = false;
       for (const entry of entries) {
+        if (entry.type === 'attributes') {
+          // A node can be inserted neutral and become an ad when an attribute
+          // changes (see dom-remover.ts); count it now, not never.
+          changed = countMatches(entry.target as Element, s) || changed;
+          continue;
+        }
         for (const raw of entry.addedNodes) {
           if (raw.nodeType !== 1) continue;
           changed = countMatches(raw as Element, s) || changed;
@@ -802,7 +808,12 @@ import type { AdStage, BlockEvent, FarBuffShieldApi, ShieldInstallOptions, Stats
       }
       if (changed) renderDomCount(s);
     });
-    observer.observe(doc.documentElement, { childList: true, subtree: true });
+    observer.observe(doc.documentElement, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class', 'data-ad-surface'],
+    });
     s.observer = observer;
   }
 
