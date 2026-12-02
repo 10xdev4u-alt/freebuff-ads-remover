@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 256; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 257; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2398,6 +2398,19 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       non-segment guard: only decimal suffixes are pruned, so `1e2`, `0x10`
       and `+7` files in a user-chosen capture dir survive (RED: three foreign
       files deleted). No `AD_ENDPOINTS` or page-API change.
+
+### Wave 257 — Baseline ad nodes are counted on install
+- [x] `fix(dashboard): count existing ad nodes on install` — the shield footer
+      counter started at `0` on a fresh install and only counted nodes the
+      `MutationObserver` reported afterwards. The client is injected on
+      `did-finish-load` into an already-loaded document, so ads present before
+      the observer existed were never counted: pages whose ads all pre-date
+      injection showed `0 hidden in page` for the session. A fresh install now
+      scans the document once after wiring the observer; a preserve re-mount
+      keeps its carried total and does not rescan, so nothing double-counts.
+      `tests/dashboard-client-extra.test.ts` seeds an ad node before install
+      and asserts the footer reads `1` (RED: `expected '0 hidden in page' to
+      contain '1'`). No `AD_ENDPOINTS` or page-API change.
 
 ---
 
