@@ -96,6 +96,19 @@ describe('config defaults', () => {
     expect(fs.existsSync(path.join(dir, 'config.json'))).toBe(true);
   });
 
+  it('still loads defaults when the first-run write cannot create the dir', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cfg-unwritable-'));
+    // A regular file where the config directory must go makes mkdirSync fail
+    // deterministically (ENOTDIR) without relying on permissions or root.
+    const blocker = path.join(root, 'blocker');
+    fs.writeFileSync(blocker, 'not a directory');
+    process.env.FREEBUFF_CONFIG_DIR = blocker;
+
+    expect(() => loadConfig()).not.toThrow();
+    expect(loadConfig().enabled).toBe(true);
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
   it('lets a preset take effect on the config it materialized', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cfg-preset-'));
     process.env.FREEBUFF_CONFIG_DIR = dir;
@@ -145,6 +158,21 @@ describe('config paths', () => {
 });
 
 describe('watchConfig', () => {
+  it('stays a no-op when the watched directory cannot be created', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cfg-watch-unwritable-'));
+    const blocker = path.join(root, 'blocker');
+    fs.writeFileSync(blocker, 'not a directory');
+    // The config dir is missing and its parent is a regular file, so the
+    // recursive mkdir fails deterministically (ENOTDIR).
+    process.env.FREEBUFF_CONFIG_DIR = path.join(blocker, 'config');
+
+    let unwatch: (() => void) | undefined;
+    expect(() => { unwatch = watchConfig(() => {}); }).not.toThrow();
+    expect(typeof unwatch).toBe('function');
+    expect(() => unwatch?.()).not.toThrow();
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
   it('creates the directory and fires on a config.json change', async () => {
     const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cfg-watch-')), 'nested');
     process.env.FREEBUFF_CONFIG_DIR = dir;

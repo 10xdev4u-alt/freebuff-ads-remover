@@ -186,8 +186,14 @@ export function loadConfig(profileId?: string): Config {
     // every DEFAULT_CONFIG value as if the user chose it, and
     // resolveConfigValues cannot tell those apart from real overrides — so a
     // preset added to this file later is silently ignored.
-    mkdirSync(getConfigDir(profileId), { recursive: true });
-    writeFileSync(configPath, JSON.stringify({ preset: null }, null, 2), 'utf-8');
+    try {
+      mkdirSync(getConfigDir(profileId), { recursive: true });
+      writeFileSync(configPath, JSON.stringify({ preset: null }, null, 2), 'utf-8');
+    } catch {
+      // Fail open: a read-only, full, or otherwise unwritable config dir must
+      // not take activation down. This run uses schema defaults; the next load
+      // retries the write.
+    }
     return { ...DEFAULT_CONFIG };
   }
 
@@ -208,19 +214,26 @@ export function saveConfig(config: Config, profileId?: string): void {
 
 export function watchConfig(onChange: (config: Config) => void, profileId?: string): () => void {
   const configDir = getConfigDir(profileId);
-  if (!existsSync(configDir)) {
-    mkdirSync(configDir, { recursive: true });
-  }
-
   const configPath = getConfigPath(profileId);
-  const watcher = watch(configDir, (_eventType, filename) => {
-    // Editors and atomic savers replace config.json via rename, which fs.watch
-    // reports as 'rename'. Only the delete-away case must be ignored: loadConfig
-    // materializes a default config when the file is missing.
-    if (filename === 'config.json' && existsSync(configPath)) {
-      onChange(loadConfig(profileId));
+  let watcher: ReturnType<typeof watch>;
+  try {
+    if (!existsSync(configDir)) {
+      mkdirSync(configDir, { recursive: true });
     }
-  });
+    watcher = watch(configDir, (_eventType, filename) => {
+      // Editors and atomic savers replace config.json via rename, which fs.watch
+      // reports as 'rename'. Only the delete-away case must be ignored: loadConfig
+      // materializes a default config when the file is missing.
+      if (filename === 'config.json' && existsSync(configPath)) {
+        onChange(loadConfig(profileId));
+      }
+    });
+  } catch {
+    // Fail open: a read-only/full config dir or an exhausted inotify watch
+    // limit must not abort activation. The extension runs with the config it
+    // loaded at startup; live reload is unavailable for this session.
+    return () => {};
+  }
 
   return () => {
     watcher.close();

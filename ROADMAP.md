@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 263; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 264; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2505,6 +2505,25 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       showcase/bid bucket, both gate directions, encoded paths, tracking
       parity, and the invitation twin (RED: `expected 'sponsorBreak' to be
       'showcase'`, `expected true to be false`, `expected false to be true`).
+      No `AD_ENDPOINTS` or page-API change.
+
+### Wave 264 — Config-dir failures no longer abort activation
+- [x] `fix(config): fail open when the config dir is unusable` — `loadConfig()`
+      materialized the first-run `config.json` and `watchConfig()` created the
+      dir plus `fs.watch` outside any `try`, both inside `activate()`'s try. On
+      the documented reset (`docs/INSTALLATION.md` deletes the config dir), a
+      new profile, or `sudo farbuff` leaving a root-owned dir, an unwritable
+      parent (`EACCES`/`EROFS`/`ENOSPC`) made `loadConfig` throw; on every boot,
+      an exhausted Linux inotify limit made `fs.watch` throw. Either throw made
+      `activate()` return `false`: no `webRequest` listener was installed, so
+      ad blocking was off entirely, and `writeLoadReceipt()` never ran, so
+      `check-runtime-load` reported `LOAD NOT CONFIRMED` despite a host launch.
+      Both sites now fall back to the schema defaults (and a no-op unwatch),
+      matching the read path's existing fail-open catch and the "never fail
+      activation over a receipt" doctrine. `tests/config-defaults.test.ts`
+      points the config dir at a regular-file parent and asserts `loadConfig`
+      returns defaults and `watchConfig` returns a callable no-op (RED:
+      `EEXIST: file already exists, mkdir`, `ENOTDIR: not a directory, mkdir`).
       No `AD_ENDPOINTS` or page-API change.
 
 ---
