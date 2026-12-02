@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 272; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 273; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2673,6 +2673,26 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       an unblocked route and asserts replay exits 1 with the miss (RED: reader
       returned `[3]` instead of `[1,2,3]`, replay exited 0). No `AD_ENDPOINTS`
       or page-API change.
+
+### Wave 273 — Logs drop query strings before they hit disk
+- [x] `fix(logger): redact URL query and fragment from log lines` — `Logger`
+      wrote the fully formatted line to the console and to `extension.log`
+      verbatim, so every ad/tracking URL kept its query string. At debug level
+      `AdInterceptor` logs `Blocked ad request: <url>` and `Allowed tracking
+      request: <url>`, and the Electron hook logs the raw `url` on an
+      interception failure; request-scoped session ids, visitor/email
+      parameters, and tokens therefore persisted to
+      `~/.config/freebuff-ads-remover/extension.log` and to `launch.log`
+      (`scripts/launch-freebuff.sh` tees console output). The issue template
+      asks users to attach `extension.log`, and the PR template forbids
+      sensitive data in logs. The line is now redacted through `new URL()` to
+      `origin + pathname` for every `http(s)` URL, matching
+      `ShadowCapture.scrubPath` and the outcome envelope. Non-URL text and
+      unparseable strings are untouched.
+      `tests/logger-extra.test.ts` logs URL-bearing messages at debug level and
+      asserts the file keeps the origin/path but contains neither the session
+      value nor the email query parameter (RED: the file contained `SECRET`).
+      No `AD_ENDPOINTS` or page-API change.
 
 ---
 
