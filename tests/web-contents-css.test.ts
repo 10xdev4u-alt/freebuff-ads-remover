@@ -132,6 +132,35 @@ describe('WebContentsCssTarget', () => {
     target.dispose();
   });
 
+  it('keeps one live sheet when the insert resolves before the load event', async () => {
+    const app = makeApp();
+    const wc = makeWebContents();
+    const live = new Set<string>();
+    let seq = 0;
+    wc.insertCSS = vi.fn(() => {
+      const key = `key-${String(++seq)}`;
+      live.add(key);
+      return Promise.resolve(key);
+    });
+    wc.removeInsertedCSS = vi.fn((key: string) => {
+      live.delete(key);
+      return Promise.resolve();
+    });
+    const target = new WebContentsCssTarget(app, () => [wc], new Logger('error', false));
+
+    const id = await target.insertCSS('.ad {}'); // lands in the in-flight document
+    await flush();
+    expect(live.size).toBe(1);
+
+    wc.emit('did-finish-load'); // the document finishes; stored rules are re-injected
+    await flush();
+
+    expect(live.size).toBe(1);
+    await target.removeCSS(id);
+    expect(live.size).toBe(0);
+    target.dispose();
+  });
+
   it('ignores webContents on foreign origins (previewed sites)', async () => {
     const app = makeApp();
     const wc = makeWebContents('https://example.com/page');

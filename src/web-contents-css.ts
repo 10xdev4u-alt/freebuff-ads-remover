@@ -132,6 +132,12 @@ export class WebContentsCssTarget implements CssInjectionTarget {
       const state = this.states.get(contents);
       if (!state) return;
       state.generation += 1;
+      // A sheet whose insert resolved before this load landed in the document
+      // that just finished. Clearing the map alone would forget its key and
+      // leave it live alongside the re-injected copy until the next reload.
+      for (const key of state.keys.values()) {
+        void contents.removeInsertedCSS(key).catch(() => {});
+      }
       state.keys.clear();
       for (const [id, css] of this.rules) {
         this.injectInto(contents, id, css);
