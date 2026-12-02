@@ -41,6 +41,14 @@ describe('miss-log', () => {
     expect(new MissLog(f).read().map((e) => e.at)).toEqual([1, 2, 3]);
   });
 
+  it('does not fuse a new miss onto a truncated tail', () => {
+    const f = tmpFile('miss-tail-');
+    fs.writeFileSync(f, '{"v":1,"at":2,"route":"/api/ad/b"');
+    const log = new MissLog(f);
+    log.append({ v: 1, at: 3, route: '/api/ad/policy' });
+    expect(log.read().map((e) => e.at)).toEqual([3]);
+  });
+
   it('reads entries from both rotated and active segments', () => {
     const f = tmpFile('miss-merge-');
     const log = new MissLog(f, 80);
@@ -100,6 +108,14 @@ describe('outcome-log', () => {
     const row = (at: number) => JSON.stringify({ v: 1, at, healHash: 'h', route: `/api/ad/${String(at)}`, suppressed: true });
     fs.writeFileSync(f, [row(1), row(2), row(3)].join('\n') + '\n{"v":1,"at":4,"healHash":\n');
     expect(new OutcomeLog(f).read().map((e) => e.at)).toEqual([1, 2, 3]);
+  });
+
+  it('does not fuse a new outcome onto a truncated tail', () => {
+    const f = tmpFile('out-tail-');
+    fs.writeFileSync(f, '{"v":1,"at":2,"healHash":"h","route":"/api/ad/b"');
+    const log = new OutcomeLog(f);
+    log.append({ v: 1, at: 3, healHash: 'h', route: '/api/ad/policy', suppressed: true });
+    expect(log.read().map((e) => e.at)).toEqual([3]);
   });
 
   it('fails open when the path is unwritable', () => {
