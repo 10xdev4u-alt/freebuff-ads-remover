@@ -1,11 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import { WebContentsScriptTarget } from '../src/web-contents-script.js';
 import { Logger } from '../src/logger.js';
-import type { ElectronAppLike } from '../src/electron-bridge.js';
+import type { ElectronAppLike, ElectronSessionLike } from '../src/electron-bridge.js';
 
 const APP_URL = 'http://127.0.0.1:5174/';
 
 interface MockWebContents {
+  session?: ElectronSessionLike | null;
   getType: () => string;
   getURL: () => string;
   isDestroyed: () => boolean;
@@ -256,5 +257,25 @@ describe('WebContentsScriptTarget', () => {
 
     target.dispose();
     expect(target.isDisposed()).toBe(true);
+  });
+
+  it('ignores localhost previews in a non-default session', async () => {
+    const app = makeApp();
+    const defaultSession: ElectronSessionLike = {};
+    const ui = makeWebContents();
+    ui.session = defaultSession;
+    // The opt-in DOM remover must not mutate a previewed dev server's page,
+    // even though it shares the localhost origin with the app UI.
+    const preview = makeWebContents('http://127.0.0.1:5173/');
+    preview.session = {};
+    const logger = new Logger('error', false);
+    const target = new WebContentsScriptTarget(app, () => [ui, preview], logger, defaultSession);
+
+    target.injectScript('removeAds();');
+    await flush();
+
+    expect(ui.executeJavaScript).toHaveBeenCalledWith('removeAds();');
+    expect(preview.executeJavaScript).not.toHaveBeenCalled();
+    target.dispose();
   });
 });

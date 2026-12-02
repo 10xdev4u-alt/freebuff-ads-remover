@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 259; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 260; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.7/94.7/91.3/96.0.
+      lines/functions/branches/statements, and the suite holds 97.8/94.7/91.4/96.0.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -2441,6 +2441,22 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       preview tab a separate one, then asserts only the UI tab is injected
       (RED: `expected "vi.fn()" to not be called at all, but actually been
       called 1 times`). No `AD_ENDPOINTS` or page-API change.
+
+### Wave 260 — Script injection is session-scoped too
+- [x] `fix(dom): keep the script target inside the app session` — the opt-in
+      `domRemoval` rule and the dashboard client reach pages through
+      `executeJavaScript`, which also selected by URL alone. A previewed dev
+      server on localhost therefore received the DOM remover (rewriting the
+      preview's own nodes) and the shield client. `WebContentsScriptTarget` now
+      takes the app's `defaultSession` and skips `APP_URL_PATTERN` documents
+      whose session is a different one; the hook passes the session to both the
+      script target and `Dashboard.activate`. A caller that passes no session
+      keeps the old behavior, so nothing is guessed.
+      `tests/web-contents-script.test.ts` and `tests/dashboard.test.ts` give a
+      UI tab the default session and a preview tab a separate one, then assert
+      only the UI tab executes (RED: `expected "vi.fn()" to not be called at
+      all, but actually been called 1 times`, both files). No `AD_ENDPOINTS` or
+      page-API change.
 
 ---
 

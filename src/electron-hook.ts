@@ -135,11 +135,16 @@ export class ElectronHook {
         defaultSession,
       );
       void this.cssInjector.activate(this.cssTarget);
-      this.scriptTarget = new WebContentsScriptTarget(electronApi.app, getAllWebContents, this.logger);
+      this.scriptTarget = new WebContentsScriptTarget(
+        electronApi.app,
+        getAllWebContents,
+        this.logger,
+        defaultSession,
+      );
       if (this.config.enabled && this.domRemoval && selectorsForSurfaces(this.config.surfaces).length > 0) {
         this.domRuleId = this.scriptTarget.injectScript(buildDomRemoverFromSelectors(this.config));
       }
-      this.dashboard?.activate(electronApi.app, getAllWebContents);
+      this.dashboard?.activate(electronApi.app, getAllWebContents, defaultSession);
     } else {
       this.logger.info('CSS fallback skipped: Electron app API not available');
     }

@@ -1,8 +1,9 @@
-import type { ElectronAppLike } from './electron-bridge.js';
+import type { ElectronAppLike, ElectronSessionLike } from './electron-bridge.js';
 import type { Logger } from './logger.js';
-import { isInjectionTarget } from './web-contents-css.js';
+import { APP_URL_PATTERN, isInjectionTarget } from './web-contents-css.js';
 
 interface ScriptWebContentsLike {
+  session?: ElectronSessionLike | null;
   getType(): string;
   getURL(): string;
   isDestroyed(): boolean;
@@ -26,6 +27,7 @@ export class WebContentsScriptTarget {
     private readonly app: ElectronAppLike,
     private readonly getAllWebContents: (() => unknown[]) | null,
     private readonly logger: Logger,
+    private readonly appSession: ElectronSessionLike | null = null,
   ) {
     this.onCreated = (_event: unknown, contents: unknown): void => {
       this.watch(contents);
@@ -118,6 +120,17 @@ export class WebContentsScriptTarget {
     const type = contents.getType();
     if (type === 'devtools') return;
     if (!isInjectionTarget(url, true)) return;
+    // Previewed sites share the localhost origin but run in their own
+    // `freebuff-browser-*` partition; only the default session is the app UI.
+    if (
+      this.appSession !== null &&
+      APP_URL_PATTERN.test(url) &&
+      contents.session !== undefined &&
+      contents.session !== null &&
+      contents.session !== this.appSession
+    ) {
+      return;
+    }
     void contents
       .executeJavaScript(code)
       .then(() => {

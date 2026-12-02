@@ -206,7 +206,11 @@ describe('ElectronHook', () => {
     );
 
     hooked.activate(mockSession, { app: mockApp, webContents: { getAllWebContents: () => [] } });
-    expect(dashboard.activate).toHaveBeenCalledWith(mockApp, expect.any(Function));
+    expect(dashboard.activate).toHaveBeenCalledWith(
+      mockApp,
+      expect.any(Function),
+      mockSession.defaultSession,
+    );
 
     hooked.deactivate();
     expect(dashboard.deactivate).toHaveBeenCalled();
