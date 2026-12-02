@@ -184,8 +184,11 @@ export function activate(session?: unknown, electronApi?: ElectronApi): boolean 
         logger.warn('will-quit hook failed', err);
       }
     }
-    // Ghost Mode runtime (default off).
-    ghostRuntime = new GhostRuntime(config.ghost);
+    // Ghost Mode runtime (default off). The module tail prearms the IPC guard
+    // so host handlers registered by main.cjs are covered; apply the loaded
+    // config to that instance instead of wrapping a second time.
+    if (ghostRuntime) ghostRuntime.updateConfig(config.ghost);
+    else ghostRuntime = new GhostRuntime(config.ghost);
     ghostRuntime.activate(electronApi?.ipcMain);
     // Verification subsystem (fail-open).
     try {
@@ -318,6 +321,13 @@ export function isElectronAvailable(): boolean {
 if (isElectronAvailable()) {
   const electron = getElectron();
   if (electron) {
+    // Arm Ghost Mode's IPC guard synchronously. The loader requires this
+    // module before main.cjs registers its handlers, and whenReady resolves
+    // only after that; arming here is the only point that can still wrap them.
+    if (electron.ipcMain) {
+      ghostRuntime = new GhostRuntime(loadConfig().ghost);
+      ghostRuntime.prearm(electron.ipcMain);
+    }
     void electron.app
       .whenReady()
       .then(() => {

@@ -286,6 +286,11 @@ describe('GhostRuntime', () => {
 
     rt.updateConfig({ enabled: false, preset: 'paranoid' });
     expect(rt.report().active).toBe(false);
-    expect(ipc.on).toBe(originalOn);
+    // The guard stays installed so a later enable reaches handlers Electron
+    // already holds; while disabled the resolver yields no rules, so payloads
+    // cross the IPC boundary unchanged.
+    expect(ipc.on).not.toBe(originalOn);
+    ipc.listener('c')!({}, { adSlot: 1, slotId: 'secret' });
+    expect(seen.at(-1)).toEqual({ adSlot: 1, slotId: 'secret' });
   });
 });
