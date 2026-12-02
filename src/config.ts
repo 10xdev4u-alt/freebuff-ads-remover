@@ -1,5 +1,5 @@
-import { readFileSync, writeFileSync, existsSync, mkdirSync, watch } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, watch, realpathSync } from 'node:fs';
+import { join, dirname, basename } from 'node:path';
 import { homedir } from 'node:os';
 import { z } from 'zod';
 import { DEFAULT_CONFIG } from './types.js';
@@ -215,27 +215,44 @@ export function saveConfig(config: Config, profileId?: string): void {
 export function watchConfig(onChange: (config: Config) => void, profileId?: string): () => void {
   const configDir = getConfigDir(profileId);
   const configPath = getConfigPath(profileId);
-  let watcher: ReturnType<typeof watch>;
+  const watchers: Array<ReturnType<typeof watch>> = [];
+  let realName = 'config.json';
   try {
     if (!existsSync(configDir)) {
       mkdirSync(configDir, { recursive: true });
     }
-    watcher = watch(configDir, (_eventType, filename) => {
-      // Editors and atomic savers replace config.json via rename, which fs.watch
-      // reports as 'rename'. Only the delete-away case must be ignored: loadConfig
-      // materializes a default config when the file is missing.
-      if (filename === 'config.json' && existsSync(configPath)) {
-        onChange(loadConfig(profileId));
-      }
-    });
+    // Inotify reports edits through the path that was written, so a config.json
+    // symlink (e.g. managed by a dotfiles repo) is invisible to a watch on
+    // configDir. Watch the link target's real directory as well.
+    const watchDirs = new Set([configDir]);
+    try {
+      const real = realpathSync(configPath);
+      watchDirs.add(dirname(real));
+      realName = basename(real);
+    } catch {
+      // Missing config: loadConfig materializes it under configDir.
+    }
+    for (const dir of watchDirs) {
+      watchers.push(
+        watch(dir, (_eventType, filename) => {
+          // Editors and atomic savers replace config.json via rename, which fs.watch
+          // reports as 'rename'. Only the delete-away case must be ignored: loadConfig
+          // materializes a default config when the file is missing.
+          if ((filename === 'config.json' || filename === realName) && existsSync(configPath)) {
+            onChange(loadConfig(profileId));
+          }
+        }),
+      );
+    }
   } catch {
     // Fail open: a read-only/full config dir or an exhausted inotify watch
     // limit must not abort activation. The extension runs with the config it
     // loaded at startup; live reload is unavailable for this session.
+    for (const w of watchers) w.close();
     return () => {};
   }
 
   return () => {
-    watcher.close();
+    for (const w of watchers) w.close();
   };
 }

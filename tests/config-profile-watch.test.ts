@@ -50,6 +50,38 @@ describe('watchConfig with a profile', () => {
     }
   }, 5000);
 
+  it('reloads when config.json is a symlink to a file in another directory', async () => {
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'cfg-watch-symlink-base-'));
+    const target = fs.mkdtempSync(path.join(os.tmpdir(), 'cfg-watch-symlink-target-'));
+    process.env.FREEBUFF_CONFIG_DIR = base;
+    delete process.env.FREEBUFF_PROFILE;
+    try {
+      fs.writeFileSync(
+        path.join(target, 'config.json'),
+        JSON.stringify({ ...DEFAULT_CONFIG, logLevel: 'info' }),
+      );
+      fs.symlinkSync(path.join(target, 'config.json'), getConfigPath());
+
+      const seen: string[] = [];
+      const unwatch = watchConfig((cfg) => seen.push(cfg.logLevel));
+      try {
+        // "Edit the config file and save": the write resolves through the link
+        // and lands on the target inode, in the target's directory.
+        fs.writeFileSync(
+          getConfigPath(),
+          JSON.stringify({ ...DEFAULT_CONFIG, logLevel: 'debug' }),
+        );
+        await new Promise((resolve) => setTimeout(resolve, 400));
+      } finally {
+        unwatch();
+      }
+      expect(seen).toContain('debug');
+    } finally {
+      fs.rmSync(base, { recursive: true, force: true });
+      fs.rmSync(target, { recursive: true, force: true });
+    }
+  }, 5000);
+
   it('does not recreate config when the watched file is removed', async () => {
     const base = fs.mkdtempSync(path.join(os.tmpdir(), 'cfg-watch-delete-'));
     process.env.FREEBUFF_CONFIG_DIR = base;
