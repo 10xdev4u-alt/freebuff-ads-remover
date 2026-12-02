@@ -418,4 +418,36 @@ describe('runtime promotion branches', () => {
     const saved = JSON.parse(fs.readFileSync(path.join(tmp, 'rules.json'), 'utf8')) as { endpoints: string[] };
     expect(saved.endpoints).not.toContain('/api/ad/wave29-proof');
   });
+
+  it('does not persist a promotion before the live gate passes', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-promo-pending-'));
+    const registry = new RuleRegistry();
+    let release!: (report: VerificationReport) => void;
+    const gate = new Promise<VerificationReport>((resolve) => { release = resolve; });
+    const engine = new PromotionEngine({
+      promoteAfter: 1,
+      enabled: true,
+      registry,
+      statePath: path.join(tmp, 'shield-state.json'),
+      corpusDir,
+      configDir: tmp,
+      runtimeVerifier: { run: () => gate } as unknown as RuntimeVerifier,
+    });
+    engine.setLiveGate(() => gate);
+    engine.beginLaunch();
+    engine.observe('route:/api/ad/wave279-pending');
+
+    const pending = engine.tick();
+    // The app quits (or crashes) while the awaited live gate is still in
+    // flight; the next launch reads rules.json. An unverified rule must not
+    // be there yet.
+    const onDisk = RuleRegistry.load(tmp);
+    expect(onDisk?.current().endpoints ?? []).not.toContain('/api/ad/wave279-pending');
+
+    release({ pass: true, targets: 1, probes: [], at: Date.now() });
+    const results = await pending;
+    expect(results[0]?.status).toBe('promoted');
+    const saved = JSON.parse(fs.readFileSync(path.join(tmp, 'rules.json'), 'utf8')) as { endpoints: string[] };
+    expect(saved.endpoints).toContain('/api/ad/wave279-pending');
+  });
 });

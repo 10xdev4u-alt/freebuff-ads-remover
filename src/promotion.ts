@@ -122,10 +122,14 @@ export class PromotionEngine {
       // structural no-op (wave 183), so remember the set to know whether a
       // failed live gate actually has something to undo.
       const before = this.registry.current();
+      // Persist the known-good pre-promotion set before touching memory. A quit
+      // or crash while the live gate is in flight then leaves that safe set on
+      // disk, never the unverified candidate; reconcile and quarantine can
+      // never clean up a rule that reached disk without passing the gate.
+      try { this.registry.save(this.configDir); } catch { /* fail open */ }
       this.registry.apply(delta);
       const applied = this.registry.current() !== before;
       this.interceptor?.syncPatterns();
-      try { this.registry.save(this.configDir); } catch { /* fail open */ }
 
       let livePass = true;
       let liveReason: string | undefined;
@@ -148,8 +152,9 @@ export class PromotionEngine {
       // not evidence the rule is bad, so the candidate is not quarantined.
       if (!this.enabled) {
         if (applied) {
+          // Opt-out, not a bad rule: undo the provisional apply in memory. Disk
+          // still holds the pre-promotion set from before the gate.
           this.registry.rollback();
-          try { this.registry.save(this.configDir, false); } catch { /* ignore */ }
           this.interceptor?.syncPatterns();
         }
         results.push({ id, status: 'skipped', reason: 'disabled' });
@@ -157,15 +162,20 @@ export class PromotionEngine {
       }
 
       if (livePass) {
+        try { this.registry.save(this.configDir); } catch { /* fail open */ }
         this.state.promote(id, this.registry.current().hash);
         results.push({ id, status: 'promoted' });
       } else {
         if (this.rollbackOnFailure && applied) {
+          // Disk already holds the pre-promotion known-good set, so undoing in
+          // memory is enough; no write is needed and rules.prev.json stays the
+          // older good set for the next boot's heal.
           this.registry.rollback();
-          // Keep rules.prev.json as the pre-promotion known-good set: rotating
-          // the rejected ruleset in would let the next boot's heal restore it.
-          try { this.registry.save(this.configDir, false); } catch { /* ignore */ }
           this.interceptor?.syncPatterns();
+        } else if (applied && !this.rollbackOnFailure) {
+          // Deliberately keeping a rule that failed the live gate: nothing was
+          // written before the gate, so persist the kept set now.
+          try { this.registry.save(this.configDir, false); } catch { /* fail open */ }
         }
         if (!liveReason || !TRANSIENT_LIVE_FAILURES.has(liveReason)) {
           this.state.quarantine(id, liveReason ?? 'live-gate');
