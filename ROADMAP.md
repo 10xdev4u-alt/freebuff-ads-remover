@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-03 (Wave 285; Freebuff 0.0.205).
+Last updated: 2026-12-03 (Wave 286; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2926,6 +2926,24 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `section2-network-truth` is the RED before the source change (`Number of
       calls: 0`). No new test file; the corrected contract test is the
       regression. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 286 — A re-injected dashboard keeps exporting live data
+- [x] `fix(dashboard): share the newest snapshot across page closures` — the
+      page client stores the snapshot in a closure-local `let latest`, and
+      `install()` adopts an existing host without re-wiring its export
+      listeners. A config hot-reload or `did-finish-load` re-runs the stored
+      injection in the same document: the new closure adopts the host, but the
+      Export buttons still call the first closure's `downloadLog`, which reads
+      its own `latest`, frozen at the pre-re-injection snapshot (or `null`).
+      The badge and panel keep updating because the new closure's `update()`
+      drives them, so the defect is silent: the Paper Trail export omits every
+      block after the re-injection, and produces no download at all if no push
+      landed before it. `latest` now lives on the shared `ShieldState`, so
+      `update()` in any closure feeds whichever listener fires, and `unmount()`
+      clears it with the state. `tests/dashboard-export.test.ts` evaluates the
+      client a second time in the same document, updates both closures, and
+      clicks Export; it expects `B`, not `A` (RED: `expected 'A' to be 'B'`).
+      No `AD_ENDPOINTS` or page-API change.
 
 ---
 
