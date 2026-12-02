@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { mkdirSync, writeFileSync, renameSync, rmSync } from 'node:fs';
-import { loadConfig, watchConfig, getConfigDir } from './config.js';
+import { loadConfig, watchConfig, getConfigDir, type Config } from './config.js';
 import { Logger } from './logger.js';
 import { AdInterceptor } from './interceptor.js';
 import { CssInjector } from './css-injector.js';
@@ -66,9 +66,46 @@ let unwatchConfig: (() => void) | null = null;
 let runtimeVerifier: RuntimeVerifier | null = null;
 let ghostRuntime: GhostRuntime | null = null;
 let verifyService: VerifyServiceHandle | null = null;
+let verifyServiceStarting = false;
+let verifyServiceWanted = false;
 let verifyTimer: ReturnType<typeof setTimeout> | null = null;
 let promotionEngine: PromotionEngine | null = null;
 const crashGuard = createCrashGuard();
+
+// Boot and live reload both route through here. `verify.enabled` used to be
+// read once at construction, so disabling left the loopback server (and its
+// token) serving /report and /export until quit, and enabling started nothing
+// until restart.
+function syncVerifyService(config: Config, blockLog: BlockLog): void {
+  verifyServiceWanted = config.verify.enabled;
+  if (!config.verify.enabled) {
+    const svc = verifyService;
+    verifyService = null;
+    if (svc) void svc.close().catch(() => {});
+    return;
+  }
+  if (verifyService || verifyServiceStarting) return;
+  const verifier = runtimeVerifier;
+  const log = logger;
+  if (!verifier || !log) return;
+  verifyServiceStarting = true;
+  void startVerifyService(
+    { enabled: true, port: config.verify.port, tokenPath: (getConfigDir() + '/verify.json') },
+    verifier,
+    log,
+    loadPackageVersion(),
+    blockLog,
+  ).then((h) => {
+    verifyServiceStarting = false;
+    if (!h) return;
+    // A reload may have disabled verification while the socket was binding.
+    if (!verifyServiceWanted) { void h.close().catch(() => {}); return; }
+    verifyService = h;
+  }).catch((e: unknown) => {
+    verifyServiceStarting = false;
+    log.warn('Verify service failed', e);
+  });
+}
 
 // Machine-readable proof that activate() reached its success path. The load
 // marker in app.asar only shows the loader was present; the launcher's
@@ -171,16 +208,7 @@ export function activate(session?: unknown, electronApi?: ElectronApi): boolean 
         }
       };
       attachAll();
-      if (config.verify.enabled) {
-        void startVerifyService(
-          { enabled: true, port: config.verify.port, tokenPath: (getConfigDir() + '/verify.json') },
-          runtimeVerifier,
-          logger,
-          loadPackageVersion(),
-          blockLog,
-          // eslint-disable-next-line @typescript-eslint/use-unknown-in-catch-callback-variable
-        ).then((h) => { verifyService = h; }).catch((e) => logger?.warn('Verify service failed', e));
-      }
+      syncVerifyService(config, blockLog);
       if (config.verify.runOnBoot) {
         verifyTimer = setTimeout(() => {
           if (!runtimeVerifier) return;
@@ -213,6 +241,7 @@ export function activate(session?: unknown, electronApi?: ElectronApi): boolean 
       });
       ghostRuntime?.updateConfig(newConfig.ghost);
       dashboard?.setEnabled(newConfig.dashboard);
+      syncVerifyService(newConfig, blockLog);
       runtimeVerifier?.updateConfig({
         timeoutMs: newConfig.verify.timeoutMs,
         probeRoutes: newConfig.verify.probeRoutes,
@@ -255,6 +284,8 @@ export function deactivate(): void {
     electronHook = null;
     runtimeVerifier = null;
     verifyService = null;
+    verifyServiceStarting = false;
+    verifyServiceWanted = false;
     verifyTimer = null;
     interceptor = null;
     cssInjector = null;

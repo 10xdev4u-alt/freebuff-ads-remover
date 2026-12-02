@@ -75,9 +75,12 @@
 - const `runtimeVerifier`
 - const `ghostRuntime`
 - const `verifyService`
+- const `verifyServiceStarting`
+- const `verifyServiceWanted`
 - const `verifyTimer`
 - const `promotionEngine`
 - const `crashGuard`
+- function `syncVerifyService`
 - function `loadReceiptPath`
 - function `clearLoadReceipt`
 - function `writeLoadReceipt`

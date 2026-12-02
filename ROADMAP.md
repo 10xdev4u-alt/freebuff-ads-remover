@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 244; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 245; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.8/95.2/91.4/96.1.
+      lines/functions/branches/statements, and the suite holds 97.7/94.8/91.3/96.0.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -2235,6 +2235,17 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `--key` > `FEED_PUBLIC_KEY` > config. `tests/cli.test.ts` pins the
       config-only key and the divergent maxRules. No `AD_ENDPOINTS` or
       page-API change.
+
+### Wave 245 — Verify service follows live config
+- [x] `fix(bootstrap): start and stop verify on reload` — `verify.enabled` was
+      read once when the service was constructed. Disabling it left the
+      loopback server and its token serving `/report` and `/export` until
+      quit; enabling it started nothing until restart, even though the same
+      watcher already hot-reloads the verifier's timeouts and routes. Boot and
+      reload now share an idempotent sync: disable closes the handle, enable
+      starts it, and a bind that resolves after the user disabled it closes
+      itself. `tests/verify-service-reload.test.ts` mocks the service and pins
+      both directions. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
