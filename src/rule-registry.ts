@@ -144,11 +144,29 @@ export class RuleRegistry {
 }
 
 /**
+ * A promotion snapshots the whole effective registry into rules.json. That
+ * snapshot freezes the selectors of the release that wrote it, so a later
+ * release that tightens or adds a selector can never reach it: this function
+ * starts from the file, not from baseRuleSet(). Rebase the surfaces the shipped
+ * list knows on the current shipped selectors; extra surface keys and the saved
+ * endpoint/host rules survive, and the deltas below are re-applied on top (a
+ * feed that dropped a selector keeps it dropped).
+ */
+function rebaseShippedSelectors(rs: RuleSet): RuleSet {
+  const selectors: Record<string, string[]> = { ...rs.selectors };
+  for (const [surface, shipped] of Object.entries(AD_CSS_SELECTORS)) {
+    selectors[surface] = [...shipped];
+  }
+  return { ...rs, selectors, hash: hashRuleSet({ endpoints: rs.endpoints, hosts: rs.hosts, selectors }) };
+}
+
+/**
  * The rule set production actually uses: saved rules plus shipped, user and
  * feed deltas. Both bootstrap and the replay gate must see the same set.
  */
 export function loadEffectiveRegistry(configDir: string, shippedPath?: string): RuleRegistry {
-  const registry = RuleRegistry.load(configDir) ?? new RuleRegistry();
+  const saved = RuleRegistry.load(configDir);
+  const registry = saved ? new RuleRegistry(rebaseShippedSelectors(saved.current())) : new RuleRegistry();
   const shipped = shippedPath ?? path.join(__dirname, '..', 'config', 'generated-rules.json');
   for (const file of [
     shipped,
