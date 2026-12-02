@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 277; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 278; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.9/94.8/91.5/96.1.
+      lines/functions/branches/statements, and the suite holds 97.9/94.8/91.6/96.1.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -2769,6 +2769,22 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       and expects exit 1 with no output file (RED: exit 0 and a published
       page); the XSS fixture now uses a current timestamp so it still exercises
       HTML escaping. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 278 — Dashboard groups proposal ids under one route
+- [x] `fix(dashboard): roll proposal resource ids into one endpoint row` — the
+      v1 prefix matcher records the resolved route, so
+      `/api/v1/ads/proposal/<opaque-id>` becomes a `byEndpoint` key of its own.
+      The dashboard's Top endpoints panel then rendered one row per proposal
+      with the opaque id as the name (the label is the last path segment), and
+      six proposal hits could fill the top-six list and hide the routes that
+      actually repeat. `endpointRoute()` now collapses
+      `/api/ad/proposal/<rest>` onto `/api/ad/proposal`; `renderEndpoints`
+      sums counts per collapsed route before sorting and truncating, and
+      `endpointLabel` labels the collapsed route. Recording, block logs, and
+      outcome receipts are unchanged. `tests/dashboard-endpoints.test.ts`
+      feeds one bare proposal count plus two ids (1 + 1 + 2) and expects a
+      single `proposal` row with `4` (RED: three rows). No `AD_ENDPOINTS` or
+      page-API change.
 
 ---
 

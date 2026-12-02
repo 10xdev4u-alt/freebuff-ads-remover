@@ -73,6 +73,19 @@ describe('top blocked endpoints', () => {
     expect(found.map((r) => r.querySelector('.endpoint-count')?.textContent)).toEqual(['5', '5', '3', '1']);
   });
 
+  it('rolls a v1 proposal id back under the proposal route', () => {
+    api().update(emptySnapshot({
+      '/api/ad/proposal': 1,
+      '/api/ad/proposal/aaa111': 1,
+      '/api/ad/proposal/bbb222': 2,
+    }));
+    const found = rows();
+    expect(found).toHaveLength(1);
+    expect(found[0]?.getAttribute('data-endpoint')).toBe('/api/ad/proposal');
+    expect(found[0]?.querySelector('.endpoint-name')?.textContent).toBe('proposal');
+    expect(found[0]?.querySelector('.endpoint-count')?.textContent).toBe('4');
+  });
+
   it('truncates to the top six endpoints', () => {
     const byEndpoint = Object.fromEntries(
       Array.from({ length: 9 }, (_, i) => [`/api/ad/e${String(9 - i)}`, 9 - i]),
