@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { verifyManifest } from '../dist/feed.js';
 import { hashRuleSet } from '../dist/rule-registry.js';
+import { isFirstPartyHost } from '../dist/candidates.js';
+import { hasProtectedCollision } from '../dist/protected-routes.js';
 import { RECEIPT_MAX_AGE_MS } from './lib/live-receipt.mjs';
 
 // Same skew budget as scripts/release-gate.mjs, so a runner clock a few
@@ -180,6 +182,21 @@ const merged = {
   source: `feed:${entries.map((e) => e.healHash).join(',')}`,
   healHash: entries.map((e) => e.healHash).join(','),
 };
+// A valid signature proves who signed the manifest, not that the rules are
+// safe to install. Mirror the publisher's delta gate so a compromised signer
+// cannot make clients block Freebuff's own control routes or hosts.
+if (hasProtectedCollision(addEndpoints)) {
+  console.error('feed manifest protected-route-collision');
+  process.exit(1);
+}
+const hostCollision = addHosts.some((h) => {
+  const bare = h.trim().toLowerCase();
+  return isFirstPartyHost(bare) || bare.includes('/') || bare.includes('?');
+});
+if (hostCollision) {
+  console.error('feed manifest protected-host-collision');
+  process.exit(1);
+}
 // The daily publisher re-emits identical rules under a fresh run number, so
 // "applied" does not imply "changed". Rotating last-good on a no-op apply
 // snapshots the current rules onto themselves; the next rollback then restores
