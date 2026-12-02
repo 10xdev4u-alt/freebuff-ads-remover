@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 274; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 275; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.8/94.7/91.5/96.1.
+      lines/functions/branches/statements, and the suite holds 97.9/94.8/91.5/96.1.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -2710,6 +2710,28 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `tests/audit-delta-check.test.ts` seeds a baseline with
       `/api/v1/cloud/skills` and a delta of `/api/v1/cloud` (RED:
       `expected [] to include '…'`). No `AD_ENDPOINTS` or page-API change.
+
+### Wave 275 — Ghost Mode arms its IPC guard before the host registers handlers
+- [x] `fix(ghost): prearm the IPC guard at module load` — the packaged loader
+      requires `dist/bootstrap.js` at the top of `electron/main.cjs`, but the
+      Ghost runtime was constructed and activated inside `app.whenReady()`.
+      The rest of `main.cjs` finishes first, registering every `ipcMain.on` /
+      `ipcMain.handle` handler on the original object; `wrapIpcMain` only
+      patches methods for future registrations and cannot reach listeners
+      Electron already holds. Every host IPC payload therefore crossed
+      unscrubbed while Ghost Mode reported `active: true` — a silent privacy
+      failure, not a crash. `GhostRuntime.prearm(ipc)` now installs the guard
+      synchronously at module tail, before `main.cjs` resumes. The rule
+      resolver returns an empty rule set while disabled, so an opt-out install
+      is a pass-through, and `updateConfig` no longer uninstalls on disable:
+      a later enable reaches handlers registered while Ghost was off. A new
+      `tests/ghost-ipc-arming.test.ts` loads the real `bootstrap.js` with a
+      non-resolving `whenReady`, registers a host handler, and asserts the
+      nested `ctx.slotId` is redacted; a second case prearms disabled, enables,
+      disables, and checks the payload at each step (RED: `rt.prearm is not a
+      function`, payload arrived as `SECRET`). `tests/ghost-extra.test.ts`
+      updates the disable assertion from "uninstalled" to "installed but
+      pass-through", which is the new contract.
 
 ---
 
