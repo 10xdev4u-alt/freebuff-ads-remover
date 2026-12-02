@@ -123,7 +123,12 @@ export class ShadowCapture {
     const prefix = path.basename(this.currentFile()) + '.';
     for (const name of names) {
       if (!name.startsWith(prefix)) continue;
-      const index = Number(name.slice(prefix.length));
+      // Only decimal segment names are ours. Number() would also accept
+      // '1e2', '0x10' and '+7', deleting unrelated files in a captureDir the
+      // user chose.
+      const suffix = name.slice(prefix.length);
+      if (!/^\d+$/.test(suffix)) continue;
+      const index = Number(suffix);
       if (!Number.isInteger(index) || index < this.config.maxFiles) continue;
       try { fs.rmSync(path.join(this.dir, name), { force: true }); } catch { /* ignore */ }
     }

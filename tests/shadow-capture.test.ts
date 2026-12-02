@@ -100,6 +100,23 @@ describe('ShadowCapture', () => {
     expect(indexes.filter((index) => index >= 5)).toEqual([]);
   });
 
+  it('does not delete non-segment suffixes that Number() would parse', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sc-mf-suffix-'));
+    // captureDir is user-configurable; only decimal segment names are ours.
+    const foreign = ['capture.jsonl.1e2', 'capture.jsonl.0x10', 'capture.jsonl.+7', 'capture.jsonl.notes'];
+    for (const name of foreign) fs.writeFileSync(path.join(tmp, name), 'keep\n');
+    fs.writeFileSync(path.join(tmp, 'capture.jsonl.1'), '{"v":1}\n');
+    const sc = new ShadowCapture({ enabled: true, captureDir: tmp, maxFileBytes: 400, maxFiles: 1 });
+    const entry = {
+      method: 'GET', path: `/${'x'.repeat(240)}`, originHash: 'h', session: 's',
+      decision: { blocked: false }, ms: 0,
+    };
+    for (let i = 0; i < 30; i++) sc.record({ at: i, ...entry });
+
+    const left = fs.readdirSync(tmp).filter((name) => name.startsWith('capture.jsonl.'));
+    expect(left.sort()).toEqual([...foreign].sort());
+  });
+
   it('dryRun flag', () => {
     const sc = new ShadowCapture({ enabled: true, dryRun: true });
     expect(sc.isDryRun()).toBe(true);

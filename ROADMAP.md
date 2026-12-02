@@ -2394,8 +2394,10 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       Pruning now scans the capture directory and removes every numeric
       segment index `>= maxFiles`, keeping the valid `1..maxFiles-1` ring.
       `tests/shadow-capture.test.ts` pins the inherited `.1` and the 20 → 5
-      case (RED: `['capture.jsonl.1']` and `[11..19]` retained). No
-      `AD_ENDPOINTS` or page-API change.
+      case (RED: `['capture.jsonl.1']` and `[11..19]` retained), plus a
+      non-segment guard: only decimal suffixes are pruned, so `1e2`, `0x10`
+      and `+7` files in a user-chosen capture dir survive (RED: three foreign
+      files deleted). No `AD_ENDPOINTS` or page-API change.
 
 ---
 
