@@ -129,7 +129,7 @@ export class ElectronHook {
         electronApi.app,
         getAllWebContents,
         this.logger,
-        loadConfig().cssFallbackHosted,
+        this.config.cssFallbackHosted,
       );
       void this.cssInjector.activate(this.cssTarget);
       this.scriptTarget = new WebContentsScriptTarget(electronApi.app, getAllWebContents, this.logger);
@@ -151,6 +151,9 @@ export class ElectronHook {
    */
   updateConfig(config: Config): void {
     this.config = config;
+    // cssFallbackHosted gates the CSS target, which otherwise keeps the value
+    // it was constructed with until the app restarts.
+    this.cssTarget?.setAllowHosted(config.cssFallbackHosted);
     this.domRemoval = config.domRemoval;
     if (!this.hookActive || !this.scriptTarget) return;
     const teardown = 'window.__farBuffDomArmor&&window.__farBuffDomArmor.teardown();';

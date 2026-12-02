@@ -46,13 +46,18 @@ export class WebContentsCssTarget implements CssInjectionTarget {
     private readonly app: ElectronAppLike,
     private readonly getAllWebContents: (() => unknown[]) | null,
     private readonly logger: Logger,
-    private readonly allowHosted = false,
+    private allowHosted = false,
   ) {
     this.onCreated = (_event: unknown, contents: unknown): void => {
       this.watch(contents);
     };
     this.app.on('web-contents-created', this.onCreated);
     this.adoptAll();
+  }
+
+  /** Rescope hosted-workspace eligibility for the next injection pass. */
+  setAllowHosted(allowHosted: boolean): void {
+    this.allowHosted = allowHosted;
   }
 
   insertCSS(css: string): Promise<string> {

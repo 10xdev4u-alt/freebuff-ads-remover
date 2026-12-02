@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 252; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 253; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2343,6 +2343,20 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `tests/feed.test.ts` replays good → bad → identical republish → rollback
       and asserts last-good and the restored rules stay on the good feed (RED:
       last-good became `['/api/ad/bad']`). No `AD_ENDPOINTS` or page-API change.
+
+### Wave 253 — Hosted CSS fallback follows live config
+- [x] `fix(css): apply hosted fallback on reload` — `WebContentsCssTarget`
+      captured `cssFallbackHosted` in a readonly constructor field and the
+      reload handler never re-scoped it, so the hosted workspace kept — or
+      kept lacking — the CSS fallback until the app restarted, contradicting
+      the documented live-reload behavior in both directions. The gate is now
+      mutable behind `setAllowHosted()`, `ElectronHook.updateConfig` applies
+      the reloaded value before the queued CSS reapply runs, and construction
+      uses the injected config instead of a second disk read.
+      `tests/bootstrap-extra.test.ts` saves the flag through the real watcher
+      against a hosted `webContents` and asserts sheets go from zero to one
+      (RED: `expected 0 to be greater than 0`). No `AD_ENDPOINTS` or page-API
+      change.
 
 ---
 

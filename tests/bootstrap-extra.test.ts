@@ -220,4 +220,35 @@ describe('bootstrap extra', () => {
       run.mockRestore();
     }
   });
+
+  it('applies cssFallbackHosted to the hosted workspace on a live config reload', async () => {
+    fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ cssFallback: true, cssFallbackHosted: false }));
+    const inserted: string[] = [];
+    const hosted = {
+      getType: () => 'window',
+      getURL: () => 'https://freebuff.com/?thread=abc',
+      isDestroyed: () => false,
+      insertCSS: (css: string) => {
+        inserted.push(css);
+        return Promise.resolve(`css-${String(inserted.length)}`);
+      },
+      removeInsertedCSS: () => Promise.resolve(),
+      on: () => undefined,
+    };
+    const app = {
+      whenReady: () => Promise.resolve(),
+      on: () => undefined,
+      removeListener: () => undefined,
+      getPath: () => dir,
+    };
+    const { session } = fakeSession();
+    expect(activate(session, { app, webContents: { getAllWebContents: () => [hosted] } } as any)).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    // cssFallbackHosted is off: the hosted origin must get no sheet.
+    expect(inserted).toHaveLength(0);
+
+    // The same save path a user takes; the watcher must re-scope the target.
+    fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ cssFallback: true, cssFallbackHosted: true }));
+    await vi.waitFor(() => { expect(inserted.length).toBeGreaterThan(0); }, { timeout: 3000 });
+  });
 });
