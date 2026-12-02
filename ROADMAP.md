@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 273; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 274; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2693,6 +2693,23 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       asserts the file keeps the origin/path but contains neither the session
       value nor the email query parameter (RED: the file contained `SECRET`).
       No `AD_ENDPOINTS` or page-API change.
+
+### Wave 274 — Delta gate rejects prefixes of baseline non-ad routes
+- [x] `fix(audit): reject delta prefixes of baseline non-ad routes` — the
+      `generated-rules` cross-check compared each delta endpoint to baseline
+      non-ad routes by normalized equality, while the runtime matcher blocks
+      by substring (`cu.includes(cp)`). A hand-edited delta of
+      `/api/v1/cloud` therefore passed `audit:deltas` — and `farbuff gate` —
+      and then blocked `/api/v1/cloud/skills`, `/history`, `/projects`, and the
+      credentials route, all of which the baseline classifies as non-ads.
+      Wave 156 added case/duplicate-slash normalization but still used
+      equality, and the shared protected-route guard only knows
+      `CORE_ROUTES`/`PROTECTED_ROUTES`, not the baseline. The cross-check now
+      flags an endpoint when it is a substring of a baseline non-ad route,
+      mirroring the runtime. Exact and normalized variants still match.
+      `tests/audit-delta-check.test.ts` seeds a baseline with
+      `/api/v1/cloud/skills` and a delta of `/api/v1/cloud` (RED:
+      `expected [] to include '…'`). No `AD_ENDPOINTS` or page-API change.
 
 ---
 
