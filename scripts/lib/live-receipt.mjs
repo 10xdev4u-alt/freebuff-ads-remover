@@ -3,6 +3,12 @@
 // the very gate that is supposed to trust the page.
 export const RECEIPT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
+// Clock-skew allowance shared with release-gate and check-runtime-load: a
+// receipt a few minutes ahead is drift, not forgery. Without a lower bound a
+// negative age satisfies the upper bound forever, so a future timestamp would
+// publish as proof while the gate rejects the same file.
+export const RECEIPT_MAX_FUTURE_MS = 5 * 60 * 1000;
+
 // NaN for a missing or unparseable timestamp, so a freshness check cannot be
 // skipped by omitting or garbling the field.
 export function receiptAgeMs(at, now = Date.now()) {
@@ -12,5 +18,5 @@ export function receiptAgeMs(at, now = Date.now()) {
 
 export function isFreshReceipt(at, now = Date.now()) {
   const age = receiptAgeMs(at, now);
-  return Number.isFinite(age) && age <= RECEIPT_MAX_AGE_MS;
+  return Number.isFinite(age) && age <= RECEIPT_MAX_AGE_MS && age >= -RECEIPT_MAX_FUTURE_MS;
 }

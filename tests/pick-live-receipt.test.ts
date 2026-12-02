@@ -23,7 +23,7 @@ describe('pick-live-receipt HTML output', () => {
       fs.mkdirSync(receiptsDir, { recursive: true });
       const payloadVersion = '0.0.999</pre><script>window.PWNED=1</script><pre>';
       const receipt = {
-        at: '2099-01-01T00:00:00.000Z',
+        at: new Date(Date.now() - 60 * 1000).toISOString(),
         payloadVersion,
         pass: true,
         gate: { pass: true },
@@ -57,6 +57,30 @@ describe('pick-live-receipt HTML output', () => {
       fs.mkdirSync(receiptsDir, { recursive: true });
       fs.writeFileSync(path.join(receiptsDir, 'live-stale.json'), JSON.stringify({
         at: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
+        pass: true,
+        gate: { pass: true },
+        provenance: 'live-e2e',
+        probes: 5,
+      }));
+      const out = path.join(root, 'proof', 'index.html');
+      const run = spawnSync(process.execPath, [script, '--receipts', receiptsDir, '--out', out], { encoding: 'utf8' });
+      expect(run.status).toBe(1);
+      expect(run.stderr).toContain('no fresh passing live-e2e receipt');
+      expect(fs.existsSync(out)).toBe(false);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('refuses to publish a passing receipt dated in the future', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'proof-future-'));
+    try {
+      const receiptsDir = path.join(root, 'receipts');
+      fs.mkdirSync(receiptsDir, { recursive: true });
+      // A future `at` has a negative age, so the 7-day upper bound alone
+      // treats it as fresh forever. release-gate already rejects it.
+      fs.writeFileSync(path.join(receiptsDir, 'live-future.json'), JSON.stringify({
+        at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
         pass: true,
         gate: { pass: true },
         provenance: 'live-e2e',
