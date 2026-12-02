@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-03 (Wave 281; Freebuff 0.0.205).
+Last updated: 2026-12-03 (Wave 282; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2849,6 +2849,24 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       only the new selector is removed (RED: `first.stats.passes` was 2). It
       also tears the new instance down and asserts the old selector is left
       alone. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 282 — Config hot reload follows a symlinked config.json
+- [x] `fix(config): watch the symlink target's directory too` — `watchConfig()`
+      watched only `getConfigDir(profileId)` and accepted only the literal
+      filename `config.json`. When `config.json` is a symlink to a file in
+      another directory (the normal dotfiles-manager layout), writing through
+      the link lands on the target inode in the target's directory. Inotify
+      reports the event there, so the watch on the config dir never fired and
+      live reload silently stopped working while the README and dashboard both
+      promise it. The watcher now resolves `realpathSync(configPath)`, watches
+      the real target directory as well, and accepts either the link name or
+      the target basename; both watchers close together. A missing link target
+      leaves the original single-directory watch, which is still where
+      `loadConfig` materializes a default file.
+      `tests/config-profile-watch.test.ts` points `config.json` at a file in a
+      separate temp dir, edits it through the link, and expects the callback to
+      see the new `logLevel` (RED: `expected [] to include 'debug'`). No
+      `AD_ENDPOINTS` or page-API change.
 
 ---
 
