@@ -362,4 +362,27 @@ describe('runtime promotion branches', () => {
     expect(engine.stateStore().promotedCount()).toBe(1);
     expect(engine.stateStore().isPromoted('route:/api/ad/live')).toBe(true);
   });
+
+  it('keeps a promotion whose encoded id matches a decoded endpoint', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-promo-encoded-'));
+    const registry = new RuleRegistry();
+    registry.apply({ addEndpoints: ['/api/ad/Alpha'], addSelectors: {}, source: 'test' });
+    const engine = new PromotionEngine({
+      promoteAfter: 99,
+      enabled: true,
+      registry,
+      statePath: path.join(tmp, 'shield-state.json'),
+      corpusDir,
+      configDir: tmp,
+      maxPromotedRules: 1,
+    });
+    engine.beginLaunch();
+    engine.observe('route:/api/ad/%41lpha');
+    engine.stateStore().promote('route:/api/ad/%41lpha');
+
+    await engine.tick();
+
+    expect(engine.stateStore().isPromoted('route:/api/ad/%41lpha')).toBe(true);
+    expect(engine.canPromote()).toBe(false);
+  });
 });

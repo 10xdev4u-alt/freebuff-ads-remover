@@ -2310,7 +2310,12 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       so enough drift stopped promotion for unrelated candidates too.
       `ShieldStateStore.reconcilePromotions()` now drops entries whose route is
       absent from the live registry at the start of every tick; a still-live
-      promotion is kept. `tests/promotion.test.ts` pins both directions.
+      promotion is kept. Candidates are minted from raw miss paths, so the
+      membership check runs the same `matchableRoute` decode that
+      `synthesizeDelta` applies, or an encoded id such as
+      `route:/api/ad/%41lpha` would be pruned from `/api/ad/Alpha` and
+      re-promoted (or quarantined) on the next tick.
+      `tests/promotion.test.ts` pins both directions and the encoded-id case.
       No `AD_ENDPOINTS` or page-API change.
 
 ---

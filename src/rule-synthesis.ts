@@ -7,7 +7,7 @@ export interface AuditGap { route?: string; host?: string; selector?: string; su
  * matchRoute compares it against. Absolute URLs stay verbatim because
  * canonicalize() re-encodes both sides for them.
  */
-function matchableRoute(route: string): string {
+export function matchableRoute(route: string): string {
   if (route.includes('://')) return route;
   try { return decodeURIComponent(route); } catch { return route; }
 }
