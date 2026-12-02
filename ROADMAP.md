@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 253; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 254; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2357,6 +2357,20 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       against a hosted `webContents` and asserts sheets go from zero to one
       (RED: `expected 0 to be greater than 0`). No `AD_ENDPOINTS` or page-API
       change.
+
+### Wave 254 — Healed misses are not replay false positives
+- [x] `fix(replay): skip unblocked ad-shaped captures` — `replay()` bucketed
+      every entry with `blocked:false` and no `endpoint` as a control, but the
+      interceptor writes exactly that shape to `miss-log.jsonl` for an
+      ad-shaped request the rules missed, and discovery proposes it as a
+      candidate. A capture older than a feed heal or promotion was therefore
+      scored against the healed registry: the now-blocked route became a
+      `falsePositives` entry and a working shield reported
+      `precision:0.5, pass:false, exit 1`. Replay now skips those entries
+      using the same `classifyRoute().candidate || isAdRoute()` predicate the
+      interceptor used. `tests/replay.test.ts` pins the healed-miss capture and
+      a real control (RED: `controls: 2` vs `1`). No `AD_ENDPOINTS` or
+      page-API change.
 
 ---
 

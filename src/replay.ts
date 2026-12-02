@@ -3,6 +3,8 @@
  * Pure: takes capture entries + a matcher → report. No Electron, no IO.
  */
 import type { ShadowEntry } from './shadow-capture.js';
+import { classifyRoute } from './candidates.js';
+import { isAdRoute } from './ad-heuristics.js';
 
 export interface ReplayMatcher {
   /** Returns true if the URL/path should be blocked. */
@@ -32,6 +34,11 @@ export function replay(entries: ShadowEntry[], matcher: ReplayMatcher, opts?: { 
     // Dry-run captures deliberately record blocked:false for ads; the endpoint
     // marker is set on every ad decision and never on controls.
     const wasAd = e.decision.blocked || Boolean(e.decision.endpoint);
+    // An ad-shaped request the active rules did not block is a miss — the
+    // interceptor writes it to miss-log and discovery proposes it — not a
+    // control. Counting it here makes the heal that later blocks it look like
+    // a precision regression on every capture older than the registry.
+    if (!wasAd && (classifyRoute(e.path).candidate || isAdRoute(e.path))) continue;
     // Host-rule blocks are only reproducible with the host the capture
     // recorded in decision.endpoint; the scrubbed origin hash cannot recover it.
     const candidateBlocks = matcher.isBlocked(e.path, e.decision.endpoint);
