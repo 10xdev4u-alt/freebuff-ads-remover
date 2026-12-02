@@ -7,6 +7,7 @@ import { loadConfig, getConfigDir, getConfigPath, resolveConfigValues } from './
 import { AdInterceptor } from './interceptor.js';
 import { Logger } from './logger.js';
 import { replay } from './replay.js';
+import { readCaptureLines } from './shadow-capture.js';
 import { discover } from './discovery.js';
 import { runGate } from './gate.js';
 import { loadCorpus, verifyCorpus } from './corpus.js';
@@ -133,7 +134,7 @@ function cmdReplay(flags: Record<string, string | boolean>): number {
     console.error('Usage: farbuff replay --capture <file>');
     return 2;
   }
-  const lines = fs.readFileSync(capturePath, 'utf8').trim().split('\n').filter(Boolean);
+  const lines = readCaptureLines(capturePath);
   const entries = lines.map((l) => JSON.parse(l) as unknown);
   const config = loadConfig();
   const logger = new Logger('error', false);
@@ -170,7 +171,7 @@ function cmdDiscover(flags: Record<string, string | boolean>): number {
     console.error('Usage: farbuff discover --capture <file>');
     return 2;
   }
-  const lines = fs.readFileSync(capturePath, 'utf8').trim().split('\n').filter(Boolean);
+  const lines = readCaptureLines(capturePath);
   const entries = lines.map((l) => JSON.parse(l) as unknown);
   const minCount = Number(flags['min-count'] ?? 3);
   const cands = discover(entries as never, minCount);

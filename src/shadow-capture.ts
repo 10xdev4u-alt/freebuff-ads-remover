@@ -50,6 +50,23 @@ const DEFAULTS: ShadowConfig = {
   captureControls: true,
 };
 
+/**
+ * Parse capture lines, skipping only malformed ones. A crash mid-append
+ * leaves a torn tail, and replay/discover must still read the records before
+ * it instead of aborting the whole file.
+ */
+export function readCaptureLines(filePath: string): string[] {
+  let raw = '';
+  try { raw = fs.readFileSync(filePath, 'utf8'); } catch { return []; }
+  return raw.split('\n').filter((line) => {
+    if (!line.trim()) return false;
+    try {
+      const parsed = JSON.parse(line) as unknown;
+      return parsed !== null && typeof parsed === 'object';
+    } catch { return false; }
+  });
+}
+
 export class ShadowCapture {
   private config: ShadowConfig;
   private dir: string;
@@ -80,11 +97,28 @@ export class ShadowCapture {
       if (size + Buffer.byteLength(line) > this.config.maxFileBytes) {
         this.rotate();
       }
-      fs.appendFileSync(this.currentFile(), line);
+      // A crash mid-append leaves a tail with no newline. Appending directly
+      // onto it fuses the new record into the corrupt line, so the record is
+      // invisible to replay and the fused line can break every later read.
+      fs.appendFileSync(this.currentFile(), this.truncatedTail() ? '\n' + line : line);
       this.enforceCap();
     } catch {
       /* best-effort; never throw */
     }
+  }
+
+  private truncatedTail(): boolean {
+    try {
+      const file = this.currentFile();
+      const { size } = fs.statSync(file);
+      if (size === 0) return false;
+      const fd = fs.openSync(file, 'r');
+      try {
+        const last = Buffer.alloc(1);
+        fs.readSync(fd, last, 0, 1, size - 1);
+        return last[0] !== 0x0a;
+      } finally { fs.closeSync(fd); }
+    } catch { return false; }
   }
 
   private currentFile(): string {

@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 260; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 261; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2457,6 +2457,22 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       only the UI tab executes (RED: `expected "vi.fn()" to not be called at
       all, but actually been called 1 times`, both files). No `AD_ENDPOINTS` or
       page-API change.
+
+### Wave 261 — A torn capture tail no longer breaks replay
+- [x] `fix(capture): keep replay working after a torn tail` — `capture.jsonl`
+      was the last JSONL writer without the crash-tail guard from Waves 211 and
+      247: `record()` appended at EOF, so a crash mid-append fused the next
+      record into the torn line. Both readers (`farbuff replay` and
+      `farbuff discover`) then parsed the whole file up front, so one torn byte
+      made the entire capture abort with `SyntaxError` and exit 1 — the exact
+      artifact Shadow Replay exists to read after a crash. `record()` now
+      re-establishes the line boundary first, and `readCaptureLines()` skips
+      only malformed lines instead of throwing. `tests/shadow-capture.test.ts`
+      seeds a torn tail and asserts the next record starts a parseable line
+      (RED: `expected [ Array(1) ] to have a length of 2 but got 1`);
+      `tests/cli-export.test.ts` replays a valid record followed by a torn tail
+      (RED: `SyntaxError: Expected ',' or '}' after property value`). No
+      `AD_ENDPOINTS` or page-API change.
 
 ---
 
