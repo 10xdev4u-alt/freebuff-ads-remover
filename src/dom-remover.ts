@@ -32,7 +32,9 @@ export function buildDomRemoverScript(options: DomRemoverOptions): string {
   window[GUARD] = true;
   var selectors = ${selectors};
   var debug = ${debug};
-  var combined = selectors.join(',');
+  // The DOM self-test (buildDomProbeScript) tags its canaries with this value.
+  // Keep it matchable or the probe can only ever report pass:false.
+  var combined = selectors.concat(['[data-ad-surface="far-canary"]']).join(',');
   var rafPending = false;
   var rafId = null;
   var observers = [];
