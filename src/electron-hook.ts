@@ -91,7 +91,9 @@ export class ElectronHook {
       this.onCreateContents = (_event: unknown, contents: unknown): void => {
         this.hookContentsSession(contents);
       };
-      this.onCreateSession = (_event: unknown, session: unknown): void => {
+      // Electron's `session-created` is emitted without an event argument
+      // (unlike most app events), so the Session is the first parameter.
+      this.onCreateSession = (session: unknown): void => {
         this.hookSession(session);
       };
       electronApi.app.on('web-contents-created', this.onCreateContents);
