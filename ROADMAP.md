@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-03 (Wave 282; Freebuff 0.0.205).
+Last updated: 2026-12-03 (Wave 283; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.9/94.8/91.6/96.1.
+      lines/functions/branches/statements, and the suite holds 97.9/94.6/91.6/96.1.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -2867,6 +2867,26 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       separate temp dir, edits it through the link, and expects the callback to
       see the new `logLevel` (RED: `expected [] to include 'debug'`). No
       `AD_ENDPOINTS` or page-API change.
+
+### Wave 283 — A CSS insert that lands before load is withdrawn, not orphaned
+- [x] `fix(css): withdraw tracked sheets before a load re-inject` —
+      `WebContentsCssTarget` re-injects its stored rules on `did-finish-load`
+      after bumping the document generation and calling `state.keys.clear()`.
+      When `insertCSS()` resolved *before* the load event, the key was already
+      in `state.keys`, so clearing the map forgot it without calling
+      `removeInsertedCSS`. The finished document then held the original sheet
+      and the freshly re-injected copy. `CssInjector.reapply` (master toggle,
+      `cssFallback`, per-surface disable) only withdraws tracked keys, so the
+      orphan kept hiding ads until the next navigation, contradicting the
+      documented behavior that disabling the shield or one surface takes effect
+      live. The adjacent ordering (load first, insert later) was already
+      handled by Wave 242; this is the reverse race. Each tracked key is now
+      withdrawn before the map clears; a rejection from a navigated-away
+      document is already swallowed by the same pattern used elsewhere.
+      `tests/web-contents-css.test.ts` keeps a real live-key set, injects,
+      lets the insert settle, emits `did-finish-load`, and asserts one live
+      sheet that `removeCSS` can still withdraw (RED: two live sheets, one
+      tracked). No `AD_ENDPOINTS` or page-API change.
 
 ---
 
