@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 247; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 248; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2272,6 +2272,19 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       parseable without rotating or rewriting valid history.
       `tests/log-stores.test.ts` pins a miss and an outcome appended after a
       truncated line. No `AD_ENDPOINTS` or page-API change.
+
+### Wave 248 — DOM probe can actually pass
+- [x] `fix(dom): match the probe canary` — `buildDomProbeScript()` tags its
+      light and shadow canaries `data-ad-surface="far-canary"` and reports
+      `pass` only when both disappear. Wave 59 replaced the generic
+      `[data-ad-surface]` selector with exact surface values from
+      `AD_CSS_SELECTORS`, so no shipped selector matched the canary and the
+      published self-check returned `pass:false` against a healthy armor
+      forever. The remover now appends the canary selector to its match list,
+      leaving `var selectors` (and per-surface scoping) untouched. New
+      `tests/dom-probe.test.ts` executes the real remover and probe in jsdom
+      for the full surface set and a single-surface subset, and pins that a
+      missing armor still fails. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
