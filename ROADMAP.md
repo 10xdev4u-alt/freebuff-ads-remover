@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 265; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 266; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2545,6 +2545,22 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       the call returns `null`, memory and `rules.json` are unchanged, the next
       load still sees the newer rule, and no `.tmp` is left (RED: memory
       endpoint list lost the newer rule). No `AD_ENDPOINTS` or page-API change.
+
+### Wave 266 — v1 blocks keep their real endpoint in reports
+- [x] `fix(interceptor): record the resolved v1 endpoint` — Wave 263 resolved
+      the `surface` and `stage` of a v1 content block through its canonical
+      twin, but left `endpoint: pattern.pattern`, so every `/api/v1/ads/…`
+      content block was recorded under the generic matcher key `/api/v1/ads`.
+      The dashboard's Top endpoints then showed one `ads` row for `proposal`,
+      `prefs`, `partner`, `policy`, and every other content route, and the
+      Paper Trail JSON/CSV repeated `/api/v1/ads` in the endpoint column, so an
+      export could not say which route was blocked. The resolved canonical path
+      is now used for the result and for `recordBlock`; the bare `/api/v1/ads`
+      prefix keeps its own key because there is no content route to resolve.
+      `tests/v1-content-routes.test.ts` asserts the three canonical endpoint
+      keys and `byEndpoint` counts plus the bare-prefix case (RED: received
+      `['/api/v1/ads', '/api/v1/ads', '/api/v1/ads']`). No `AD_ENDPOINTS` or
+      page-API change.
 
 ---
 
