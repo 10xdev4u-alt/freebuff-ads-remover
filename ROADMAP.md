@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-03 (Wave 279; Freebuff 0.0.205).
+Last updated: 2026-12-03 (Wave 280; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2806,6 +2806,27 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       the run resolves `pass:false`, `reason:'timeout'` with zero escaped
       rejections (RED: three rejections observed). No `AD_ENDPOINTS` or
       page-API change.
+
+### Wave 280 — Promotion persists only after the live gate passes
+- [x] `fix(promote): persist the pre-gate snapshot, not the candidate` —
+      `PromotionEngine.tick()` applied the candidate to the registry and called
+      `registry.save(configDir)` **before** awaiting the live verification
+      gate. A quit or crash while that gate was in flight therefore left the
+      unverified rule in `rules.json`, and it was loaded on the next launch as
+      a normal promoted rule: `reconcile`/`quarantine` only see in-memory
+      candidates, so nothing could ever clean it up, and it kept blocking
+      (or breaking) routes on evidence that never passed. The pre-gate write
+      now saves the **current, pre-promotion** set — the known-good snapshot —
+      and the promoted set is written only after `livePass`. The rollback
+      branch drops its redundant write (disk already holds the pre-promotion
+      set), the disable-mid-gate branch drops its write for the same reason,
+      and the `rollbackOnFailure: false` path now persists the deliberately
+      kept rule, since nothing is written before the gate. On a passing gate
+      the normal save rotates the known-good set into `rules.prev.json`.
+      `tests/promotion.test.ts` holds the live gate open, asserts
+      `RuleRegistry.load(tmp)` has no unverified endpoint, then releases the
+      gate and asserts the promotion is persisted (RED: the endpoint was
+      already on disk). No `AD_ENDPOINTS` or page-API change.
 
 ---
 
