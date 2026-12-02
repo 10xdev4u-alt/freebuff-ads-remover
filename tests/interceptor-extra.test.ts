@@ -177,6 +177,18 @@ describe('AdInterceptor extra', () => {
     expect(entries[0]).toMatchObject({ healHash: 'feed:2026-01-01', suppressed: true });
   });
 
+  it('writes the outcome route as the normalized path, not the raw URL', () => {
+    const registry = new RuleRegistry();
+    registry.apply({ addEndpoints: ['/api/ad/feed-only-route'], addSelectors: {}, source: 'feed:2026-01-01' });
+    const outcomeLog = new OutcomeLog(tmp('out-route-'));
+    const ic = new AdInterceptor(config(), logger, new StatsStore(), null, registry, null, null, null, outcomeLog);
+    expect(ic.intercept(
+      'http://127.0.0.1:5174/api/ad/feed-only-route?session=SECRET&placement=x',
+      'POST',
+    ).blocked).toBe(true);
+    expect(outcomeLog.read()[0]?.route).toBe('/api/ad/feed-only-route');
+  });
+
   it('does not credit host or update blocks to an unrelated feed heal', () => {
     const registry = new RuleRegistry();
     registry.apply({ addEndpoints: [], addHosts: [], addSelectors: {}, source: 'feed:2026-01-01' });

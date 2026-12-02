@@ -295,7 +295,12 @@ export class AdInterceptor {
     // Only a block caused by a feed-supplied rule is a feed suppression: the
     // active registry source alone would also credit config host/update rules.
     if (this.outcomeLog && feedSource) {
-      this.outcomeLog.append({ v: 1, at: Date.now(), healHash: feedSource, route: url, suppressed: true });
+      // Same unit as the miss envelope: `route` is a normalized pathname,
+      // never the raw URL. The query string is user data and must not reach
+      // outcomes.jsonl or the outbound relay.
+      let route = url;
+      try { route = normalizeRoute(new URL(url).pathname); } catch { /* keep raw */ }
+      this.outcomeLog.append({ v: 1, at: Date.now(), healHash: feedSource, route, suppressed: true });
     }
   }
 

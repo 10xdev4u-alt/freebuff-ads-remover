@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 242; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 243; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2209,6 +2209,17 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       disposed, generation-stale, or when a newer key already owns the id.
       `tests/web-contents-css.test.ts` pins both races with a deferred insert.
       No `AD_ENDPOINTS` or page-API change.
+
+### Wave 243 — Outcome receipts carry the normalized route
+- [x] `fix(interceptor): normalize the outcome route` — the outbound outcome
+      envelope wrote the raw request URL, query string included, while the
+      inbound miss envelope writes a normalized pathname. Route-keyed joins
+      could not match a suppression to its miss, and arbitrary query data
+      (session ids, emails) reached `outcomes.jsonl` unconditionally and the
+      outbound relay when enabled. The writer now stores
+      `normalizeRoute(new URL(url).pathname)` and keeps the raw value only if
+      the URL cannot be parsed. `tests/interceptor-extra.test.ts` pins the
+      path with a secret query. No `AD_ENDPOINTS` or page-API change.
 
 ---
 
