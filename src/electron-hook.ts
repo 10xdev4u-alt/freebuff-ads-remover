@@ -317,6 +317,10 @@ export class ElectronHook {
               let resolved = target;
               try { resolved = new URL(target, d.url).toString(); } catch { /* keep */ }
               if (this.interceptor.isAdUrl(resolved)) {
+                // Cancelling here skips onBeforeRequest for the redirect
+                // target, so this is the only place the block can be counted,
+                // logged, and captured.
+                this.interceptor.intercept(resolved, 'GET');
                 callback({ cancel: true });
                 return;
               }
@@ -329,7 +333,12 @@ export class ElectronHook {
     if (typeof webRequest.onBeforeRedirect === 'function') {
       webRequest.onBeforeRedirect((details) => {
         const d = details as { id?: number; redirectURL?: string };
-        if (d.id !== undefined && d.redirectURL) tracker.redirect(d.id, d.redirectURL);
+        if (d.id !== undefined && d.redirectURL) {
+          tracker.redirect(d.id, d.redirectURL);
+          // The next hop is cancelled by isAdChain before onBeforeRequest can
+          // run, so a redirect flagged here must be recorded here as well.
+          if (this.interceptor.isAdUrl(d.redirectURL)) this.interceptor.intercept(d.redirectURL, 'GET');
+        }
       });
     }
     if (typeof webRequest.onCompleted === 'function') {
