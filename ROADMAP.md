@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 254; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 255; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -248,7 +248,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.7/94.7/91.2/96.0.
+      lines/functions/branches/statements, and the suite holds 97.7/94.7/91.3/96.0.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -2371,6 +2371,17 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       interceptor used. `tests/replay.test.ts` pins the healed-miss capture and
       a real control (RED: `controls: 2` vs `1`). No `AD_ENDPOINTS` or
       page-API change.
+
+### Wave 255 — Empty install ids cannot collide
+- [x] `fix(install): regenerate an empty install id` — `getInstallId()` returned
+      the trimmed contents of `install-id` whenever the file existed, so a
+      zero-byte file left by a crash or a failed first write yielded `''`, and
+      `hashedInstallId()` then hashed the same `:salt` for every affected
+      machine. Their miss-log cohorts collapsed together and the file was
+      never repaired. An empty or whitespace-only file now falls through to
+      generation and is rewritten. `tests/proof-modules.test.ts` covers both
+      shapes (RED: `expected '' to match /^[0-9a-f]{32}$/`). No `AD_ENDPOINTS`
+      or page-API change.
 
 ---
 

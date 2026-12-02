@@ -39,6 +39,19 @@ describe('install-id', () => {
     expect(getInstallId()).toBe('fixed-id');
   });
 
+  it('regenerates an id when the file is empty or whitespace', () => {
+    fs.writeFileSync(installIdPath(), '');
+    const first = getInstallId();
+    expect(first).toMatch(/^[0-9a-f]{32}$/);
+    expect(fs.readFileSync(installIdPath(), 'utf8')).toBe(first);
+
+    fs.writeFileSync(installIdPath(), ' \n\t');
+    const second = getInstallId();
+    expect(second).toMatch(/^[0-9a-f]{32}$/);
+    expect(second).not.toBe(first);
+    expect(fs.readFileSync(installIdPath(), 'utf8')).toBe(second);
+  });
+
   it('hashes the id with the salt', () => {
     const a = hashedInstallId('salt-a');
     const b = hashedInstallId('salt-b');

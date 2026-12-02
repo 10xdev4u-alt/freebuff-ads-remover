@@ -10,7 +10,13 @@ export function installIdPath(): string {
 export function getInstallId(): string {
   const p = installIdPath();
   try {
-    if (fs.existsSync(p)) return fs.readFileSync(p, 'utf8').trim();
+    if (fs.existsSync(p)) {
+      const existing = fs.readFileSync(p, 'utf8').trim();
+      // A crash or a failed first write can leave an empty file. Returning ''
+      // would give every such install the same hash, collapsing their
+      // miss-log cohorts; regenerate instead of trusting an empty value.
+      if (existing) return existing;
+    }
   } catch { /* fall through */ }
   const id = crypto.randomBytes(16).toString('hex');
   try {
