@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -92,5 +93,29 @@ describe('submitOutcomes', () => {
     const result = await submitOutcomes('https://example.com/outcomes', 5);
     expect(result).toEqual({ submitted: 1, status: 500 });
     expect(fs.readFileSync(logPath(), 'utf8')).toBe(`${envelope('/api/ad/a')}\n`);
+  });
+
+  it('keeps the log when the endpoint redirects the POST', async () => {
+    // Node rewrites a redirected 3xx POST into a bodiless GET and reports the
+    // target's 2xx as `res.ok`, so following it would erase the queue without
+    // ever delivering it. Exercise the real fetch redirect policy.
+    const server = http.createServer((req, res) => {
+      if (req.url === '/submit') {
+        res.writeHead(302, { location: '/final' });
+        res.end();
+        return;
+      }
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end('{"ok":true}');
+    });
+    await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', () => { resolve(); }); });
+    const { port } = server.address() as { port: number };
+    fs.writeFileSync(logPath(), `${envelope('/api/ad/a')}\n${envelope('/api/ad/b')}\n`);
+    try {
+      await expect(submitOutcomes(`http://127.0.0.1:${String(port)}/submit`, 10)).rejects.toThrow();
+      expect(fs.readFileSync(logPath(), 'utf8')).toBe(`${envelope('/api/ad/a')}\n${envelope('/api/ad/b')}\n`);
+    } finally {
+      await new Promise<void>((resolve) => { server.close(() => { resolve(); }); });
+    }
   });
 });

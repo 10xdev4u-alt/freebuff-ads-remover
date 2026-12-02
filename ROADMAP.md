@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-02 (Wave 270; Freebuff 0.0.205).
+Last updated: 2026-12-02 (Wave 271; Freebuff 0.0.205).
 
 ## Guiding principles
 
@@ -2633,6 +2633,25 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       file through both a symlink and a hard link, expects exit 2, and asserts
       the external file is byte-identical afterward (RED: `expected +0 to be
       2`). No `AD_ENDPOINTS` or page-API change.
+
+### Wave 271 — Redirected relays keep their queued envelopes
+- [x] `fix(relay): refuse to follow submit redirects` — `submitMisses()` and
+      `submitOutcomes()` POSTed the batch with the platform default redirect
+      policy. Node rewrites a 301/302 POST into a bodiless GET, the redirect
+      target answers 2xx, `res.ok` becomes true, and the client truncates the
+      local `miss-log.jsonl`/`outcomes.jsonl` (and unlinks `.1`) as if the
+      batch had been delivered. The queue was destroyed on every launch while
+      the server received an empty GET, and the CLI printed
+      `{"submitted":N,"status":200}` with exit 0, so the launcher's fail-open
+      warning never fired. Triggers are ordinary endpoint hygiene (`http` to
+      `https`, a moved domain, a CDN normalization); a 307/308 additionally
+      re-POSTed the payload to the redirect host. Both fetches now set
+      `redirect: 'error'`, so a redirect rejects, the CLI exits 1, and the log
+      is left intact for the next run.
+      `tests/outcome-report-extra.test.ts` and `tests/proof-modules.test.ts`
+      start a real 127.0.0.1 server that 302s and assert the call rejects and
+      the queue survives (RED: both promises resolved `{status:200}` instead of
+      rejecting). No `AD_ENDPOINTS` or page-API change.
 
 ---
 
