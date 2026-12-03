@@ -3014,6 +3014,16 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `tests/release-published-assets.test.ts` is the RED for the ordering,
       the download, and both checks.
 
+### Wave 293 — The release page names the payload it supports
+- [x] `feat(release): show the supported Freebuff version` — a release exists
+      to serve one Freebuff payload, but the page never said which. The release
+      job resolves the payload from the same `scripts/payload-version.mjs`
+      source the artifact check uses and prints
+      `Supports Freebuff <version>` in the body. The tag, package version and
+      payload can now be read from the release page alone.
+      `tests/release-payload-version.test.ts` is the RED for the resolution
+      order and the body reference.
+
 ---
 
 ## Milestones

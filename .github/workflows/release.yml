@@ -54,6 +54,13 @@ jobs:
             exit 1
           fi
 
+      - name: Resolve payload version
+        id: payload
+        run: |
+          V=$(node scripts/payload-version.mjs | awk '{print $2}')
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "payloadVersion=$V"
+
       - run: npm ci
       - run: npm run release:check
 
@@ -143,6 +150,9 @@ jobs:
             cd freebuff-ads-remover && npm install && npm run build
             ./scripts/launch-freebuff.sh
             ```
+
+            Supports Freebuff `${{ steps.payload.outputs.version }}` — the payload the
+            live receipt was captured against.
 
             Verify the tarball: `sha256sum -c SHA256SUMS`
 
