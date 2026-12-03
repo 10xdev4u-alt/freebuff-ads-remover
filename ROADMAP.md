@@ -2997,11 +2997,12 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       creates the version tag with `GITHUB_TOKEN`, and GitHub suppresses
       workflow runs caused by that token, so `release.yml` never fired and the
       tag landed with no GitHub release. v1.28.0 needed a manual
-      `workflow_dispatch`. The tag job now records whether it actually pushed,
-      then starts `release.yml` with the tag input; the token gains
-      `actions: write`, and an existing tag still skips the dispatch.
-      `tests/release-tag-dispatch.test.ts` is the RED for the permission, the
-      push-gated dispatch and the tag argument.
+      `workflow_dispatch`. The tag job now starts `release.yml` at the tag ref
+      with the tag input; the token gains `actions: write`. A rerun also
+      dispatches when the tag exists but the release does not, so a failed
+      first dispatch is recoverable. `tests/release-tag-dispatch.test.ts` is
+      the RED for the permission, the release-gated dispatch, the tag
+      argument and the tag ref.
 
 ### Wave 292 — The release proves what it actually serves
 - [x] `fix(release): verify the published assets` — the publish job verified
