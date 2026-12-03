@@ -2959,6 +2959,19 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       hashed, newest-version and override cases all fail before the change.
       No `AD_ENDPOINTS` or page-API change.
 
+### Wave 288 — The downloader picks the AppImage this machine can run
+- [x] `fix(fetch): select the arch-matched AppImage` — 0.0.208 is the first
+      release with both `x86_64` and `arm64` Linux AppImages, but
+      `resolveRelease` always preferred the `x86_64` asset and always read the
+      `-linux-x64.yml` sha512 manifest. On an arm64 host that downloaded a
+      binary the machine cannot run and then failed the hash check against the
+      wrong manifest. Asset and manifest selection now follow `process.arch`:
+      a host with no matching AppImage fails with a clear error instead of
+      downloading the other architecture, while an unlabelled AppImage remains
+      eligible. `tests/fetch-latest-appimage.test.ts` is the RED for the x64,
+      arm64, wrong-arch-only, unlabelled and manifest cases.
+      No `AD_ENDPOINTS` or page-API change.
+
 ---
 
 ## Milestones

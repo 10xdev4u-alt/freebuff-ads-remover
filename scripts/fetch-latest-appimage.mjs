@@ -44,6 +44,30 @@ export function isMain(metaUrl, argv1) {
   return Boolean(argv1) && metaUrl === pathToFileURL(resolve(argv1)).href;
 }
 
+const X64_ASSET = /x86_64|x64|amd64/i;
+const ARM64_ASSET = /arm64|aarch64/i;
+
+/**
+ * Picks the AppImage for this host's architecture. A release that only ships
+ * the other architecture must fail rather than download a binary this host
+ * cannot run; an unlabelled AppImage stays eligible.
+ */
+export function pickAppImageAsset(assets, arch = process.arch) {
+  const appImages = assets.filter((a) => typeof a?.name === 'string' && a.name.endsWith('.AppImage'));
+  const isArm = ARM64_ASSET.test(String(arch));
+  const match = isArm ? ARM64_ASSET : X64_ASSET;
+  const other = isArm ? X64_ASSET : ARM64_ASSET;
+  return appImages.find((a) => match.test(a.name))
+    ?? appImages.find((a) => !other.test(a.name))
+    ?? null;
+}
+
+/** The updater manifest uses `x64` where the AppImage uses `x86_64`. */
+export function pickManifestAsset(assets, appImageName) {
+  const suffix = ARM64_ASSET.test(String(appImageName)) ? '-linux-arm64.yml' : '-linux-x64.yml';
+  return assets.find((a) => typeof a?.name === 'string' && a.name.endsWith(suffix)) ?? null;
+}
+
 function authHeaders() {
   const token = tokenFlag || process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
   const headers = { Accept: 'application/vnd.github+json' };
@@ -91,11 +115,10 @@ async function resolveRelease(requestedVersion, allowFallback) {
     }
   }
 
-  const appImageAsset = release.assets.find((a) => a.name.endsWith('.AppImage') && /x86_64|x64/.test(a.name))
-    || release.assets.find((a) => a.name.endsWith('.AppImage'));
-  if (!appImageAsset) throw new Error('No AppImage asset in release');
+  const appImageAsset = pickAppImageAsset(release.assets, process.arch);
+  if (!appImageAsset) throw new Error(`No ${process.arch} AppImage asset in release`);
 
-  const ymlAsset = release.assets.find((a) => a.name.endsWith('-linux-x64.yml'));
+  const ymlAsset = pickManifestAsset(release.assets, appImageAsset.name);
   let expectedSha512 = null;
   let manifestPath = null;
   if (ymlAsset) {
