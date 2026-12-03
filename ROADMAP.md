@@ -242,7 +242,9 @@ the Deprecated section.
       positives (`tests/url-intercept-properties.test.ts`). → Wave 66
 - [x] Fuzz tests for URL matching (unicode, encoding, malformed percent, query
       order, duplicate slashes) in the same seeded file. → Wave 66
-- [ ] Snapshot tests for `HIDE_ALL_ADS_CSS`.
+- [x] Snapshot tests for `HIDE_ALL_ADS_CSS` — the generated rule and the
+      per-surface map are pinned, and six non-ad control classes prove the rule
+      never widens onto real UI. → Wave 295
 - [ ] Visual regression for dashboard (Playwright).
 - [x] E2E against a real Freebuff instance in CI (headless): `scripts/e2e-headless.mjs`,
       `heal-proof.yml`, `release.yml`.
@@ -3035,6 +3037,15 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       hide the download button. `tests/css-coverage-208.test.ts` is the RED for
       all eleven classes plus that control. Audit on the real 0.0.208 payload:
       `58/58 CSS ad classes covered`.
+
+### Wave 295 — The CSS fallback is pinned in both directions
+- [x] `test(css): snapshot the fallback and its controls` — a CSS fallback
+      fails by leaking ads or by hiding real UI, and only the first direction
+      had tests. `tests/hide-all-ads-css.test.ts` pins `HIDE_ALL_ADS_CSS` and
+      the per-surface selector map as reviewed snapshots, so any selector edit
+      shows in the diff, then proves six non-ad classes stay visible:
+      `download-cta` (ends in `ad-cta`), `inline-link`, `cta-button`,
+      `advertiser-name`, `sponsor-tier`, `thread-inline-link`.
 
 ---
 
