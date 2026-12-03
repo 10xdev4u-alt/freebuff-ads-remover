@@ -427,6 +427,16 @@ export const AD_CSS_SELECTORS: Record<AdSurface, string[]> = {
     '.ad-heading',
     '.ad-image',
     '.ad-title',
+    // 0.0.208: CSS-only ad chrome the endpoint audit still reported as gaps
+    // (47/58 classes). Exact class names, never [class*="ad-cta"]:
+    // "download-cta" contains the substring "ad-cta" and must stay visible.
+    '.ad-cta',
+    '.ad-cta-button',
+    '.ad-cta-primary',
+    '.ad-favicon-initial',
+    '.ad-no-mark',
+    // The inline link unit and every child share the inline-link-ad prefix.
+    '[class*="inline-link-ad"]',
   ],
 };
 

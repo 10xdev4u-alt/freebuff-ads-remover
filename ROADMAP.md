@@ -3024,6 +3024,18 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `tests/release-payload-version.test.ts` is the RED for the resolution
       order and the body reference.
 
+### Wave 294 — The CSS fallback hides every ad class 0.0.208 ships
+- [x] `fix(css): hide remaining 0.0.208 ad classes` — the endpoint audit read
+      `47/58` CSS ad classes on 0.0.208. The eleven misses were real ad chrome:
+      the `.ad-cta` / `.ad-cta-button` / `.ad-cta-primary` CTA rows,
+      `.ad-favicon-initial`, `.ad-no-mark`, and the whole `.inline-link-ad*`
+      unit. They are now covered with exact class names plus
+      `[class*="inline-link-ad"]`. The CTA rules stay exact because
+      `download-cta` contains the substring `ad-cta`; a substring rule would
+      hide the download button. `tests/css-coverage-208.test.ts` is the RED for
+      all eleven classes plus that control. Audit on the real 0.0.208 payload:
+      `58/58 CSS ad classes covered`.
+
 ---
 
 ## Milestones
