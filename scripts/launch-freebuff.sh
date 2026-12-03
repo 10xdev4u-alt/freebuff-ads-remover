@@ -16,7 +16,37 @@ is_appimage() {
   [[ "$magic" == "7f454c46" ]]
 }
 
+# Freebuff ships versioned assets (Freebuff-0.0.208-linux-x86_64.AppImage) and
+# the site also hands out cache-busted names (Freebuff-b56atg.AppImage). Read
+# the version from the filename when it is there so an older download cannot
+# win just because it was touched later.
+appimage_version() {
+  local name
+  name=$(basename "$1")
+  sed -nE 's/.*[Ff]reebuff-([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' <<<"$name"
+}
+
+appimage_is_newer() {
+  local a="$1" b="$2" va vb ma mb
+  va=$(appimage_version "$a")
+  vb=$(appimage_version "$b")
+  if [[ -n "$va" && -n "$vb" && "$va" != "$vb" ]]; then
+    [[ "$(printf '%s\n%s\n' "$va" "$vb" | sort -V | tail -n 1)" == "$va" ]]
+    return
+  fi
+  # A versionless name (cache-busted download) has no comparable version, so
+  # fall back to mtime rather than always preferring the versioned file.
+  ma=$(stat -c %Y "$a" 2>/dev/null || echo 0)
+  mb=$(stat -c %Y "$b" 2>/dev/null || echo 0)
+  (( ma > mb ))
+}
+
 find_appimage() {
+  if [[ -n "${FREEBUFF_APPIMAGE:-}" ]] && is_appimage "$FREEBUFF_APPIMAGE"; then
+    echo "$FREEBUFF_APPIMAGE"
+    return 0
+  fi
+
   local paths=(
     "$HOME/.local/bin/freebuff-app"
     "$HOME/Applications/freebuff.AppImage"
@@ -30,6 +60,21 @@ find_appimage() {
       return 0
     fi
   done
+
+  # Upstream releases land wherever the browser put them, not at a fixed name.
+  local best="" candidate
+  while IFS= read -r candidate; do
+    [[ -n "$candidate" ]] || continue
+    is_appimage "$candidate" || continue
+    if [[ -z "$best" ]] || appimage_is_newer "$candidate" "$best"; then
+      best="$candidate"
+    fi
+  done < <(find "$HOME/Applications" "$HOME/Downloads" "$HOME/.local/bin" \
+    -maxdepth 1 -type f -iname 'freebuff*.appimage' 2>/dev/null)
+  if [[ -n "$best" ]]; then
+    echo "$best"
+    return 0
+  fi
 
   if command -v "$FREEBUFF_CMD" &>/dev/null; then
     local resolved

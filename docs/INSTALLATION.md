@@ -79,8 +79,10 @@ Freebuff `< 0.0.186`; newer builds refuse the app-wide
 
 ### Freebuff not found
 
-- Set `FREEBUFF_CMD` environment variable: `export FREEBUFF_CMD=/path/to/freebuff`
-- Or edit the launcher script to hardcode the path
+- Put the AppImage in `~/Downloads`, `~/Applications`, or `~/.local/bin` — the
+  launcher finds `Freebuff*.AppImage` there and picks the highest version.
+- Or point at it directly: `export FREEBUFF_APPIMAGE=/path/to/Freebuff-0.0.208-linux-x86_64.AppImage`
+- Or set `FREEBUFF_CMD` environment variable: `export FREEBUFF_CMD=/path/to/freebuff`
 
 ### Ads still appearing
 

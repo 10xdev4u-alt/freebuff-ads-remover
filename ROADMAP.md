@@ -2945,6 +2945,20 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       clicks Export; it expects `B`, not `A` (RED: `expected 'A' to be 'B'`).
       No `AD_ENDPOINTS` or page-API change.
 
+### Wave 287 — The launcher finds the AppImages Freebuff actually ships
+- [x] `feat(launcher): find versioned Freebuff AppImages` — Freebuff 0.0.208
+      ships `Freebuff-0.0.208-linux-x86_64.AppImage`, while the download site
+      also hands out cache-busted names such as `Freebuff-b56atg.AppImage`.
+      `find_appimage` only knew four fixed paths, so both new files produced
+      "Freebuff Desktop not found" unless the user renamed them by hand. It now
+      also scans `~/Applications`, `~/Downloads` and `~/.local/bin` for
+      `Freebuff*.AppImage`, keeps the highest filename version (falling back to
+      mtime when a name carries no version), and honors an explicit
+      `FREEBUFF_APPIMAGE` override. A non-ELF file with the right name is still
+      rejected. `tests/launcher-find-appimage.test.ts` is the RED: the versioned,
+      hashed, newest-version and override cases all fail before the change.
+      No `AD_ENDPOINTS` or page-API change.
+
 ---
 
 ## Milestones
