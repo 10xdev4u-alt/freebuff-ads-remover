@@ -2972,6 +2972,16 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       arm64, wrong-arch-only, unlabelled and manifest cases.
       No `AD_ENDPOINTS` or page-API change.
 
+### Wave 289 — 1.28.0 ships Freebuff 0.0.208 support
+- [x] `release: 1.28.0 for Freebuff 0.0.208` — 0.0.208 adds two non-ad
+      control routes (`/api/hosted-workspace/`,
+      `/api/v1/cloud/account-instructions`); the baseline tracks both and the
+      corpus manifest moves to 0.0.208 without changing the 40 ad entries. A
+      fresh live-e2e run boots the new AppImage with all 42 probes passing and
+      `loadConfirmed: true`, so the cut is minor: the payload changed while the
+      artifact hash stayed the same. Waves 287 and 288 carry the discovery and
+      architecture fixes. No `AD_ENDPOINTS` change.
+
 ---
 
 ## Milestones
@@ -2985,7 +2995,7 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
 
 Total tracked items: 100+. Each item = one issue/PR. Target: 1000+ commits over the program.
 
-## Deprecated (verified against 0.0.201 bundle; current payload 0.0.205)
+## Deprecated (verified against 0.0.201 bundle; current payload 0.0.208)
 - SSE/WebSocket renderer hooks — 0 ad usage (only LLM streaming libs).
 - Service-worker ad blocking — no service worker present.
 - Renderer fetch/XHR monkey-patching — session.webRequest already covers it.
