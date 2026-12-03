@@ -2992,6 +2992,18 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `tests/release-install-instructions.test.ts` is the RED guard against a
       `cd` target the install block never creates.
 
+### Wave 291 — Merging a release bump publishes it
+- [x] `fix(release): dispatch release after pushing the tag` — `release-tag.yml`
+      creates the version tag with `GITHUB_TOKEN`, and GitHub suppresses
+      workflow runs caused by that token, so `release.yml` never fired and the
+      tag landed with no GitHub release. v1.28.0 needed a manual
+      `workflow_dispatch`. The tag job now starts `release.yml` at the tag ref
+      with the tag input; the token gains `actions: write`. A rerun also
+      dispatches when the tag exists but the release does not, so a failed
+      first dispatch is recoverable. `tests/release-tag-dispatch.test.ts` is
+      the RED for the permission, the release-gated dispatch, the tag
+      argument and the tag ref.
+
 ---
 
 ## Milestones
