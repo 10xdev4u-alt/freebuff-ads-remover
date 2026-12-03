@@ -5,6 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.28.0] - 2026-12-03
+
+Wave 289: Freebuff 0.0.208. The launcher finds the versioned and cache-busted AppImage names the new release ships, the downloader selects the host architecture (x86_64 or arm64), and the payload is verified live with 42 probes. The baseline gains two new control routes; the ad rules and corpus are unchanged.
+
 ## [1.27.0] - 2026-11-19
 
 Wave 54: the roadmap tells the truth. Five read-only audits synthesized into a locked Wave 54-61 plan; noise bot PRs closed; the #191 EPIPE guard, e2e isolation, and payload-version fixes shipped.
