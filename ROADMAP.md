@@ -160,7 +160,11 @@ the Deprecated section.
 
 ## 4. Coverage — script layer
 
-- [ ] Inject a robust `farBuffShield` with retry on CSP failures.
+- [x] Inject a robust `farBuffShield` with retry — `executeJavaScript`
+      already bypasses page CSP, so the gap was transient rejections: stored
+      rules now retry twice with backoff and warn when the budget is spent,
+      while one-shot posts opt out because the next tick re-sends them.
+      → Wave 296
 - [x] Observe `ads:context` IPC and neutralize client context (privacy) —
       the existing `wrapIpcMain` guard is now wired from the Electron bridge
       through `bootstrap.activate()` and re-armed on preset changes; active
@@ -3046,6 +3050,18 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       shows in the diff, then proves six non-ad classes stay visible:
       `download-cta` (ends in `ad-cta`), `inline-link`, `cta-button`,
       `advertiser-name`, `sponsor-tier`, `thread-inline-link`.
+
+### Wave 296 — Stored scripts survive a transient injection failure
+- [x] `fix(shield): retry stored script injection` — a rejected
+      `executeJavaScript` was one debug line and a silent loss: a "render
+      frame was disposed" during a load race left the dashboard shield missing
+      until the next navigation. Stored rules (initial install, preset swap,
+      re-run after `did-finish-load`) now retry twice with linear backoff
+      (150ms, 300ms) and log a warn naming the URL once the budget is spent.
+      One-shot stats posts do not retry: the next dashboard tick re-sends them,
+      so retrying would only add a warn line per second. Pending retry timers
+      are `unref`'d and cleared on dispose. `tests/web-contents-script-retry.test.ts`
+      is the RED for the transient, exhausted, dispose, and post cases.
 
 ---
 
