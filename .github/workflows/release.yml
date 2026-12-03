@@ -160,6 +160,31 @@ jobs:
             `sbom.spdx.json` is the SPDX 2.3 bill of materials for the bundle's
             npm dependencies.
 
+      # The steps above sign and checksum local bytes. This step proves the
+      # release actually serves them: a user downloads exactly these assets.
+      - name: Verify published release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.tag.outputs.tag }}"
+          mkdir -p published && cd published
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --clobber
+          for asset in \
+            "freebuff-ads-remover-${TAG}.tar.gz" \
+            "freebuff-ads-remover-${TAG}.tar.gz.sig" \
+            "freebuff-ads-remover-${TAG}.tar.gz.pem" \
+            "SHA256SUMS" \
+            "sbom.spdx.json"; do
+            test -s "$asset" || { echo "missing or empty release asset: $asset"; exit 1; }
+          done
+          sha256sum -c SHA256SUMS
+          cosign verify-blob \
+            --certificate "freebuff-ads-remover-${TAG}.tar.gz.pem" \
+            --signature "freebuff-ads-remover-${TAG}.tar.gz.sig" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/release.yml@refs/tags/${TAG}" \
+            "freebuff-ads-remover-${TAG}.tar.gz"
+
   verify-artifact:
     runs-on: ubuntu-latest
     timeout-minutes: 30

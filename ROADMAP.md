@@ -3004,6 +3004,16 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       the RED for the permission, the release-gated dispatch, the tag
       argument and the tag ref.
 
+### Wave 292 — The release proves what it actually serves
+- [x] `fix(release): verify the published assets` — the publish job verified
+      the local tarball before upload, but nothing checked the bytes a user
+      downloads; an upload can drop or truncate an asset after the local gate
+      passed. The job now downloads its own release by tag, asserts all five
+      assets exist and are non-empty, checks `SHA256SUMS`, and re-runs
+      `cosign verify-blob` against the downloaded certificate and signature.
+      `tests/release-published-assets.test.ts` is the RED for the ordering,
+      the download, and both checks.
+
 ---
 
 ## Milestones
