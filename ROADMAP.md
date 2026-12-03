@@ -2982,6 +2982,16 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       artifact hash stayed the same. Waves 287 and 288 carry the discovery and
       architecture fixes. No `AD_ENDPOINTS` change.
 
+### Wave 290 — The release page tells you where the files actually are
+- [x] `fix(release): point install steps at the extracted tree` — the tarball
+      is packed flat (`tar -cf - .` from the staging dir), so extracting it
+      writes `package.json` and friends into the current directory. The
+      release body still said `cd release`, which fails on a clean machine.
+      The published v1.28.0 notes are corrected, and the workflow template now
+      creates and enters `freebuff-ads-remover` explicitly.
+      `tests/release-install-instructions.test.ts` is the RED guard against a
+      `cd` target the install block never creates.
+
 ---
 
 ## Milestones

@@ -132,8 +132,9 @@ jobs:
             ## Install
 
             ```bash
-            tar -xzf freebuff-ads-remover-${{ steps.tag.outputs.tag }}.tar.gz
-            cd release && npm ci && ./scripts/launch-freebuff.sh
+            mkdir freebuff-ads-remover
+            tar -xzf freebuff-ads-remover-${{ steps.tag.outputs.tag }}.tar.gz -C freebuff-ads-remover
+            cd freebuff-ads-remover && npm ci && ./scripts/launch-freebuff.sh
             ```
 
             Or clone + build:
