@@ -16,12 +16,17 @@ describe('release tag dispatch', () => {
     expect(tagWorkflow).toMatch(/permissions:\s*\n(?:.*\n)*?\s+actions:\s*write/);
   });
 
-  it('dispatches release.yml after the tag is pushed', () => {
+  it('dispatches release.yml when the tag needs a release', () => {
     expect(tagWorkflow).toMatch(/gh workflow run release\.yml/);
-    expect(tagWorkflow).toMatch(/pushed == 'true'/);
+    expect(tagWorkflow).toMatch(/needs_release == 'true'/);
   });
 
   it('passes the tag it just created to the release run', () => {
     expect(tagWorkflow).toMatch(/tag="v\$\{\{ steps\.tag\.outputs\.version \}\}"/);
+  });
+
+  it('retries when the tag exists but the release does not', () => {
+    expect(tagWorkflow).toMatch(/gh release view "v\$VERSION"/);
+    expect(tagWorkflow).toMatch(/needs_release=true/);
   });
 });

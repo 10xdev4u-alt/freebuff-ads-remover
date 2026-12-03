@@ -36,25 +36,35 @@ jobs:
 
       - name: Push tag
         id: tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           VERSION=$(node -p "require('./package.json').version")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           if git ls-remote --tags origin "refs/tags/v$VERSION" | grep -q .; then
             echo "v$VERSION already exists on the remote; nothing to push"
-            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            if gh release view "v$VERSION" >/dev/null 2>&1; then
+              echo "release already exists; nothing to dispatch"
+              echo "needs_release=false" >> "$GITHUB_OUTPUT"
+            else
+              # A previous dispatch failed after the tag landed. A rerun must
+              # still publish, so key the dispatch on the release, not the tag.
+              echo "tag exists but release is missing; dispatching"
+              echo "needs_release=true" >> "$GITHUB_OUTPUT"
+            fi
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -f "v$VERSION"
           git push origin "v$VERSION"
-          echo "pushed=true" >> "$GITHUB_OUTPUT"
+          echo "needs_release=true" >> "$GITHUB_OUTPUT"
 
       # A tag pushed with GITHUB_TOKEN does not trigger release.yml: GitHub
       # suppresses runs caused by the token. workflow_dispatch is the explicit
       # exception, so the tag job starts the release itself.
       - name: Dispatch release workflow
-        if: steps.tag.outputs.pushed == 'true'
+        if: steps.tag.outputs.needs_release == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh workflow run release.yml --ref main -f tag="v${{ steps.tag.outputs.version }}"
