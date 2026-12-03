@@ -62,9 +62,10 @@ jobs:
 
       # A tag pushed with GITHUB_TOKEN does not trigger release.yml: GitHub
       # suppresses runs caused by the token. workflow_dispatch is the explicit
-      # exception, so the tag job starts the release itself.
+      # exception, so the tag job starts the release itself. Run it at the tag,
+      # not at main: main may have moved past the commit this tag names.
       - name: Dispatch release workflow
         if: steps.tag.outputs.needs_release == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh workflow run release.yml --ref main -f tag="v${{ steps.tag.outputs.version }}"
+        run: gh workflow run release.yml --ref "v${{ steps.tag.outputs.version }}" -f tag="v${{ steps.tag.outputs.version }}"

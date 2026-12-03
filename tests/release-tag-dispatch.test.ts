@@ -25,6 +25,11 @@ describe('release tag dispatch', () => {
     expect(tagWorkflow).toMatch(/tag="v\$\{\{ steps\.tag\.outputs\.version \}\}"/);
   });
 
+  it('runs the release at the tagged commit, not whatever main points at', () => {
+    expect(tagWorkflow).toMatch(/--ref "v\$\{\{ steps\.tag\.outputs\.version \}\}"/);
+    expect(tagWorkflow).not.toMatch(/gh workflow run release\.yml --ref main/);
+  });
+
   it('retries when the tag exists but the release does not', () => {
     expect(tagWorkflow).toMatch(/gh release view "v\$VERSION"/);
     expect(tagWorkflow).toMatch(/needs_release=true/);
