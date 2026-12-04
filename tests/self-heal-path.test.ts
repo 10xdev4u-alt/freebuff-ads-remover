@@ -28,7 +28,7 @@ afterEach(() => {
 function makeInstall(segment: string): { root: string; copy: string; binDir: string } {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'selfheal-path-'));
   const copy = path.join(root, segment);
-  for (const dir of ['scripts', 'corpus', 'config', path.join('resources', 'orchestrator'), 'out']) {
+  for (const dir of ['scripts', path.join('scripts', 'lib'), 'corpus', 'config', path.join('resources', 'orchestrator'), 'out']) {
     fs.mkdirSync(path.join(copy, dir), { recursive: true });
   }
   // These must be copies: Node resolves symlinks to their realpath, which
@@ -36,6 +36,10 @@ function makeInstall(segment: string): { root: string; copy: string; binDir: str
   for (const script of ['self-heal.mjs', 'audit-endpoints.mjs', 'update-corpus.mjs']) {
     fs.copyFileSync(path.join(repo, 'scripts', script), path.join(copy, 'scripts', script));
   }
+  fs.copyFileSync(
+    path.join(repo, 'scripts', 'lib', 'artifact-identity.mjs'),
+    path.join(copy, 'scripts', 'lib', 'artifact-identity.mjs'),
+  );
   fs.copyFileSync(path.join(repo, 'corpus', 'golden.jsonl'), path.join(copy, 'corpus', 'golden.jsonl'));
   fs.writeFileSync(path.join(copy, 'corpus', 'manifest.json'), JSON.stringify({ freebuffVersion: 'sentinel' }));
   fs.copyFileSync(path.join(repo, 'config', 'endpoint-baseline.json'), path.join(copy, 'config', 'endpoint-baseline.json'));
@@ -94,6 +98,36 @@ async function expectHealthy(install: { copy: string; binDir: string }): Promise
 describe('self-heal install paths', () => {
   it('heals from a plain install path', async () => {
     await expectHealthy(makeInstall('plain'));
+  });
+
+  it('does not restamp the artifact when a second heal finds nothing new', async () => {
+    const install = makeInstall('stable-source');
+    expect((await run(install)).code).toBe(0);
+    const artifactPath = path.join(install.copy, 'out', 'generated-rules.json');
+    // Simulate the shipped artifact: rules already current, source from an
+    // older heal whose payload version was unknown.
+    const artifact = JSON.parse(fs.readFileSync(artifactPath, 'utf8')) as Record<string, unknown>;
+    artifact.source = 'ci-healed:unknown';
+    const pinned = JSON.stringify(artifact, null, 2);
+    fs.writeFileSync(artifactPath, pinned);
+
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    const second = await run(install);
+    expect(second.stderr).toBe('');
+    expect(second.code).toBe(0);
+    expect(fs.readFileSync(artifactPath, 'utf8')).toBe(pinned);
+  });
+
+  it('keeps the baseline byte-identical when only the clock moved', async () => {
+    const install = makeInstall('stable-baseline');
+    expect((await run(install)).code).toBe(0);
+    const baselinePath = path.join(install.copy, 'out', 'endpoint-baseline.json');
+    const pinned = fs.readFileSync(baselinePath);
+
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    const second = await run(install);
+    expect(second.code).toBe(0);
+    expect(fs.readFileSync(baselinePath).equals(pinned)).toBe(true);
   });
 
   it.each(['with space', 'with%20literal', 'with"quote'])('heals from an install path containing %s', async (segment) => {

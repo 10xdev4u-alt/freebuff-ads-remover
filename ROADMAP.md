@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-04 (Wave 299; Freebuff 0.0.209).
+Last updated: 2026-12-04 (Wave 300; Freebuff 0.0.209).
 
 ## Guiding principles
 
@@ -3097,6 +3097,20 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       the map or the map names a file that no longer exists.
       `tests/architecture-sync.test.ts` proves both directions and that the
       current checkout is clean.
+
+### Wave 300 — A zero-delta heal no longer re-hashes the artifact
+- [x] `fix(ci): stop heal churn on zero-delta runs` — the daily
+      `upstream-proof` run rewrote `config/generated-rules.json`
+      (`source: ci-healed:unknown` → `ci-healed:<version>`) and the baseline's
+      `generatedAt` even when no rule changed. That moved the shipped
+      artifact's sha256 and opened heal PRs that invalidated
+      `release/last-cut.json`, the live receipt, and `live-proof/index.html`
+      (the 0.0.209 run opened such a PR; it was closed). `scripts/lib/artifact-identity.mjs`
+      now compares rule content and baseline routes/classifications while
+      ignoring metadata, so the artifact and baseline stay byte-identical when
+      only the clock or the source breadcrumb moved. `tests/artifact-identity.test.ts`
+      covers the comparisons; `tests/self-heal-path.test.ts` proves a second
+      heal is a no-op and that an `unknown` source is not restamped. → Wave 300
 
 ---
 
