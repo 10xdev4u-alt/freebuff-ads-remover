@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import { spawn, execFileSync, type ChildProcess } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -128,6 +129,53 @@ describe('self-heal install paths', () => {
     const second = await run(install);
     expect(second.code).toBe(0);
     expect(fs.readFileSync(baselinePath).equals(pinned)).toBe(true);
+  });
+
+  it('leaves a receipt that binds the installed artifact byte-identical', async () => {
+    const install = makeInstall('receipt-stable');
+    const receiptPath = path.join(install.copy, 'out', 'heal-receipt.json');
+    expect((await run(install, ['--receipt', receiptPath])).code).toBe(0);
+    const pinned = fs.readFileSync(receiptPath);
+
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    const second = await run(install, ['--receipt', receiptPath]);
+    expect(second.stderr).toBe('');
+    expect(second.code).toBe(0);
+    expect(fs.readFileSync(receiptPath).equals(pinned)).toBe(true);
+  });
+
+  it('repairs a receipt left missing by an interrupted write', async () => {
+    const install = makeInstall('receipt-missing');
+    const receiptPath = path.join(install.copy, 'out', 'heal-receipt.json');
+    const artifactPath = path.join(install.copy, 'out', 'generated-rules.json');
+    expect((await run(install, ['--receipt', receiptPath])).code).toBe(0);
+    const installed = fs.readFileSync(artifactPath);
+    const installedHash = 'sha256:' + createHash('sha256').update(installed).digest('hex');
+    fs.rmSync(receiptPath);
+
+    const second = await run(install, ['--receipt', receiptPath]);
+    expect(second.stderr).toBe('');
+    expect(second.code).toBe(0);
+    const receipt = JSON.parse(fs.readFileSync(receiptPath, 'utf8')) as { artifactHash: string };
+    expect(receipt.artifactHash).toBe(installedHash);
+    expect(fs.readFileSync(artifactPath).equals(installed)).toBe(true);
+  });
+
+  it('repairs a stale receipt that does not bind the installed artifact', async () => {
+    const install = makeInstall('receipt-stale');
+    const receiptPath = path.join(install.copy, 'out', 'heal-receipt.json');
+    const artifactPath = path.join(install.copy, 'out', 'generated-rules.json');
+    expect((await run(install, ['--receipt', receiptPath])).code).toBe(0);
+    const installed = fs.readFileSync(artifactPath);
+    const installedHash = 'sha256:' + createHash('sha256').update(installed).digest('hex');
+    const receipt = JSON.parse(fs.readFileSync(receiptPath, 'utf8')) as Record<string, unknown>;
+    fs.writeFileSync(receiptPath, JSON.stringify({ ...receipt, artifactHash: 'sha256:stale' }, null, 2));
+
+    const second = await run(install, ['--receipt', receiptPath]);
+    expect(second.stderr).toBe('');
+    expect(second.code).toBe(0);
+    const repaired = JSON.parse(fs.readFileSync(receiptPath, 'utf8')) as { artifactHash: string };
+    expect(repaired.artifactHash).toBe(installedHash);
   });
 
   it('writes the artifact when --existing matches but --out is missing', async () => {

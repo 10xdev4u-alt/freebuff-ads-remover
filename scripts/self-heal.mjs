@@ -227,7 +227,16 @@ if (!dryRun) {
       wroteBaseline = true;
     }
   } catch { /* fail open */ }
-  if (receiptPath && (rulesChanged || wroteBaseline)) {
+  // A receipt write can fail after the artifact landed; a rerun with the same
+  // inputs then has nothing changed and would skip the repair. Bind the receipt
+  // to the installed bytes instead of to this run's delta.
+  let receiptBound = false;
+  if (receiptPath) {
+    try {
+      receiptBound = JSON.parse(fs.readFileSync(receiptPath, 'utf8')).artifactHash === artifactHash;
+    } catch { /* missing or unreadable receipt: rewrite it */ }
+  }
+  if (receiptPath && (rulesChanged || wroteBaseline || !receiptBound)) {
     fs.mkdirSync(path.dirname(receiptPath), { recursive: true });
     fs.writeFileSync(receiptPath, JSON.stringify(receipt, null, 2));
   }
