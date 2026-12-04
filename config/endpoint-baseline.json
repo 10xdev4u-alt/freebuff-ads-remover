@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-03T06:04:28.171Z",
-  "payloadVersion": "0.0.208",
+  "generatedAt": "2026-12-04T09:57:22.640Z",
+  "payloadVersion": "0.0.209",
   "routes": [
     "/api/chat",
     "/api/v1/freebuff/session/admission",
@@ -38,8 +38,10 @@
     "/api/v1/cloud/history",
     "/api/realtime/ticket",
     "/api/storage/",
+    "/api/v1/cloud/account-instructions",
     "/api/v1/freebuff/byok:param",
     "/api/v1/cloud/agent-credentials:param",
+    "/api/hosted-workspace/",
     "/api/v1/freebuff/appearance",
     "/api/profile-survey",
     "/api/profile-survey/answers",
@@ -62,13 +64,11 @@
     "/api/diagnostics/renderer-health",
     "/api/diagnostics/app-memory",
     "/api/diagnostics/renderer-boot",
+    "/api/desktop-notifications/:param",
     "/api/desktop-notifications/stream",
-    "/api/desktop-notifications/read",
     "/api/events",
     "/api/ad/",
-    "/api/terminal",
-    "/api/hosted-workspace/",
-    "/api/v1/cloud/account-instructions"
+    "/api/terminal"
   ],
   "classifications": {
     "/api/chat": {
@@ -316,6 +316,13 @@
         "below-threshold"
       ]
     },
+    "/api/v1/cloud/account-instructions": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
     "/api/v1/freebuff/byok:param": {
       "candidate": false,
       "confidence": 0,
@@ -324,6 +331,13 @@
       ]
     },
     "/api/v1/cloud/agent-credentials:param": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/hosted-workspace/": {
       "candidate": false,
       "confidence": 0,
       "signals": [
@@ -484,14 +498,14 @@
         "below-threshold"
       ]
     },
-    "/api/desktop-notifications/stream": {
+    "/api/desktop-notifications/:param": {
       "candidate": false,
       "confidence": 0,
       "signals": [
         "below-threshold"
       ]
     },
-    "/api/desktop-notifications/read": {
+    "/api/desktop-notifications/stream": {
       "candidate": false,
       "confidence": 0,
       "signals": [
@@ -513,20 +527,6 @@
       ]
     },
     "/api/terminal": {
-      "candidate": false,
-      "confidence": 0,
-      "signals": [
-        "below-threshold"
-      ]
-    },
-    "/api/hosted-workspace/": {
-      "candidate": false,
-      "confidence": 0,
-      "signals": [
-        "below-threshold"
-      ]
-    },
-    "/api/v1/cloud/account-instructions": {
       "candidate": false,
       "confidence": 0,
       "signals": [
