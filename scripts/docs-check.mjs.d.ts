@@ -14,3 +14,10 @@ export interface DocsResult {
 }
 
 export function checkDocs(root: string, deps?: DocsDeps): Promise<DocsResult>;
+
+export function listSourceModules(root: string): string[];
+
+export function architectureModuleFindings(
+  architecture: string,
+  moduleFiles: string[],
+): string[];

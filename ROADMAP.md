@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-04 (Wave 297; Freebuff 0.0.209).
+Last updated: 2026-12-04 (Wave 299; Freebuff 0.0.209).
 
 ## Guiding principles
 
@@ -3087,6 +3087,16 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       is the RED: clean tree, small edit, untracked oversize, tracked oversize,
       nested untracked directory, arrow-named file, rename, and a check that
       the workflow runs the tested script.
+
+### Wave 299 — ARCHITECTURE.md cannot drift from src/
+- [x] `docs: keep architecture module map in sync` — the architecture doc still
+      called `src/index.ts` the entry point and listed 9 of the 49 modules.
+      The map now names every `src/*.ts` grouped by role, with the real entry
+      (`src/bootstrap.ts`, `main` = `dist/bootstrap.js`). `docs-check.mjs` gains
+      `architectureModuleFindings()`, which fails when a module is missing from
+      the map or the map names a file that no longer exists.
+      `tests/architecture-sync.test.ts` proves both directions and that the
+      current checkout is clean.
 
 ---
 
