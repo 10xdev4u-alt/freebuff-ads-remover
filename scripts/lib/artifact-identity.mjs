@@ -31,6 +31,21 @@ export function withStableSource(existing, next) {
   return typeof source === 'string' ? { ...next, source } : next;
 }
 
+/**
+ * True when a heal receipt still describes the verified state.
+ *
+ * `at` is the clock and `version` is the remover build that happened to run;
+ * `added*` is this run's delta, which is empty on a no-op. The artifact, corpus,
+ * payload, verdict, audited DOM gaps and provenance are the evidence a receipt
+ * binds, so a change to any of those must rewrite it. A corpus-only refresh can
+ * leave the artifact byte-identical while stale evidence remains.
+ */
+export function sameHealReceipt(existing, next) {
+  if (!existing || !next) return false;
+  const bound = ['payloadVersion', 'corpusHash', 'artifactHash', 'gate', 'domGaps', 'provenance'];
+  return bound.every((field) => JSON.stringify(existing[field]) === JSON.stringify(next[field]));
+}
+
 /** True when the baseline differs in anything other than `generatedAt`. */
 export function baselineChanged(existing, next) {
   if (!existing) return true;

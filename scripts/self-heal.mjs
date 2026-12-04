@@ -4,7 +4,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { withStableSource, sameRules, baselineChanged } from './lib/artifact-identity.mjs';
+import { withStableSource, sameRules, baselineChanged, sameHealReceipt } from './lib/artifact-identity.mjs';
 
 const args = process.argv.slice(2);
 function get(flag) { const i = args.indexOf(flag); return i >= 0 ? args[i+1] : null; }
@@ -229,11 +229,13 @@ if (!dryRun) {
   } catch { /* fail open */ }
   // A receipt write can fail after the artifact landed; a rerun with the same
   // inputs then has nothing changed and would skip the repair. Bind the receipt
-  // to the installed bytes instead of to this run's delta.
+  // to the verified state instead of to this run's delta. Artifact identity
+  // alone is not enough: a corpus refresh can leave the artifact unchanged
+  // while the receipt's corpusHash goes stale.
   let receiptBound = false;
   if (receiptPath) {
     try {
-      receiptBound = JSON.parse(fs.readFileSync(receiptPath, 'utf8')).artifactHash === artifactHash;
+      receiptBound = sameHealReceipt(JSON.parse(fs.readFileSync(receiptPath, 'utf8')), receipt);
     } catch { /* missing or unreadable receipt: rewrite it */ }
   }
   if (receiptPath && (rulesChanged || wroteBaseline || !receiptBound)) {

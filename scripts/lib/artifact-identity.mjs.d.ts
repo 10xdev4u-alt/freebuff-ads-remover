@@ -16,6 +16,25 @@ export function withStableSource<T extends Record<string, unknown>>(
   next: T,
 ): T;
 
+export function sameHealReceipt(
+  existing: {
+    payloadVersion?: string | null;
+    corpusHash?: string;
+    artifactHash?: string;
+    gate?: Record<string, unknown>;
+    domGaps?: string[];
+    provenance?: string;
+  } | null,
+  next: {
+    payloadVersion?: string | null;
+    corpusHash?: string;
+    artifactHash?: string;
+    gate?: Record<string, unknown>;
+    domGaps?: string[];
+    provenance?: string;
+  } | null,
+): boolean;
+
 export function baselineChanged(
   existing: {
     payloadVersion?: string;

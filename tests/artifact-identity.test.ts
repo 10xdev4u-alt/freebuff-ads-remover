@@ -4,6 +4,7 @@ import {
   sameRules,
   withStableSource,
   baselineChanged,
+  sameHealReceipt,
 } from '../scripts/lib/artifact-identity.mjs';
 
 // A zero-gap daily heal used to rewrite the artifact's `source` stamp and the
@@ -35,6 +36,50 @@ describe('artifact identity', () => {
     const existing = { addEndpoints: [], addSelectors: {}, source: 'ci-healed:unknown' };
     const next = { addEndpoints: ['/api/ad/x'], addSelectors: {}, source: 'ci-healed:0.0.209' };
     expect(withStableSource(existing, next)).toEqual(next);
+  });
+
+  it('compares the evidence a heal receipt binds, not the clock or delta', () => {
+    const base = {
+      version: '1.29.0',
+      payloadVersion: '0.0.209',
+      corpusHash: 'sha256:corpus',
+      artifactHash: 'sha256:artifact',
+      addedEndpoints: ['/api/ad/x'],
+      gate: { pass: true, recall: 1, precision: 1 },
+      domGaps: [],
+      provenance: 'machine',
+      at: '2026-12-04T00:00:00.000Z',
+    };
+    const rerun = {
+      ...base,
+      version: '1.30.0',
+      addedEndpoints: [],
+      at: '2026-12-04T01:00:00.000Z',
+    };
+    expect(sameHealReceipt(base, rerun)).toBe(true);
+    expect(sameHealReceipt(base, { ...rerun, corpusHash: 'sha256:new-corpus' })).toBe(false);
+    expect(sameHealReceipt(base, { ...rerun, artifactHash: 'sha256:new-artifact' })).toBe(false);
+  });
+
+  it('treats a changed verdict, payload or provenance as a new receipt', () => {
+    const base = {
+      payloadVersion: '0.0.209',
+      corpusHash: 'sha256:corpus',
+      artifactHash: 'sha256:artifact',
+      gate: { pass: true },
+      domGaps: [],
+      provenance: 'machine',
+      at: '2026-12-04T00:00:00.000Z',
+    };
+    expect(sameHealReceipt(base, { ...base, payloadVersion: '0.0.210' })).toBe(false);
+    expect(sameHealReceipt(base, { ...base, gate: { pass: false } })).toBe(false);
+    expect(sameHealReceipt(base, { ...base, domGaps: ['ad-slot'] })).toBe(false);
+    expect(sameHealReceipt(base, { ...base, provenance: 'manual' })).toBe(false);
+  });
+
+  it('never calls a missing receipt bound', () => {
+    expect(sameHealReceipt(null, { artifactHash: 'sha256:a' })).toBe(false);
+    expect(sameHealReceipt({ artifactHash: 'sha256:a' }, null)).toBe(false);
   });
 
   it('ignores generatedAt when comparing baselines', () => {
