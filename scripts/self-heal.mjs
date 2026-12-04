@@ -4,6 +4,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { withStableSource, sameRules, baselineChanged } from './lib/artifact-identity.mjs';
 
 const args = process.argv.slice(2);
 function get(flag) { const i = args.indexOf(flag); return i >= 0 ? args[i+1] : null; }
@@ -153,8 +154,15 @@ const gate = result.gate;
 const pass = gate.pass && (gate.recall ?? 1) >= 0.99 && (gate.precision ?? 1) === 1;
 
 const corpusHash = 'sha256:' + createHash('sha256').update(fs.readFileSync(path.join(corpusDir, 'golden.jsonl'))).digest('hex');
-const artifactText = JSON.stringify(merged, null, 2);
-const artifactHash = 'sha256:' + createHash('sha256').update(artifactText).digest('hex');
+// A zero-delta heal must leave the shipped artifact byte-identical: its hash is
+// pinned by the live receipt, the release marker and the live-proof page.
+const rulesChanged = !sameRules(existing, merged);
+const artifact = withStableSource(existing, merged);
+const artifactText = JSON.stringify(artifact, null, 2);
+const artifactBytes = rulesChanged || !genRulesExisting || !fs.existsSync(out)
+  ? Buffer.from(artifactText)
+  : fs.readFileSync(out);
+const artifactHash = 'sha256:' + createHash('sha256').update(artifactBytes).digest('hex');
 
 const receipt = {
   version: JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8')).version,
@@ -192,10 +200,20 @@ const markdown = `# Heal receipt
 - **at:** ${receipt.at}
 `;
 if (!dryRun) {
+  let wroteBaseline = false;
   fs.mkdirSync(path.dirname(out), { recursive: true });
-  fs.writeFileSync(out, artifactText);
-  // update payload-drift baseline
+  // `--existing` can name a seed that already matches the merged rules while
+  // `--out` is absent; the hash must describe bytes that are actually on disk.
+  if (rulesChanged || !fs.existsSync(out)) fs.writeFileSync(out, artifactText);
+  // update payload-drift baseline, but keep `generatedAt` stable when the
+  // routes and classifications did not change: timestamp churn alone must not
+  // open a heal PR.
   try {
+    const baselinePath = path.join(path.dirname(out), 'endpoint-baseline.json');
+    let existingBaseline = null;
+    try {
+      existingBaseline = JSON.parse(fs.readFileSync(baselinePath, 'utf8'));
+    } catch { /* first run or unreadable: treat as changed */ }
     const classifications = auditJson.routes?.classifications ?? {};
     const baseline = {
       version: 1,
@@ -204,10 +222,21 @@ if (!dryRun) {
       routes: Object.keys(classifications),
       classifications,
     };
-    const baselinePath = path.join(path.dirname(out), 'endpoint-baseline.json');
-    fs.writeFileSync(baselinePath, JSON.stringify(baseline, null, 2) + '\n');
+    if (baselineChanged(existingBaseline, baseline)) {
+      fs.writeFileSync(baselinePath, JSON.stringify(baseline, null, 2) + '\n');
+      wroteBaseline = true;
+    }
   } catch { /* fail open */ }
+  // A receipt write can fail after the artifact landed; a rerun with the same
+  // inputs then has nothing changed and would skip the repair. Bind the receipt
+  // to the installed bytes instead of to this run's delta.
+  let receiptBound = false;
   if (receiptPath) {
+    try {
+      receiptBound = JSON.parse(fs.readFileSync(receiptPath, 'utf8')).artifactHash === artifactHash;
+    } catch { /* missing or unreadable receipt: rewrite it */ }
+  }
+  if (receiptPath && (rulesChanged || wroteBaseline || !receiptBound)) {
     fs.mkdirSync(path.dirname(receiptPath), { recursive: true });
     fs.writeFileSync(receiptPath, JSON.stringify(receipt, null, 2));
   }
