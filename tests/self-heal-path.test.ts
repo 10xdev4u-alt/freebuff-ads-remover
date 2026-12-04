@@ -178,6 +178,22 @@ describe('self-heal install paths', () => {
     expect(repaired.artifactHash).toBe(installedHash);
   });
 
+  it('rebinds a receipt whose corpus hash no longer matches the verified corpus', async () => {
+    const install = makeInstall('receipt-corpus');
+    const receiptPath = path.join(install.copy, 'out', 'heal-receipt.json');
+    expect((await run(install, ['--receipt', receiptPath])).code).toBe(0);
+    const receipt = JSON.parse(fs.readFileSync(receiptPath, 'utf8')) as Record<string, unknown>;
+    const verifiedCorpusHash = receipt.corpusHash;
+    expect(verifiedCorpusHash).toMatch(/^sha256:[0-9a-f]{64}$/);
+    fs.writeFileSync(receiptPath, JSON.stringify({ ...receipt, corpusHash: 'sha256:stale' }, null, 2));
+
+    const second = await run(install, ['--receipt', receiptPath]);
+    expect(second.stderr).toBe('');
+    expect(second.code).toBe(0);
+    const repaired = JSON.parse(fs.readFileSync(receiptPath, 'utf8')) as { corpusHash: string };
+    expect(repaired.corpusHash).toBe(verifiedCorpusHash);
+  });
+
   it('writes the artifact when --existing matches but --out is missing', async () => {
     const install = makeInstall('seed-only');
     expect((await run(install)).code).toBe(0);

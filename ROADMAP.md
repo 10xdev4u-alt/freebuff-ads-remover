@@ -3113,6 +3113,20 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       heal is a no-op, an `unknown` source is not restamped, and `--existing`
       without `--out` still writes the artifact the receipt hashes. → Wave 300
 
+### Wave 301 — A heal receipt also binds the corpus it verified
+- [x] `fix(self-heal): rebind receipts when the corpus moves` — the receipt
+      repair from Wave 300 compared only `artifactHash`, so a corpus refresh
+      that left the rules byte-identical was treated as bound. The ledger
+      requires every heal receipt matching the shipped artifact to carry the
+      current `corpusHash`, so that stale receipt would fail after merge.
+      `sameHealReceipt()` now compares the evidence a receipt binds
+      (`payloadVersion`, `corpusHash`, `artifactHash`, `gate`, `domGaps`,
+      `provenance`) and ignores the clock, build version and this run's delta;
+      a no-op still leaves the receipt byte-identical.
+      `tests/artifact-identity.test.ts` and `tests/self-heal-path.test.ts` pin
+      the contract, including a corpus-only repair that is RED on the old
+      artifact-only check.
+
 ---
 
 ## Milestones
