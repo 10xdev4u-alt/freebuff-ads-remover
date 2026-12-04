@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-03 (Wave 286; Freebuff 0.0.205).
+Last updated: 2026-12-04 (Wave 297; Freebuff 0.0.209).
 
 ## Guiding principles
 
@@ -3063,6 +3063,16 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       are `unref`'d and cleared on dispose. `tests/web-contents-script-retry.test.ts`
       is the RED for the transient, exhausted, dispose, and post cases.
 
+### Wave 297 — Freebuff 0.0.209 ships with zero gaps
+- [x] `release: 1.29.0 for Freebuff 0.0.209` — the audit on the new payload
+      reports 15/15 ad routes blocked, 1/1 app selector, and 58/58 CSS ad
+      classes, so no rule or selector changed. The baseline absorbs the three
+      control routes the payload now declares
+      (`/api/v1/cloud/account-instructions`, `/api/hosted-workspace/`,
+      `/api/desktop-notifications/:param`). The corpus hash and
+      `config/generated-rules.json` are unchanged, and
+      `receipts/live-0.0.209.json` records 42 probes under the patched build.
+
 ---
 
 ## Milestones
@@ -3076,7 +3086,7 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
 
 Total tracked items: 100+. Each item = one issue/PR. Target: 1000+ commits over the program.
 
-## Deprecated (verified against 0.0.201 bundle; current payload 0.0.208)
+## Deprecated (verified against 0.0.201 bundle; current payload 0.0.209)
 - SSE/WebSocket renderer hooks — 0 ad usage (only LLM streaming libs).
 - Service-worker ad blocking — no service worker present.
 - Renderer fetch/XHR monkey-patching — session.webRequest already covers it.

@@ -5,6 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.29.0] - 2026-12-04
+
+Wave 297: Freebuff 0.0.209. The audit reports zero gaps — 15/15 ad routes blocked, 1/1 app selector, 58/58 CSS ad classes — so no rule or selector changed. The baseline absorbs the three control routes the payload now declares (`/api/v1/cloud/account-instructions`, `/api/hosted-workspace/`, `/api/desktop-notifications/:param`), and the payload is verified live with 42 probes.
+
 ## [1.28.0] - 2026-12-03
 
 Wave 289: Freebuff 0.0.208. The launcher finds the versioned and cache-busted AppImage names the new release ships, the downloader selects the host architecture (x86_64 or arm64), and the payload is verified live with 42 probes. The baseline gains two new control routes; the ad rules and corpus are unchanged.
