@@ -3110,7 +3110,8 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       ignoring metadata, so the artifact and baseline stay byte-identical when
       only the clock or the source breadcrumb moved. `tests/artifact-identity.test.ts`
       covers the comparisons; `tests/self-heal-path.test.ts` proves a second
-      heal is a no-op and that an `unknown` source is not restamped. → Wave 300
+      heal is a no-op, an `unknown` source is not restamped, and `--existing`
+      without `--out` still writes the artifact the receipt hashes. → Wave 300
 
 ---
 

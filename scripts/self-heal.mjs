@@ -202,7 +202,9 @@ const markdown = `# Heal receipt
 if (!dryRun) {
   let wroteBaseline = false;
   fs.mkdirSync(path.dirname(out), { recursive: true });
-  if (rulesChanged) fs.writeFileSync(out, artifactText);
+  // `--existing` can name a seed that already matches the merged rules while
+  // `--out` is absent; the hash must describe bytes that are actually on disk.
+  if (rulesChanged || !fs.existsSync(out)) fs.writeFileSync(out, artifactText);
   // update payload-drift baseline, but keep `generatedAt` stable when the
   // routes and classifications did not change: timestamp churn alone must not
   // open a heal PR.

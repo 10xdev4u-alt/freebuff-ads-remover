@@ -130,6 +130,21 @@ describe('self-heal install paths', () => {
     expect(fs.readFileSync(baselinePath).equals(pinned)).toBe(true);
   });
 
+  it('writes the artifact when --existing matches but --out is missing', async () => {
+    const install = makeInstall('seed-only');
+    expect((await run(install)).code).toBe(0);
+    const outPath = path.join(install.copy, 'out', 'generated-rules.json');
+    const seedPath = path.join(install.copy, 'out', 'seed.json');
+    fs.copyFileSync(outPath, seedPath);
+    fs.rmSync(outPath);
+
+    const result = await run(install, ['--existing', seedPath]);
+    expect(result.stderr).toBe('');
+    expect(result.code).toBe(0);
+    expect(fs.existsSync(outPath)).toBe(true);
+    expect(fs.readFileSync(outPath, 'utf8')).toBe(fs.readFileSync(seedPath, 'utf8'));
+  });
+
   it.each(['with space', 'with%20literal', 'with"quote'])('heals from an install path containing %s', async (segment) => {
     await expectHealthy(makeInstall(segment));
   });
