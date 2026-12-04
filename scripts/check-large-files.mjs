@@ -14,27 +14,34 @@ import { pathToFileURL } from 'node:url';
 
 export const LIMIT_BYTES = 10 * 1024 * 1024;
 
-/** Changed paths from porcelain v1, rename-aware and unquoted. */
+/**
+ * Changed paths from porcelain v1 with `-z`.
+ *
+ * `-z` emits NUL-terminated records with raw paths, so arrows, tabs and
+ * non-ASCII bytes survive untouched. A rename/copy record is `XY new\0old\0`;
+ * only the destination exists on disk, so consume and drop the origin.
+ */
 export function changedPaths(porcelain) {
+  const records = porcelain.split('\0');
   const out = [];
-  for (const line of porcelain.split('\n')) {
-    if (line.trim() === '') continue;
-    let file = line.slice(3);
-    // "R  old -> new" carries both sides; only the new path exists on disk.
-    if (file.includes(' -> ')) file = file.split(' -> ').pop();
-    if (file.startsWith('"') && file.endsWith('"')) {
-      file = file.slice(1, -1).replace(/\\(.)/g, '$1');
-    }
-    out.push(file);
+  for (let i = 0; i < records.length; i += 1) {
+    const record = records[i];
+    if (!record) continue;
+    const status = record.slice(0, 2);
+    if (status.includes('R') || status.includes('C')) i += 1;
+    out.push(record.slice(3));
   }
   return out;
 }
 
 export function findLargeFiles(cwd = process.cwd(), limit = LIMIT_BYTES) {
-  const porcelain = execFileSync('git', ['status', '--porcelain'], {
-    cwd,
-    encoding: 'utf8',
-  });
+  // `--untracked-files=all` keeps git from collapsing a new directory to one
+  // `dir/` entry, which would hide an oversized file inside it.
+  const porcelain = execFileSync(
+    'git',
+    ['status', '--porcelain=v1', '-z', '--untracked-files=all'],
+    { cwd, encoding: 'utf8' },
+  );
   const large = [];
   for (const file of changedPaths(porcelain)) {
     let size;

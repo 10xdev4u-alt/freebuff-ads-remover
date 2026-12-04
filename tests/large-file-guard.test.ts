@@ -1,6 +1,13 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync, appendFileSync, readFileSync } from 'node:fs';
+import {
+  mkdtempSync,
+  mkdirSync,
+  rmSync,
+  writeFileSync,
+  appendFileSync,
+  readFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -54,6 +61,36 @@ describe('large-file guard', () => {
     const result = run(dir);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('corpus.jsonl');
+  });
+
+  it('fails on an oversized file inside a new untracked directory', () => {
+    // Default porcelain collapses this to `?? receipts/new-run/`, so a size
+    // check of the directory entry would miss the file.
+    const nested = join(dir, 'receipts', 'new-run');
+    mkdirSync(nested, { recursive: true });
+    writeFileSync(join(nested, 'runaway.json'), Buffer.alloc(LIMIT + 1, 1));
+    const result = run(dir);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('receipts/new-run/runaway.json');
+  });
+
+  it('fails on an oversized file whose name contains an arrow', () => {
+    // Default porcelain quotes this as `"a -> b.bin"`; splitting on " -> "
+    // would yield a phantom `b.bin"` and skip the real file.
+    writeFileSync(join(dir, 'a -> b.bin'), Buffer.alloc(LIMIT + 1, 1));
+    const result = run(dir);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('a -> b.bin');
+  });
+
+  it('fails on an oversized renamed file', () => {
+    writeFileSync(join(dir, 'old.bin'), Buffer.alloc(LIMIT + 1, 1));
+    execFileSync('git', ['add', 'old.bin'], { cwd: dir });
+    execFileSync('git', ['commit', '-qm', 'big'], { cwd: dir });
+    execFileSync('git', ['mv', 'old.bin', 'new.bin'], { cwd: dir });
+    const result = run(dir);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('new.bin');
   });
 
   it('is the guard the workflow actually runs', () => {

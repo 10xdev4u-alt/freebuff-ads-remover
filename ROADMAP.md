@@ -3081,8 +3081,11 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       every heal that actually produced a delta (three consecutive daily
       `upstream-proof` runs). It is now `scripts/check-large-files.mjs`, which
       walks porcelain paths, returns 0 for small files, and fails only on a
-      file over 10 MiB. `tests/large-file-guard.test.ts` is the RED: clean
-      tree, small edit, untracked oversize, tracked oversize, and a check that
+      file over 10 MiB. It reads `--porcelain=v1 -z --untracked-files=all`, so
+      arrows, tabs and non-ASCII names survive and a file inside a brand-new
+      untracked directory is still measured. `tests/large-file-guard.test.ts`
+      is the RED: clean tree, small edit, untracked oversize, tracked oversize,
+      nested untracked directory, arrow-named file, rename, and a check that
       the workflow runs the tested script.
 
 ---
