@@ -3073,6 +3073,18 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `config/generated-rules.json` are unchanged, and
       `receipts/live-0.0.209.json` records 42 probes under the patched build.
 
+### Wave 298 — The upstream heal guard stops failing on small deltas
+- [x] `fix(ci): guard large files without breaking heals` — the inline
+      Large-file guard ended every `while` iteration on
+      `[ -f ] && [ size ] && echo`; under `set -e -o pipefail` a single small
+      changed file made the loop return 1, so the step failed silently on
+      every heal that actually produced a delta (three consecutive daily
+      `upstream-proof` runs). It is now `scripts/check-large-files.mjs`, which
+      walks porcelain paths, returns 0 for small files, and fails only on a
+      file over 10 MiB. `tests/large-file-guard.test.ts` is the RED: clean
+      tree, small edit, untracked oversize, tracked oversize, and a check that
+      the workflow runs the tested script.
+
 ---
 
 ## Milestones
