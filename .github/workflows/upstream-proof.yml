@@ -30,6 +30,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       version: ${{ steps.ver.outputs.version }}
+      changed: ${{ steps.drift.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -97,7 +98,6 @@ jobs:
           fi
           echo "path=$CAND" >> "$GITHUB_OUTPUT"
       - name: Self-heal
-        id: heal
         run: |
           V="${{ steps.ver.outputs.version }}"
           ARGS=(--resources squashfs-root/resources --out config/generated-rules.json --receipt "receipts/heal-${V}.json" --payload-version "$V" --provenance machine --markdown /tmp/heal.md --json)
@@ -108,7 +108,6 @@ jobs:
           set -e
           cat /tmp/heal.json
           echo "exit=$HEAL_EXIT" >> "$GITHUB_OUTPUT"
-          if [ -s config/generated-rules.json ] && node -e "const d=require('./config/generated-rules.json');process.exit((d.addEndpoints||[]).length||(d.addHosts||[]).length||Object.keys(d.addSelectors||{}).length?0:1)"; then echo "has_delta=true" >> "$GITHUB_OUTPUT"; else echo "has_delta=false" >> "$GITHUB_OUTPUT"; fi
           if [ "$HEAL_EXIT" -ne 0 ]; then
             echo "self-heal failed (exit $HEAL_EXIT)" >&2
             cat /tmp/heal.json >&2 || true
@@ -134,21 +133,22 @@ jobs:
         run: rm -rf squashfs-root .heal-tmp
       - name: Large-file guard
         run: node scripts/check-large-files.mjs
-      - name: Open heal PR
-        if: steps.heal.outputs.has_delta == 'true' || steps.drift.outputs.changed == 'true'
-        uses: peter-evans/create-pull-request@v6
+      # A healed artifact cannot merge on its own: the ledger needs a live
+      # receipt, marker and proof page for the *new* hash, and those can only
+      # be written after the healed artifact passes E2E. Hand the state to the
+      # e2e job instead of opening an unmergeable heal PR.
+      - name: Upload healed state
+        if: steps.drift.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
         with:
-          branch: ci/upstream-heal-${{ steps.ver.outputs.version }}
-          author: "10xdev4u-alt <10xdev4u@gmail.com>"
-          title: "fix(shield): heal Freebuff ${{ steps.ver.outputs.version }}"
-          body-path: /tmp/heal.md
-          commit-message: "fix(shield): heal Freebuff ${{ steps.ver.outputs.version }}"
-          labels: bot-train
-          add-paths: |
+          name: upstream-healed-${{ steps.ver.outputs.version }}
+          path: |
             corpus/
             config/generated-rules.json
-            receipts/
             config/endpoint-baseline.json
+            receipts/
+          if-no-files-found: error
+          retention-days: 3
 
   e2e:
     runs-on: ubuntu-latest
@@ -162,9 +162,103 @@ jobs:
           node-version: 20
       - run: sudo apt-get update && sudo apt-get install -y xvfb
       - run: npm ci && npm run build
+      - name: Overlay healed state
+        if: needs.audit.outputs.changed == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: upstream-healed-${{ needs.audit.outputs.version }}
+          path: .
       - name: Fetch AppImage
         run: node scripts/fetch-latest-appimage.mjs --version ${{ needs.audit.outputs.version }} --out /tmp/freebuff.AppImage
       - name: Run headless E2E
         env:
           FREEBUFF_PAYLOAD_VERSION: ${{ needs.audit.outputs.version }}
-        run: node scripts/e2e-headless.mjs --appimage /tmp/freebuff.AppImage --timeout 180000
+        run: |
+          if [ "${{ needs.audit.outputs.changed }}" = "true" ]; then
+            # Prove the healed ruleset, not main's older artifact: the receipt
+            # this run writes must bind the hash the release PR will ship.
+            node scripts/e2e-headless.mjs --appimage /tmp/freebuff.AppImage --generated-rules config/generated-rules.json --timeout 180000
+          else
+            node scripts/e2e-headless.mjs --appimage /tmp/freebuff.AppImage --timeout 180000
+          fi
+      - name: Upload live receipt
+        if: needs.audit.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: upstream-live-${{ needs.audit.outputs.version }}
+          path: receipts/
+          if-no-files-found: error
+          retention-days: 3
+
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: needs.audit.result == 'success' && needs.e2e.result == 'success' && needs.audit.outputs.changed == 'true'
+    needs: [audit, e2e]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Overlay healed state
+        uses: actions/download-artifact@v4
+        with:
+          name: upstream-healed-${{ needs.audit.outputs.version }}
+          path: .
+      - name: Overlay live receipt
+        uses: actions/download-artifact@v4
+        with:
+          name: upstream-live-${{ needs.audit.outputs.version }}
+          # The e2e job uploads `receipts/` as a single path, so the artifact
+          # root is `receipts/` itself. Downloading to `.` would scatter the
+          # receipt to the repo root; it must land back under receipts/.
+          path: receipts
+      # One commit writes the artifact, live receipt, release marker, version
+      # surfaces and live-proof page. Splitting them leaves the ledger pointing
+      # at an artifact that no committed proof describes.
+      - name: Assemble the heal release
+        id: assemble
+        # `bash -e` alone does not set pipefail, so a failed node would be
+        # masked by a successful `tee` and still open an unmergeable PR.
+        shell: bash
+        run: |
+          set -o pipefail
+          node scripts/heal-release.mjs \
+            --root . \
+            --receipt "receipts/live-${{ needs.audit.outputs.version }}.json" \
+            --date "$(date -u +%F)" | tee /tmp/heal-release.json
+      - name: Compose PR body
+        run: |
+          {
+            echo "## Healed and released in one commit"
+            echo
+            echo "The upstream proof run healed Freebuff \`${{ needs.audit.outputs.version }}\` and"
+            echo "verified the healed ruleset in headless E2E. This PR carries the artifact,"
+            echo "the live receipt, the release marker and the live-proof page together, so"
+            echo "the ledger has one artifact hash to bind."
+            echo
+            echo '```json'
+            cat /tmp/heal-release.json
+            echo '```'
+          } > /tmp/heal-release.md
+      - name: Open heal release PR
+        uses: peter-evans/create-pull-request@v6
+        with:
+          branch: ci/heal-release-${{ needs.audit.outputs.version }}
+          author: "10xdev4u-alt <10xdev4u@gmail.com>"
+          title: "fix(shield): heal Freebuff ${{ needs.audit.outputs.version }} and release"
+          body-path: /tmp/heal-release.md
+          commit-message: "fix(shield): heal Freebuff ${{ needs.audit.outputs.version }} and release"
+          labels: bot-train
+          add-paths: |
+            CHANGELOG.md
+            README.md
+            index.html
+            package.json
+            package-lock.json
+            release/last-cut.json
+            live-proof/index.html
+            corpus/
+            config/generated-rules.json
+            config/endpoint-baseline.json
+            receipts/
