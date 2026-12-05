@@ -65,19 +65,43 @@ try {
 }
 
 // Refresh corpus from the payload before healing (differential gate).
+const corpusGolden = path.join(corpusDir, 'golden.jsonl');
+const repoGolden = path.join(repoRoot, 'corpus', 'golden.jsonl');
 const payloadVersion = payloadVersionOverride || auditJson.freebuffVersion || null;
 if (payloadVersion) {
   try {
     fs.mkdirSync(corpusDir, { recursive: true });
-    execFileSync(process.execPath, [
+    // Read the baseline from the corpus this run refreshes so a second heal into
+    // the same directory keeps entries the first one added; a brand-new dir is
+    // seeded from the repo corpus, which is the production baseline.
+    const baseline = fs.existsSync(corpusGolden) ? corpusGolden : repoGolden;
+    const updateArgs = [
       'scripts/update-corpus.mjs',
       '--resources', resources,
       '--version', String(payloadVersion),
-      '--out', path.join(corpusDir, 'golden.jsonl'),
+      '--out', corpusGolden,
       '--manifest', path.join(corpusDir, 'manifest.json'),
-    ], { cwd: repoRoot, stdio: 'pipe' });
+    ];
+    if (fs.existsSync(baseline)) updateArgs.push('--baseline', baseline);
+    execFileSync(process.execPath, updateArgs, { cwd: repoRoot, stdio: 'pipe' });
   } catch (e) {
     console.error('corpus refresh failed:', e.message);
+    process.exit(1);
+  }
+}
+
+// A heal reads the corpus it refreshed. A versionless run has no payload to
+// refresh from, so a custom dir with no baseline is seeded from the repo corpus
+// (the production baseline) before the receipt hash reads it. If there is no
+// baseline anywhere, fail closed with the missing path instead of crashing.
+if (!fs.existsSync(corpusGolden)) {
+  if (!payloadVersion && fs.existsSync(repoGolden)) {
+    fs.mkdirSync(corpusDir, { recursive: true });
+    fs.copyFileSync(repoGolden, corpusGolden);
+    const repoManifest = path.join(repoRoot, 'corpus', 'manifest.json');
+    if (fs.existsSync(repoManifest)) fs.copyFileSync(repoManifest, path.join(corpusDir, 'manifest.json'));
+  } else {
+    console.error('corpus baseline missing:', corpusGolden, '(pass --payload-version or seed the directory with a golden.jsonl)');
     process.exit(1);
   }
 }
