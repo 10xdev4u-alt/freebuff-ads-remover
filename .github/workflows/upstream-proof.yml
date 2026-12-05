@@ -227,7 +227,18 @@ jobs:
             --root . \
             --receipt "receipts/live-${{ needs.audit.outputs.version }}.json" \
             --date "$(date -u +%F)" | tee /tmp/heal-release.json
+          # The assembler returns `none` when the (payload, artifactHash) pair
+          # is already recorded. Publishing then would open an empty PR that
+          # claims a heal which never happened, so surface the outcome and
+          # gate every publishing step on it.
+          status="$(node -p 'JSON.parse(require("fs").readFileSync("/tmp/heal-release.json","utf8")).status')"
+          case "$status" in
+            cut|none) ;;
+            *) echo "unexpected heal status: $status" >&2; exit 1 ;;
+          esac
+          echo "status=$status" >> "$GITHUB_OUTPUT"
       - name: Compose PR body
+        if: steps.assemble.outputs.status == 'cut'
         run: |
           {
             echo "## Healed and released in one commit"
@@ -242,6 +253,7 @@ jobs:
             echo '```'
           } > /tmp/heal-release.md
       - name: Open heal release PR
+        if: steps.assemble.outputs.status == 'cut'
         uses: peter-evans/create-pull-request@v6
         with:
           branch: ci/heal-release-${{ needs.audit.outputs.version }}

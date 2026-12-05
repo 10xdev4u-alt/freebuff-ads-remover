@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-05 (Wave 303; Freebuff 0.0.209).
+Last updated: 2026-12-05 (Wave 304; Freebuff 0.0.209).
 
 ## Guiding principles
 
@@ -3155,6 +3155,22 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       E2E, and opens one combined PR. `tests/heal-release.test.ts` builds a
       ledger-valid tree, shows the plain heal PR fails the ledger, and proves
       the assembler makes it pass.
+
+### Wave 304 — A no-op heal run never opens a PR
+- [x] `fix(upstream): gate the heal PR on the assembler status` — the
+      `release` job ran whenever drift was detected, but `healRelease` returns
+      `status: 'none'` once the `(payload, artifactHash)` pair is already
+      recorded. The assembler exited 0, so the next step composed a body and
+      `create-pull-request` opened a PR that shipped nothing while claiming a
+      heal that never happened. The assembly step now parses
+      `/tmp/heal-release.json`, rejects any status other than `cut`/`none`, and
+      writes `status=<status>` to `$GITHUB_OUTPUT`; `Compose PR body` and
+      `Open heal release PR` carry `if: steps.assemble.outputs.status == 'cut'`.
+      A zero-delta run therefore succeeds without publishing. Covered by
+      `opens a heal PR only when the assembler cut a release`, which slices
+      both steps, asserts the gate, and pins that the assembler writes
+      `status=<status>` to `$GITHUB_OUTPUT` and rejects anything outside
+      `cut`/`none`.
 
 ---
 
