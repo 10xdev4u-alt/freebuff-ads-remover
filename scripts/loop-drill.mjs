@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { execSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 
 const args = process.argv.slice(2);
 const jsonMode = args.includes('--json');
 const payloadDir = args.includes('--payload') ? args[args.indexOf('--payload')+1] : null;
 const receiptOut = args.includes('--receipt-out') ? args[args.indexOf('--receipt-out')+1] : null;
+// The drill refreshes the corpus it heals against. Default to the repo corpus
+// (production); tests pass a temp dir so parallel drill files never share it.
+const corpusDir = args.includes('--corpus-dir') ? args[args.indexOf('--corpus-dir')+1] : null;
 
 function fail(stage, msg) { console.error('DRILL FAIL [' + stage + ']:', msg); process.exit(1); }
 function log(o) { if (jsonMode) console.log(JSON.stringify(o)); else console.log(o); }
@@ -34,9 +37,8 @@ fs.cpSync(srcDir, target, { recursive: true });
 // For fixture mode, just run self-heal against the fixture and assert non-empty delta.
 
 const auditOut = path.join(work, 'audit.json');
-try {
-  execSync(`node scripts/audit-endpoints.mjs "${target}" --json > "${auditOut}"`, { stdio: 'pipe' });
-} catch { /* audit may exit non-zero on gaps; ok */ }
+const auditRun = spawnSync(process.execPath, ['scripts/audit-endpoints.mjs', target, '--json'], { encoding: 'utf8' });
+if (auditRun.stdout) fs.writeFileSync(auditOut, auditRun.stdout);
 
 let audit = {};
 try { audit = JSON.parse(fs.readFileSync(auditOut, 'utf8')); } catch { audit = { routes: { missing: [] } }; }
@@ -44,9 +46,13 @@ try { audit = JSON.parse(fs.readFileSync(auditOut, 'utf8')); } catch { audit = {
 // Stage 2: self-heal
 const genRules = path.join(work, 'generated-rules.json');
 const receipt = path.join(work, 'receipt.json');
+// Pass the corpus path as an argv entry, never inside a shell string: a temp
+// dir name with spaces or quotes must reach self-heal intact.
+const healArgs = ['scripts/self-heal.mjs', '--resources', target, '--out', genRules, '--receipt', receipt, '--payload-version', '0.0.204', '--provenance', 'drill', '--json'];
+if (corpusDir) healArgs.push('--corpus-dir', corpusDir);
 const healExit = (() => {
   try {
-    execSync(`node scripts/self-heal.mjs --resources "${target}" --out "${genRules}" --receipt "${receipt}" --payload-version 0.0.204 --provenance drill --json`, { stdio: 'pipe' });
+    execFileSync(process.execPath, healArgs, { stdio: 'pipe' });
     return 0;
   } catch (e) { return e.status ?? 1; }
 })();
@@ -64,14 +70,14 @@ if (delta === 0) fail('heal', 'empty heal delta');
 // Stage 3: feed-build + sign
 const manifest = path.join(work, 'manifest.json');
 try {
-  execSync(`node scripts/feed-build.mjs --artifact "${genRules}" --receipts "${path.dirname(receipt)}" --out "${manifest}" --version 1`, { stdio: 'pipe' });
+  execFileSync(process.execPath, ['scripts/feed-build.mjs', '--artifact', genRules, '--receipts', path.dirname(receipt), '--out', manifest, '--version', '1'], { stdio: 'pipe' });
 } catch (e) { fail('feed-build', e.message); }
 
 // sign
 const privKey = process.env.FEED_SIGNING_PRIVATE_KEY || fs.readFileSync('/tmp/feed-private.pem','utf8');
 fs.writeFileSync(path.join(work,'priv.pem'), privKey);
 try {
-  execSync(`FEED_SIGNING_PRIVATE_KEY="$(cat ${path.join(work,'priv.pem')})" node scripts/feed-sign.mjs --in "${manifest}" --out "${manifest}"`, { stdio: 'pipe', shell: true });
+  execFileSync(process.execPath, ['scripts/feed-sign.mjs', '--in', manifest, '--out', manifest], { stdio: 'pipe', env: { ...process.env, FEED_SIGNING_PRIVATE_KEY: privKey } });
 } catch (e) { fail('feed-sign', e.message); }
 
 // Stage 4: feed-sync
@@ -79,7 +85,7 @@ const cfgDir = path.join(work, 'cfg');
 fs.mkdirSync(cfgDir, { recursive: true });
 const pubKey = (await import('node:crypto')).createPublicKey(privKey).export({ type:'spki', format:'pem' });
 try {
-  execSync(`FEED_PUBLIC_KEY="${pubKey}" node scripts/feed-sync.mjs --manifest "${manifest}" --config-dir "${cfgDir}"`, { stdio: 'pipe', shell: true, env: { ...process.env, FEED_PUBLIC_KEY: pubKey } });
+  execFileSync(process.execPath, ['scripts/feed-sync.mjs', '--manifest', manifest, '--config-dir', cfgDir], { stdio: 'pipe', env: { ...process.env, FEED_PUBLIC_KEY: pubKey } });
 } catch (e) { fail('feed-sync', e.message); }
 
 const feedRules = path.join(cfgDir, 'feed-rules.json');

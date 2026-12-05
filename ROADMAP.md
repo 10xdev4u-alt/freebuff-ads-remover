@@ -3127,6 +3127,19 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       the contract, including a corpus-only repair that is RED on the old
       artifact-only check.
 
+### Wave 302 — Parallel tests stop poisoning the shared corpus
+- [x] `fix(tests): give every heal its own corpus` — six test files healed
+      fixtures against the committed `corpus/` and backed it up/restored it in
+      `afterAll`. As parallel files, one file could restore another file's
+      mutation, so a full `npm test` intermittently left `corpus/golden.jsonl`
+      carrying a fixture route and `corpus/manifest.json` carrying a stale
+      `freebuffVersion`. The next `runGate` then read that poisoned corpus and
+      ~29 unrelated tests failed. `self-heal.mjs` and `loop-drill.mjs` now take
+      `--corpus-dir` (and pass `--out`/`--manifest` to `update-corpus.mjs`) so
+      each heal owns its baseline; the backup/restore scheme is deleted.
+      `tests/self-heal-corpus-isolation.test.ts` pins it: a heal into a temp
+      dir leaves the repo corpus byte-identical and still refreshes its own.
+
 ---
 
 ## Milestones

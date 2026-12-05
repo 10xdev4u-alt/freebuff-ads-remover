@@ -3,18 +3,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect } from 'vitest';
 
 const repo = path.resolve(__dirname, '..');
-const corpusFiles = ['corpus/golden.jsonl','corpus/manifest.json'];
-const corpusBackup = new Map<string,string>();
-
-function backupCorpus() { for (const f of corpusFiles) corpusBackup.set(f, fs.readFileSync(path.join(repo, f), 'utf8')); }
-function restoreCorpus() { for (const [f, v] of corpusBackup) fs.writeFileSync(path.join(repo, f), v); }
+// Each drill refreshes its own corpus. Sharing the repo corpus meant parallel
+// drill files could restore each other's mutation into the committed corpus.
+const corpusDirFor = () => fs.mkdtempSync(path.join(os.tmpdir(), 'drill-corpus-'));
 
 describe('loop drill', () => {
-  beforeAll(backupCorpus);
-  afterAll(restoreCorpus);
   it('runs end to end against the payload-gap fixture', { timeout: 15000 }, () => {
     if (!fs.existsSync('/tmp/feed-private.pem')) {
       const { privateKey } = crypto.generateKeyPairSync('ed25519');
@@ -27,7 +23,7 @@ describe('loop drill', () => {
     let out = '';
     let err: unknown = null;
     try {
-      out = execSync(`node scripts/loop-drill.mjs --json --receipt-out "${receiptOut}"`, { cwd: repo, env, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
+      out = execSync(`node scripts/loop-drill.mjs --json --receipt-out "${receiptOut}" --corpus-dir "${corpusDirFor()}"`, { cwd: repo, env, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
     } catch (e) { err = e; }
     // The drill must prove a real gap and leave the repo's receipts untouched.
     const after = fs.readdirSync(path.join(repo, 'receipts')).filter((f) => f.startsWith('drill-'));
@@ -51,7 +47,7 @@ describe('loop drill', () => {
     }
     const env = { ...process.env, FEED_SIGNING_PRIVATE_KEY: fs.readFileSync('/tmp/feed-private.pem', 'utf8') };
     const before = fs.readdirSync(path.join(repo, 'receipts')).filter((f) => f.startsWith('drill-'));
-    const out = execSync('node scripts/loop-drill.mjs --json', { cwd: repo, env, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
+    const out = execSync(`node scripts/loop-drill.mjs --json --corpus-dir "${corpusDirFor()}"`, { cwd: repo, env, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
     const after = fs.readdirSync(path.join(repo, 'receipts')).filter((f) => f.startsWith('drill-'));
     expect(after).toEqual(before);
 
@@ -70,12 +66,11 @@ describe('loop drill', () => {
       fs.cpSync(path.join(fixtureRoot, 'resources'), payload, { recursive: true });
       const mainJs = path.join(payload, 'orchestrator', 'main.js');
       fs.writeFileSync(mainJs, fs.readFileSync(mainJs, 'utf8').replace(`'${route}', `, ''));
-      const r = spawnSync('node', ['scripts/loop-drill.mjs', '--json', '--payload', payload], { cwd: repo, encoding: 'utf8' });
+      const r = spawnSync('node', ['scripts/loop-drill.mjs', '--json', '--payload', payload, '--corpus-dir', corpusDirFor()], { cwd: repo, encoding: 'utf8' });
       expect(r.status).toBe(1);
       expect(r.stderr).toContain('empty heal delta');
     } finally {
       fs.rmSync(payload, { recursive: true, force: true });
-      restoreCorpus();
     }
   });
 });

@@ -2,25 +2,17 @@ import { execSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 
 const repo = path.resolve(__dirname, '..');
 const fixture = path.join(repo, 'tests', 'fixtures', 'payload-rename', 'resources');
-const corpusFiles = ['corpus/golden.jsonl', 'corpus/manifest.json'];
-const corpusBackup = new Map<string, string>();
-
-function restore() {
-  for (const [f, v] of corpusBackup) fs.writeFileSync(path.join(repo, f), v);
-}
 
 describe('inbound candidates reach heal', () => {
   beforeAll(() => {
-    for (const f of corpusFiles) corpusBackup.set(f, fs.readFileSync(path.join(repo, f), 'utf8'));
     if (!fs.existsSync(path.join(repo, 'dist', 'interceptor.js'))) {
       execSync('npm run build', { cwd: repo, stdio: 'inherit' });
     }
   });
-  afterAll(restore);
 
   it('adds a corroborated candidate the audit did not find', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'far-inbound-'));
@@ -32,14 +24,13 @@ describe('inbound candidates reach heal', () => {
     const receiptPath = path.join(tmp, 'receipt.json');
 
     const raw = execSync(
-      `node scripts/self-heal.mjs --resources ${JSON.stringify(fixture)} --out ${JSON.stringify(outPath)} --receipt ${JSON.stringify(receiptPath)} --candidates ${JSON.stringify(candidates)} --json`,
+      `node scripts/self-heal.mjs --resources ${JSON.stringify(fixture)} --out ${JSON.stringify(outPath)} --receipt ${JSON.stringify(receiptPath)} --candidates ${JSON.stringify(candidates)} --corpus-dir ${JSON.stringify(path.join(tmp, 'corpus'))} --json`,
       { cwd: repo, encoding: 'utf8' },
     );
 
     const res = JSON.parse(raw) as { pass: boolean; addedEndpoints: string[] };
     expect(res.pass).toBe(true);
     expect(res.addedEndpoints).toContain('/api/ad/inbound-drill');
-    restore();
   });
 
   it('fails when the explicit candidates file is missing', () => {
@@ -51,7 +42,6 @@ describe('inbound candidates reach heal', () => {
     );
     expect(r.status).toBe(1);
     expect(r.stderr).toContain('candidates file missing');
-    restore();
   });
 
   it('fails when the explicit candidates file is unreadable', () => {
@@ -65,6 +55,5 @@ describe('inbound candidates reach heal', () => {
     );
     expect(r.status).toBe(1);
     expect(r.stderr).toContain('candidates file unreadable');
-    restore();
   });
 });
