@@ -122,7 +122,7 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Upload audit artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: upstream-audit-${{ steps.ver.outputs.version }}
           path: |
@@ -139,7 +139,7 @@ jobs:
       # e2e job instead of opening an unmergeable heal PR.
       - name: Upload healed state
         if: steps.drift.outputs.changed == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: upstream-healed-${{ steps.ver.outputs.version }}
           path: |
@@ -183,7 +183,7 @@ jobs:
           fi
       - name: Upload live receipt
         if: needs.audit.outputs.changed == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: upstream-live-${{ needs.audit.outputs.version }}
           path: receipts/
