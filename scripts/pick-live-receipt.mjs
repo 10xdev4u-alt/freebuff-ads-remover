@@ -4,39 +4,72 @@
 // never be published as proof.
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { isFreshReceipt } from './lib/live-receipt.mjs';
 
-const args = process.argv.slice(2);
-function get(flag) { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : null; }
-const receiptsDir = get('--receipts') || 'receipts';
-const out = get('--out') || 'live-proof/index.html';
+/**
+ * Writes the live-proof page from the newest passing, fresh live-e2e receipt.
+ * Exported so the heal-release assembler publishes the same page CI would,
+ * instead of re-implementing the selection rules. Throws when no receipt
+ * qualifies, so a caller cannot publish an unverified page by accident.
+ */
+export function pickLiveReceipt(root, options = {}) {
+  const receiptsDir = path.resolve(root, options.receipts || 'receipts');
+  const out = path.resolve(root, options.out || 'live-proof/index.html');
 
-const files = fs.existsSync(receiptsDir)
-  ? fs.readdirSync(receiptsDir).filter((f) => f.startsWith('live-') && f.endsWith('.json'))
-  : [];
-const receipts = files
-  .map((f) => {
-    try { return { file: f, ...JSON.parse(fs.readFileSync(path.join(receiptsDir, f), 'utf8')) }; }
-    catch { return null; }
-  })
-  .filter((r) => r && r.pass === true && r.gate?.pass === true && r.provenance === 'live-e2e');
-receipts.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
-const latest = receipts[0];
-if (!latest) { console.error('no passing live-e2e receipt'); process.exit(1); }
-if (!isFreshReceipt(latest.at)) {
-  console.error('no fresh passing live-e2e receipt (missing, invalid, or older than 7d)');
-  process.exit(1);
+  const files = fs.existsSync(receiptsDir)
+    ? fs.readdirSync(receiptsDir).filter((f) => f.startsWith('live-') && f.endsWith('.json'))
+    : [];
+  const receipts = files
+    .map((f) => {
+      try { return { file: f, ...JSON.parse(fs.readFileSync(path.join(receiptsDir, f), 'utf8')) }; }
+      catch { return null; }
+    })
+    .filter((r) => r && r.pass === true && r.gate?.pass === true && r.provenance === 'live-e2e');
+  receipts.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+  const latest = receipts[0];
+  if (!latest) throw new Error('no passing live-e2e receipt');
+  if (!isFreshReceipt(latest.at)) {
+    throw new Error('no fresh passing live-e2e receipt (missing, invalid, or older than 7d)');
+  }
+  const { file, ...receipt } = latest;
+
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  // JSON.stringify escapes quotes but not <, > or &. A receipt field can carry
+  // markup, and this page is published to GitHub Pages: neutralize those three
+  // characters as JSON \u escapes so the <pre> body stays inert and still parses
+  // as the original JSON for the ledger gate.
+  const json = JSON.stringify(receipt, null, 2)
+    .replace(/&/g, '\\u0026')
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e');
+  fs.writeFileSync(out, '<!doctype html><html><body><h1>Live proof</h1><pre>' + json + '</pre></body></html>');
+  return { out, file, receipt };
 }
-const { file, ...receipt } = latest;
 
-fs.mkdirSync(path.dirname(out), { recursive: true });
-// JSON.stringify escapes quotes but not <, > or &. A receipt field can carry
-// markup, and this page is published to GitHub Pages: neutralize those three
-// characters as JSON \u escapes so the <pre> body stays inert and still parses
-// as the original JSON for the ledger gate.
-const json = JSON.stringify(receipt, null, 2)
-  .replace(/&/g, '\\u0026')
-  .replace(/</g, '\\u003c')
-  .replace(/>/g, '\\u003e');
-fs.writeFileSync(out, '<!doctype html><html><body><h1>Live proof</h1><pre>' + json + '</pre></body></html>');
-console.log(JSON.stringify({ out, file, at: receipt.at, pass: receipt.pass }));
+function arg(name, fallback = '') {
+  const flag = `--${name}`;
+  const hit = process.argv.findIndex((value) => value === flag || value.startsWith(`${flag}=`));
+  if (hit === -1) return fallback;
+  const inline = process.argv[hit].slice(name.length + 3);
+  return inline || process.argv[hit + 1] || fallback;
+}
+
+const invoked = process.argv[1] ? pathToFileURL(path.resolve(process.argv[1])).href : '';
+if (invoked === import.meta.url) {
+  try {
+    const picked = pickLiveReceipt(process.cwd(), {
+      receipts: arg('receipts', 'receipts'),
+      out: arg('out', 'live-proof/index.html'),
+    });
+    console.log(JSON.stringify({
+      out: picked.out,
+      file: picked.file,
+      at: picked.receipt.at,
+      pass: picked.receipt.pass,
+    }));
+  } catch (error) {
+    console.error(error.message);
+    process.exit(1);
+  }
+}
