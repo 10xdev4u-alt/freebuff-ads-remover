@@ -8,6 +8,9 @@ const args = process.argv.slice(2);
 const jsonMode = args.includes('--json');
 const payloadDir = args.includes('--payload') ? args[args.indexOf('--payload')+1] : null;
 const receiptOut = args.includes('--receipt-out') ? args[args.indexOf('--receipt-out')+1] : null;
+// The drill refreshes the corpus it heals against. Default to the repo corpus
+// (production); tests pass a temp dir so parallel drill files never share it.
+const corpusDir = args.includes('--corpus-dir') ? args[args.indexOf('--corpus-dir')+1] : null;
 
 function fail(stage, msg) { console.error('DRILL FAIL [' + stage + ']:', msg); process.exit(1); }
 function log(o) { if (jsonMode) console.log(JSON.stringify(o)); else console.log(o); }
@@ -44,9 +47,10 @@ try { audit = JSON.parse(fs.readFileSync(auditOut, 'utf8')); } catch { audit = {
 // Stage 2: self-heal
 const genRules = path.join(work, 'generated-rules.json');
 const receipt = path.join(work, 'receipt.json');
+const corpusFlag = corpusDir ? ` --corpus-dir "${corpusDir}"` : '';
 const healExit = (() => {
   try {
-    execSync(`node scripts/self-heal.mjs --resources "${target}" --out "${genRules}" --receipt "${receipt}" --payload-version 0.0.204 --provenance drill --json`, { stdio: 'pipe' });
+    execSync(`node scripts/self-heal.mjs --resources "${target}" --out "${genRules}" --receipt "${receipt}" --payload-version 0.0.204 --provenance drill --json${corpusFlag}`, { stdio: 'pipe' });
     return 0;
   } catch (e) { return e.status ?? 1; }
 })();

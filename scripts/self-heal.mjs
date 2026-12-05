@@ -44,7 +44,12 @@ if (candidatesPath) {
 }
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const corpusDir = path.join(repoRoot, 'corpus');
+// The corpus this run refreshes is the differential gate's baseline. Production
+// heals the repo corpus; a test that heals a fixture passes its own temp dir so
+// parallel test files cannot restore each other's mutations into the shared
+// corpus.
+const corpusDirArg = get('--corpus-dir');
+const corpusDir = corpusDirArg ? path.resolve(corpusDirArg) : path.join(repoRoot, 'corpus');
 
 // 1. Run the audit (shared heuristics).
 let auditJson;
@@ -63,7 +68,14 @@ try {
 const payloadVersion = payloadVersionOverride || auditJson.freebuffVersion || null;
 if (payloadVersion) {
   try {
-    execFileSync(process.execPath, ['scripts/update-corpus.mjs', '--resources', resources, '--version', String(payloadVersion)], { cwd: repoRoot, stdio: 'pipe' });
+    fs.mkdirSync(corpusDir, { recursive: true });
+    execFileSync(process.execPath, [
+      'scripts/update-corpus.mjs',
+      '--resources', resources,
+      '--version', String(payloadVersion),
+      '--out', path.join(corpusDir, 'golden.jsonl'),
+      '--manifest', path.join(corpusDir, 'manifest.json'),
+    ], { cwd: repoRoot, stdio: 'pipe' });
   } catch (e) {
     console.error('corpus refresh failed:', e.message);
     process.exit(1);
