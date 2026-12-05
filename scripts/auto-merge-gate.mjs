@@ -22,13 +22,18 @@ export const BOT_BRANCHES = Object.freeze([
   'ci/proof-publish',
 ]);
 export const HEAL_BRANCH_RE = /^ci\/upstream-heal-\d+\.\d+\.\d+$/;
+// Wave 303 moved the heal branch to `ci/heal-release-<payload>`. Keep the old
+// pattern for in-flight PRs, and accept the new one so the bot train can still
+// pick the PR up; without this the `bot-train` label is silently ignored and
+// the one-commit heal can never merge.
+export const HEAL_RELEASE_BRANCH_RE = /^ci\/heal-release-\d+\.\d+\.\d+$/;
 export const APPROVERS = Object.freeze(['10xdev4u-alt']);
 export const HOLD_LABELS = Object.freeze(['do-not-merge', 'blocked', 'hold']);
 export const COMMIT_IDENTITY = '10xdev4u-alt';
 const CONVENTIONAL_RE = /^(feat|fix|refactor|docs|test|chore|perf|ci|build|style)(\([^)]+\))?: .+/;
 
 function allowedBranch(ref) {
-  return BOT_BRANCHES.includes(ref) || HEAL_BRANCH_RE.test(ref);
+  return BOT_BRANCHES.includes(ref) || HEAL_BRANCH_RE.test(ref) || HEAL_RELEASE_BRANCH_RE.test(ref);
 }
 
 /**

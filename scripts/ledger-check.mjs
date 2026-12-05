@@ -83,17 +83,19 @@ export async function checkLedger(root, deps = {}) {
   if (hasHeal) {
     if (!exists(receiptsDir)) fail('heal receipt required but receipts/ missing');
     const artifactHash = 'sha256:' + crypto.createHash('sha256').update(fs.readFileSync(artifactPath)).digest('hex');
-    let matched = false;
+    let matchedCurrent = false;
     for (const r of receiptList(root, receiptsDir)) {
       if (!r.ok) { fail('receipt unreadable: ' + r.file); continue; }
       if (r.value.artifactHash === artifactHash) {
-        matched = true;
         if (!r.value.gate?.pass) fail('heal receipt gate not pass');
         if (!r.value.provenance) fail('heal receipt missing provenance');
-        if (r.value.corpusHash !== 'sha256:' + hash) fail('heal receipt corpus hash mismatch');
+        // Historical receipts bind the corpus they were cut against. Only a
+        // proof carrying the corpus about to ship can satisfy this run, so a
+        // corpus-only refresh does not poison the ledger with old proofs.
+        if (r.value.corpusHash === 'sha256:' + hash) matchedCurrent = true;
       }
     }
-    if (!matched) fail('no heal receipt matching current artifact');
+    if (!matchedCurrent) fail('no heal receipt matching current artifact and corpus');
   }
 
   // Landing truth-pass

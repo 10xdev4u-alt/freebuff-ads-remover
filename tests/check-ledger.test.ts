@@ -65,6 +65,48 @@ afterEach(() => { while (roots.length) fs.rmSync(roots.pop()!, { recursive: true
 
 function fixture() { const f = makeFixture(); roots.push(f.root); return f; }
 
+// Turn a fixture into a "healed" tree: the artifact carries promoted rules, so
+// the ledger demands a heal receipt. Every surface that binds the artifact hash
+// is rewritten in lockstep, so a test can vary only the receipt set.
+function enableHeal(f: ReturnType<typeof makeFixture>) {
+  const artifact = { addEndpoints: ['/api/ad/healed'], addSelectors: {}, source: 'ci-healed:0.0.204' };
+  const artifactText = JSON.stringify(artifact, null, 2);
+  const artifactHash = sha(artifactText);
+  const liveReceipt = { ...f.liveReceipt, artifactHash };
+  const write = (rel: string, content: string) => {
+    const p = path.join(f.root, rel);
+    fs.mkdirSync(path.dirname(p), { recursive: true });
+    fs.writeFileSync(p, content);
+  };
+  write('config/generated-rules.json', artifactText);
+  write('receipts/live-0.0.204.json', JSON.stringify(liveReceipt));
+  write('live-proof/index.html', `<pre>${JSON.stringify(liveReceipt, null, 2)}</pre>`);
+  write('index.html', fs.readFileSync(path.join(f.root, 'index.html'), 'utf8')
+    .replace(/hash:'sha256:[0-9a-f]+'/, `hash:'${artifactHash}'`));
+  write('release/last-cut.json', JSON.stringify({
+    version: '1.2.3', payloadVersion: '0.0.204', artifactHash,
+    receipt: 'receipts/live-0.0.204.json', at: f.now,
+  }));
+  write('feed/manifest.json', JSON.stringify({
+    version: 1, generatedAt: f.now, entries: [{ healHash: artifactHash, rules: artifact }], rollbackTo: null,
+  }));
+  return { artifactHash };
+}
+
+function writeHealReceipt(
+  f: ReturnType<typeof makeFixture>,
+  name: string,
+  overrides: Record<string, unknown> = {},
+) {
+  fs.writeFileSync(path.join(f.root, 'receipts', name), JSON.stringify({
+    at: f.now,
+    payloadVersion: '0.0.204',
+    provenance: 'machine',
+    gate: { pass: true, recall: 1, precision: 1 },
+    ...overrides,
+  }));
+}
+
 describe('ledger gate', () => {
   it('passes a self-consistent fixture', async () => {
     const f = fixture();
@@ -440,5 +482,35 @@ describe('ledger gate', () => {
     );
     const r = await checkLedger(f.root, deps);
     expect(r.findings).toContain('release marker does not point at the newest live receipt');
+  });
+
+  it('accepts a current-corpus proof even when an older receipt binds a previous corpus', async () => {
+    const f = fixture();
+    const { artifactHash } = enableHeal(f);
+    // A corpus-only refresh cuts a second receipt against the same artifact.
+    // The previous receipt is still valid history and must not fail this run.
+    writeHealReceipt(f, 'heal-0.0.203.json', {
+      at: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+      artifactHash,
+      corpusHash: sha('previous corpus'),
+    });
+    writeHealReceipt(f, 'heal-0.0.204.json', { artifactHash, corpusHash: f.corpusHash });
+
+    const r = await checkLedger(f.root, deps);
+    expect(r.findings).toEqual([]);
+    expect(r.ok).toBe(true);
+  });
+
+  it('requires a heal receipt bound to the current corpus, not just the artifact', async () => {
+    const f = fixture();
+    const { artifactHash } = enableHeal(f);
+    // Remove the live proof so the only remaining receipt binds the artifact
+    // against a corpus that is no longer shipping.
+    fs.rmSync(path.join(f.root, 'receipts', 'live-0.0.204.json'));
+    writeHealReceipt(f, 'heal-0.0.204.json', { artifactHash, corpusHash: sha('previous corpus') });
+
+    const r = await checkLedger(f.root, deps);
+    expect(r.findings).toContain('no heal receipt matching current artifact and corpus');
+    expect(r.findings).not.toContain('heal receipt corpus hash mismatch');
   });
 });

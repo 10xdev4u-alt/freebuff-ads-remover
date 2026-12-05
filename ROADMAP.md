@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-04 (Wave 300; Freebuff 0.0.209).
+Last updated: 2026-12-05 (Wave 303; Freebuff 0.0.209).
 
 ## Guiding principles
 
@@ -3139,6 +3139,22 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       each heal owns its baseline; the backup/restore scheme is deleted.
       `tests/self-heal-corpus-isolation.test.ts` pins it: a heal into a temp
       dir leaves the repo corpus byte-identical and still refreshes its own.
+
+### Wave 303 — A genuine heal delta lands as one heal+release commit
+- [x] `fix(upstream): assemble the heal release in one commit` — the daily
+      upstream proof could heal a real delta into `config/generated-rules.json`
+      and then open a heal-only PR. That PR could never merge: the ledger pins
+      the live receipt, the release marker and the live-proof page to the
+      shipped artifact hash, and a new artifact has no matching proof. The delta
+      also changes the corpus ad count the landing page and README claim.
+      `scripts/heal-release.mjs` now takes the live-e2e receipt produced
+      against the healed artifact and writes the receipt, version bump,
+      `release/last-cut.json`, live-proof page and corpus claims together, then
+      asserts `evaluateReleaseCut` converges to a no-op so `release-cut` cannot
+      bump twice. `upstream-proof.yml` uploads the healed tree, proves it in
+      E2E, and opens one combined PR. `tests/heal-release.test.ts` builds a
+      ledger-valid tree, shows the plain heal PR fails the ledger, and proves
+      the assembler makes it pass.
 
 ---
 
