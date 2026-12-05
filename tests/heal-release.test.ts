@@ -404,6 +404,24 @@ describe('upstream heal-release wiring', () => {
     expect(step).toMatch(/set -o pipefail/);
   });
 
+  it('opens a heal PR only when the assembler cut a release', () => {
+    // The release job already runs when drift was detected, but the assembler
+    // can decide the (payload, artifactHash) pair is already recorded and
+    // return `status: 'none'`. Opening a PR then ships nothing and claims a
+    // heal that did not happen, so both publishing steps must gate on the
+    // status the assembler actually reported.
+    const assemble = stepBlock('Assemble the heal release');
+    // The output must carry the parsed status, not a hard-coded literal, and
+    // the allowlist keeps an unexpected value from silently skipping publish.
+    expect(assemble).toMatch(/echo "status=\$status"\s*>>\s*"\$GITHUB_OUTPUT"/);
+    expect(assemble).toMatch(/cut\|none/);
+
+    for (const name of ['Compose PR body', 'Open heal release PR']) {
+      const step = stepBlock(name);
+      expect(step).toMatch(/if: steps\.assemble\.outputs\.status == 'cut'/);
+    }
+  });
+
   it('assembles one PR whose paths carry every pinned binding', () => {
     const release = workflow.slice(workflow.indexOf('\n  release:'));
     expect(release).toContain('node scripts/heal-release.mjs');
