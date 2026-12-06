@@ -3214,6 +3214,42 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       keeps the ledger clean. Mutation-checked: deleting the bound fails the
       first test, and narrowing the budget to one minute fails the second.
 
+### Wave 307 — One shared newest-receipt selector, one clock-skew budget
+- [x] `fix(receipts): order every receipt by parsed time` — the gates answered
+      "which receipt is newest?" by sorting the `at` string: `ledger-check.mjs`
+      (baseline version, live receipt, marker target), `pick-live-receipt.mjs`,
+      `release-gate.mjs`, `payload-version.mjs`, `feed-build.mjs` and the cut
+      path's newest-proof check in `heal-release.mjs`. ISO-8601
+      strings do not compare lexically once a
+      file carries a UTC offset (`10:00+02:00` is 08:00Z) or a different
+      fractional-second precision (`…00Z` sorts after `…00.500Z`), so a valid
+      but older receipt could be selected as newest. The ledger then failed a
+      marker that pointed at the true newest, and the publisher could publish an
+      older receipt as proof. `scripts/lib/live-receipt.mjs` now exports
+      `orderByReceiptTime`, which orders by `Date.parse(at)` and sorts an
+      unparseable timestamp last so it cannot win; every selection site uses it.
+      Sorting invalid last is not permission to skip it: the ledger and the
+      publisher now fail the whole set when any live receipt has an unparseable
+      `at`, and the heal cut path refuses a corrupt sibling, matching
+      `release-gate`, so a valid receipt sorting first cannot hide a tree the
+      next gate rejects. The two remaining `-5 * 60 * 1000` literals (feed
+      manifest, release marker) and the copies in `release-gate.mjs`,
+      `feed-sync.mjs` and `check-runtime-load.mjs` now import
+      `RECEIPT_MAX_FUTURE_MS`, so the five-minute skew budget has one
+      definition. `tests/live-receipt.test.ts` pins offset and
+      fractional-second ordering, invalid-last ordering, and the shared
+      constant; `tests/check-ledger.test.ts`,
+      `tests/pick-live-receipt.test.ts`, `tests/payload-version.test.ts`,
+      `tests/feed-build.test.ts` and `tests/heal-release.test.ts` pin that the
+      marker check, the published page, the resolved payload version, the signed
+      manifest and the cut path's newest-proof check follow the parsed instant,
+      and that a corrupt sibling fails closed. Mutation-checked: restoring the
+      lexical sort in the ledger fails the marker test, doing it in the publisher
+      fails the page test, doing it in the heal cut path fails the cut test,
+      skipping a corrupt sibling in either gate fails its fail-closed test,
+      dropping the invalid-last branch fails the ordering test, and re-spelling
+      the budget in `feed-sync.mjs` fails the constant test.
+
 ---
 
 ## Milestones
