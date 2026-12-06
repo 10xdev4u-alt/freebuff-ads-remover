@@ -10,15 +10,22 @@
 // are about to ship.
 //
 // The corpus can also move: a new audited ad route changes the ad count the
-// landing page and README claim. Those derived claim surfaces are refreshed
-// here too, from the same corpus the ledger measures.
+// landing page and README claim. Those derived claim surfaces are refreshed as
+// part of a cut, from the same corpus the ledger measures. A corpus-only move
+// has nothing to publish and is refused rather than half-applied.
 
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { applyVersionBump } from './bump-version.mjs';
-import { evaluateReleaseCut, bumpSemver, parseSemver, compareSemver } from './release-gate.mjs';
+import {
+  evaluateReleaseCut,
+  assertTagReady,
+  bumpSemver,
+  parseSemver,
+  compareSemver,
+} from './release-gate.mjs';
 import { pickLiveReceipt } from './pick-live-receipt.mjs';
 import {
   RECEIPT_MAX_AGE_MS,
@@ -66,41 +73,82 @@ function corpusAdCount(root) {
 }
 
 /**
- * Rewrites the corpus-derived claims so they state the count the ledger will
- * measure. A surface that no longer carries the claim aborts instead of being
- * silently skipped; `npm run release:check` would otherwise fail later with a
- * less obvious message.
+ * Reads the corpus-derived claims without writing. A surface that no longer
+ * carries the claim aborts instead of being silently skipped; `npm run
+ * release:check` would otherwise fail later with a less obvious message.
  */
-function syncCorpusClaims(root) {
+function readClaimSurfaces(root) {
   const count = corpusAdCount(root);
   const claim = `${count}/${count}`;
-  const changed = [];
-
-  const readmePath = path.join(root, 'README.md');
-  const readme = fs.readFileSync(readmePath, 'utf8');
+  const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
   assert(/# -> \d+\/\d+ ad routes blocked/.test(readme),
     'README.md is missing the "# -> N/N ad routes blocked" claim');
-  const readmeNext = readme.replace(/# -> \d+\/\d+ ad routes blocked/g, `# -> ${claim} ad routes blocked`);
-  if (readmeNext !== readme) {
-    atomicWrite(readmePath, readmeNext);
-    changed.push('README.md');
-  }
-
-  const htmlPath = path.join(root, 'index.html');
-  const html = fs.readFileSync(htmlPath, 'utf8');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert(/<strong>\d+\/\d+<\/strong> ad routes blocked/.test(html),
     'index.html is missing the "<strong>N/N</strong> ad routes blocked" claim');
   assert(/✓ \d+\/\d+ ad routes blocked/.test(html),
     'index.html is missing the "✓ N/N ad routes blocked" claim');
+  return { claim, readme, html };
+}
+
+/**
+ * Rewrites the corpus-derived claims so they state the count the ledger will
+ * measure.
+ */
+function syncCorpusClaims(root) {
+  const { claim, readme, html } = readClaimSurfaces(root);
+  const changed = [];
+
+  const readmeNext = readme.replace(/# -> \d+\/\d+ ad routes blocked/g, `# -> ${claim} ad routes blocked`);
+  if (readmeNext !== readme) {
+    atomicWrite(path.join(root, 'README.md'), readmeNext);
+    changed.push('README.md');
+  }
+
   const htmlNext = html
     .replace(/<strong>\d+\/\d+<\/strong> ad routes blocked/g, `<strong>${claim}</strong> ad routes blocked`)
     .replace(/✓ \d+\/\d+ ad routes blocked/g, `✓ ${claim} ad routes blocked`);
   if (htmlNext !== html) {
-    atomicWrite(htmlPath, htmlNext);
+    atomicWrite(path.join(root, 'index.html'), htmlNext);
     changed.push('index.html');
   }
 
   return changed;
+}
+
+/**
+ * Proves a `none` run really is the recorded cut instead of returning before
+ * the checks the cut path runs. `assertTagReady` is the stricter contract --
+ * the one the tag workflow enforces -- so a tree that satisfies it also makes
+ * the release gate converge (the marker pair equals the newest verified
+ * receipt's pair).
+ *
+ * A corpus-only refresh is the one legitimate divergence: a newly audited route
+ * that existing rules already cover moves `corpus/golden.jsonl` without moving
+ * the artifact hash. This assembler cannot publish that delta -- the marker,
+ * its receipt and the proof page all describe the recorded cut, and the
+ * workflow skips publishing a `none` run -- so name it and leave the tree
+ * untouched rather than rewording claims that will be discarded.
+ */
+function assertRecordedTreeConverges(root, now) {
+  const { claim, readme, html } = readClaimSurfaces(root);
+  // Every occurrence must state the measured count: a surface can carry the
+  // claim twice (the landing page has a `data-l` copy and a visible copy), and
+  // a first-match check would let the other one go stale.
+  const surfaces = [
+    ['README.md', [...readme.matchAll(/# -> (\d+)\/(\d+) ad routes blocked/g)]],
+    ['index.html <strong>', [...html.matchAll(/<strong>(\d+)\/(\d+)<\/strong> ad routes blocked/g)]],
+    ['index.html check', [...html.matchAll(/✓ (\d+)\/(\d+) ad routes blocked/g)]],
+  ];
+  for (const [surface, matches] of surfaces) {
+    for (const match of matches) {
+      const found = `${match[1]}/${match[2]}`;
+      assert(found === claim,
+        `corpus-only refresh or stale claim: ${surface} claims ${found} ad routes but corpus/golden.jsonl has ${claim}; this assembler cannot publish a version-free repair`);
+    }
+  }
+
+  return assertTagReady(root, now).version;
 }
 
 /**
@@ -164,14 +212,12 @@ export function healRelease(root, options = {}) {
     'release marker artifactHash is not sha256:<64 hex>');
 
   if (marker.payloadVersion === receipt.payloadVersion && marker.artifactHash === artifactHash) {
-    // A corpus-only refresh can change the ad-route count without moving the
-    // artifact hash. Refresh the landing claims here too, or the ledger will
-    // reject the committed corpus against stale claims on the next run.
-    const claimsChanged = syncCorpusClaims(root);
+    const version = assertRecordedTreeConverges(root, now);
     return {
       status: 'none',
+      version,
       reason: `(${receipt.payloadVersion}, ${artifactHash}) pair already recorded in ${marker.version}`,
-      files: claimsChanged,
+      files: [],
     };
   }
 

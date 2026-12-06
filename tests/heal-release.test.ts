@@ -305,15 +305,34 @@ describe('heal release assembly', () => {
     expect(() => healRelease(f.root, { receipt, now: f.now })).toThrow(/stale/);
   });
 
-  it('refreshes corpus claims when the pair is already recorded', () => {
+  it('returns none on an already recorded tree and touches nothing', () => {
+    const f = fixture();
+    const readme = fs.readFileSync(path.join(f.root, 'README.md'), 'utf8');
+    const landing = fs.readFileSync(path.join(f.root, 'index.html'), 'utf8');
+    const pkg = fs.readFileSync(path.join(f.root, 'package.json'), 'utf8');
+
+    const result = healRelease(f.root, { receipt: 'receipts/live-0.0.209.json', now: f.now });
+
+    expect(result.status).toBe('none');
+    expect(result.version).toBe('1.29.0');
+    expect(result.files).toEqual([]);
+    expect(fs.readFileSync(path.join(f.root, 'README.md'), 'utf8')).toBe(readme);
+    expect(fs.readFileSync(path.join(f.root, 'index.html'), 'utf8')).toBe(landing);
+    expect(fs.readFileSync(path.join(f.root, 'package.json'), 'utf8')).toBe(pkg);
+    expect(evaluateReleaseCut(f.root, f.now).status).toBe('none');
+  });
+
+  it('refuses a corpus-only refresh it cannot publish instead of rewriting claims', () => {
     const f = fixture();
     applyHealDelta(f);
     const first = writeLiveReceipt(f, {}, 'out/first.json');
     healRelease(f.root, { receipt: first, now: f.now, date: '2026-12-05' });
 
     // A corpus-only refresh lands a third ad route while the artifact bytes stay
-    // put, so the recorded (payload, artifactHash) pair still matches. The
-    // claim surfaces must still be repaired on the `none` path.
+    // put, so the recorded (payload, artifactHash) pair still matches. This
+    // assembler cannot publish that delta: the marker, its receipt and the
+    // live-proof page all describe the recorded cut, and a `none` run is gated
+    // off from opening a PR, so rewriting the claims here only discards them.
     const corpusMore = f.corpusNew
       + '{"path":"/api/ad/new","label":"ad","surface":"banner","source":"upstream-audit@0.0.209"}\n';
     fs.writeFileSync(path.join(f.root, 'corpus', 'golden.jsonl'), corpusMore);
@@ -330,11 +349,95 @@ describe('heal release assembly', () => {
       corpusHash: sha(corpusMore),
     }, 'out/second.json');
 
-    const again = healRelease(f.root, { receipt: second, now: f.now, date: '2026-12-05' });
-    expect(again.status).toBe('none');
-    expect(fs.readFileSync(path.join(f.root, 'README.md'), 'utf8')).toContain('# -> 3/3 ad routes blocked');
-    expect(fs.readFileSync(path.join(f.root, 'index.html'), 'utf8')).toContain('<strong>3/3</strong> ad routes blocked');
+    const readme = fs.readFileSync(path.join(f.root, 'README.md'), 'utf8');
+    const landing = fs.readFileSync(path.join(f.root, 'index.html'), 'utf8');
+
+    expect(() => healRelease(f.root, { receipt: second, now: f.now, date: '2026-12-05' }))
+      .toThrow(/corpus-only refresh/);
+
+    // The unlandable delta must not be half-applied: the claims stay exactly as
+    // the committed release describes them.
+    expect(fs.readFileSync(path.join(f.root, 'README.md'), 'utf8')).toBe(readme);
+    expect(fs.readFileSync(path.join(f.root, 'index.html'), 'utf8')).toBe(landing);
+    expect(fs.readFileSync(path.join(f.root, 'README.md'), 'utf8')).toContain('# -> 2/2 ad routes blocked');
     expect(JSON.parse(fs.readFileSync(path.join(f.root, 'package.json'), 'utf8'))).toMatchObject({ version: '1.29.1' });
+  });
+
+  it('refuses a stale README ad-route claim', () => {
+    const f = fixture();
+    const readme = fs.readFileSync(path.join(f.root, 'README.md'), 'utf8');
+    fs.writeFileSync(path.join(f.root, 'README.md'), readme.replace('# -> 1/1', '# -> 2/2'));
+
+    expect(() => healRelease(f.root, { receipt: 'receipts/live-0.0.209.json', now: f.now }))
+      .toThrow(/README\.md claims 2\/2 ad routes but corpus\/golden\.jsonl has 1\/1/);
+  });
+
+  it('refuses a stale landing ad-route claim', () => {
+    const f = fixture();
+    const landing = fs.readFileSync(path.join(f.root, 'index.html'), 'utf8');
+    fs.writeFileSync(path.join(f.root, 'index.html'), landing.replace('<strong>1/1</strong>', '<strong>2/2</strong>'));
+
+    expect(() => healRelease(f.root, { receipt: 'receipts/live-0.0.209.json', now: f.now }))
+      .toThrow(/index\.html <strong> claims 2\/2 ad routes but corpus\/golden\.jsonl has 1\/1/);
+  });
+
+  it('refuses a stale second landing claim when the first copy is current', () => {
+    const f = fixture();
+    // The landing page carries the check twice: a `data-l` copy and the visible
+    // copy. A first-match check would miss this divergence.
+    const landing = fs.readFileSync(path.join(f.root, 'index.html'), 'utf8');
+    fs.writeFileSync(path.join(f.root, 'index.html'),
+      landing.replace('>✓ 1/1 ad routes blocked<', '>✓ 2/2 ad routes blocked<'));
+
+    expect(fs.readFileSync(path.join(f.root, 'index.html'), 'utf8'))
+      .toContain('data-l="✓ 1/1 ad routes blocked"');
+    expect(() => healRelease(f.root, { receipt: 'receipts/live-0.0.209.json', now: f.now }))
+      .toThrow(/index\.html check claims 2\/2 ad routes but corpus\/golden\.jsonl has 1\/1/);
+  });
+
+  it('accepts a none run when e2e refreshed the marker receipt in place', () => {
+    const f = fixture();
+    // The real flow overwrites receipts/live-<payload>.json with the newest run;
+    // the marker keeps its original `at` and points at that same file.
+    const markerPath = path.join(f.root, 'release', 'last-cut.json');
+    const marker = fs.readFileSync(markerPath, 'utf8');
+    const receiptPath = path.join(f.root, 'receipts', 'live-0.0.209.json');
+    const receipt = JSON.parse(fs.readFileSync(receiptPath, 'utf8')) as Record<string, unknown>;
+    fs.writeFileSync(receiptPath, `${JSON.stringify({ ...receipt, at: f.newAt }, null, 2)}\n`);
+
+    const result = healRelease(f.root, { receipt: 'receipts/live-0.0.209.json', now: f.now });
+
+    expect(result.status).toBe('none');
+    expect(result.version).toBe('1.29.0');
+    expect(fs.readFileSync(markerPath, 'utf8')).toBe(marker);
+  });
+
+  it('refuses a none run whose marker disagrees with package.json', () => {
+    const f = fixture();
+    fs.writeFileSync(path.join(f.root, 'package.json'), `${JSON.stringify({ name: 'x', version: '1.29.1' }, null, 2)}\n`);
+
+    expect(() => healRelease(f.root, { receipt: 'receipts/live-0.0.209.json', now: f.now }))
+      .toThrow(/release marker version 1\.29\.0 != package\.json 1\.29\.1/);
+  });
+
+  it('refuses a none run whose marker does not point at the newest live receipt', () => {
+    const f = fixture();
+    // A newer proof for the same pair: the pair check alone would call this
+    // converged, but the ledger requires the marker to name the newest receipt.
+    fs.writeFileSync(path.join(f.root, 'receipts', 'live-0.0.209-rerun.json'), `${JSON.stringify({
+      at: f.newAt,
+      payloadVersion: '0.0.209',
+      corpusHash: sha(f.corpusOld),
+      probes: 42,
+      pass: true,
+      provenance: 'live-e2e',
+      artifactHash: f.artifactOld,
+      gate: { pass: true },
+      loadConfirmed: true,
+    }, null, 2)}\n`);
+
+    expect(() => healRelease(f.root, { receipt: 'receipts/live-0.0.209.json', now: f.now }))
+      .toThrow(/not the newest (verified )?live receipt/);
   });
 
   it('is idempotent: re-running on an assembled tree mints no second version', async () => {
