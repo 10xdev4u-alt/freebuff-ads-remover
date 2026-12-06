@@ -3172,6 +3172,34 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `status=<status>` to `$GITHUB_OUTPUT` and rejects anything outside
       `cut`/`none`.
 
+### Wave 305 — A no-op heal proves the recorded tree and rewrites nothing
+- [x] `fix(upstream): prove the recorded tree on a no-op heal` — `healRelease`
+      returned `status: 'none'` as soon as the `(payloadVersion, artifactHash)`
+      pair matched, before the `marker.version == package.json` check and before
+      the tag-readiness proof the cut path runs. It also rewrote the README and
+      landing ad-route claims for a corpus-only move, and Wave 304's status gate
+      then skipped publishing, so those rewrites were discarded while the daily
+      run stayed green. The `none` path now proves the recorded tree is
+      tag-ready instead: `assertTagReady` pins the marker version to
+      `package.json`, the marker's receipt to the newest verified live receipt,
+      and the receipt's fields to the recorded pair, and a converged run touches
+      nothing. A corpus-only refresh -- an audited route that existing rules
+      already cover, moving `corpus/golden.jsonl` without moving the artifact
+      hash -- has no proof of its own to publish, so it is refused with an
+      explicit error rather than half-applied; the claim reads are shared with
+      the claim writer as `readClaimSurfaces`, and every claim occurrence is
+      checked (the landing page carries the check twice, so a first-match check
+      would let the visible copy go stale). `tests/heal-release.test.ts` pins a
+      converged `none` run that writes nothing, the corpus-only refusal with the
+      claims left intact, a stale claim on each of the three surfaces including
+      a lone stale second landing copy, a marker that disagrees with
+      `package.json`, a marker that no longer names the newest live receipt, and
+      the production shape where E2E refreshed the marker's receipt in place.
+      Two follow-ups remain: publishing a corpus-only refresh as its own repair
+      PR needs that proof, and a corpus change that keeps the ad count still
+      returns a green `none` (the pair check ignores `corpusHash`), which
+      recording the corpus hash in the marker would make provable.
+
 ---
 
 ## Milestones
