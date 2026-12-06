@@ -164,7 +164,7 @@ jobs:
       - run: npm ci && npm run build
       - name: Overlay healed state
         if: needs.audit.outputs.changed == 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: upstream-healed-${{ needs.audit.outputs.version }}
           path: .
@@ -201,12 +201,12 @@ jobs:
         with:
           node-version: '22'
       - name: Overlay healed state
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: upstream-healed-${{ needs.audit.outputs.version }}
           path: .
       - name: Overlay live receipt
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: upstream-live-${{ needs.audit.outputs.version }}
           # The e2e job uploads `receipts/` as a single path, so the artifact
