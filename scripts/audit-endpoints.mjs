@@ -68,7 +68,7 @@ const routes = new Set();
 // scanned on its own.
 const absoluteLiterals = new Set();
 for (const src of sources) {
-  for (const m of src.matchAll(/["'`](\/api\/[a-zA-Z0-9/_:${}.-]*)/g)) {
+  for (const m of src.matchAll(/["'`}](\/api\/[a-zA-Z0-9/_:${}.-]*)/g)) {
     routes.add(m[1].replace(/\$\{[^}]*\}/g, ':param'));
   }
   for (const m of src.matchAll(/https?:\/\/[^\s"'`<>\\)]+/g)) {

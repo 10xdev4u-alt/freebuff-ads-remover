@@ -1,30 +1,39 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-04T09:57:22.640Z",
+  "generatedAt": "2026-12-06T11:01:39.499Z",
   "payloadVersion": "0.0.209",
   "routes": [
     "/api/chat",
     "/api/v1/freebuff/session/admission",
     "/api/v1/freebuff/models",
     "/api/v1/freebuff/device-keys",
+    "/api/v1/cloud/projects/${encodeURIComponent",
     "/api/",
+    "/api/v1/cloud/workspaces/${encodeURIComponent",
     "/api/v1/cloud/skills",
+    "/api/v1/cloud/source-uploads:param",
     "/api/v1/web-search",
     "/api/v1/generate-image",
     "/api/v1/web-fetch",
     "/api/v1/docs-search",
     "/api/v1/gravity-index",
+    "/api/surveys/",
+    "/api/feature_flag/local_evaluation",
+    "/api/projects/",
     "/api/v1/me",
     "/api/v1/agents/:param/:param/:param",
     "/api/v1/agent-runs",
     "/api/v1",
     "/api/v1/project-profile",
+    "/api/agents/validate",
+    "/api/healthz",
     "/api/v1/project-understanding",
     "/api/v1/ads/sponsored-skills",
     "/api/threads",
     "/api/v1/ads/proposal/${encodeURIComponent",
     "/api/v1/ads/agentic/offer",
     "/api/v1/ads/invitation/click",
+    "/api/v1/ads/policy",
     "/api/v1/ads/impression",
     "/api/v1/ads/click",
     "/api/v1/ads/click-return",
@@ -35,18 +44,47 @@
     "/api/v1/ads/invitation/event",
     "/api/v1/ads/proposal",
     "/api/v1/ads/prefs",
+    "/api/v1/cloud/:param",
     "/api/v1/cloud/history",
+    "/api/v1/cloud/runs/:param/stream",
     "/api/realtime/ticket",
+    "/api/v1/sites:param",
+    "/api/v1/cloud/device-execution/:param",
+    "/api/v1/cloud/projects",
+    "/api/v1/cloud/runs",
+    "/api/oauth/claude_cli/create_api_key",
+    "/api/oauth/claude_cli/roles",
+    "/api/v1/cloud/notifications/${encodeURIComponent",
+    "/api/v1/cloud/notifications/stream",
+    "/api/v1/cloud/notifications/preferences",
+    "/api/fn/q/accountWorkspacePreferences:get",
+    "/api/:param/sync",
+    "/api/debug_event",
+    "/api/web/convex-token",
     "/api/storage/",
+    "/api/mirror/live",
+    "/api/fn/:param/:param",
+    "/api/fn/live",
+    "/api/v1/feedback",
+    "/api/logs",
+    "/api/auth/cli/code",
+    "/api/auth/cli/status",
+    "/api/v1/freebuff/session",
     "/api/v1/cloud/account-instructions",
     "/api/v1/freebuff/byok:param",
     "/api/v1/cloud/agent-credentials:param",
     "/api/hosted-workspace/",
+    "/api/v1/freebuff/streak",
+    "/api/v1/freebuff/usage-summary",
     "/api/v1/freebuff/appearance",
+    "/api/onboarding",
     "/api/profile-survey",
     "/api/profile-survey/answers",
+    "/api/intentbuff/commercial:param",
+    "/api/v1/cloud/integrations:param",
     "/api/sponsored-survey",
     "/api/survey-events",
+    "/api/v1/freebuff/title",
     "/api/appearance/wallpapers/:param",
     "/api/appearance/wallpapers",
     "/api/appearance/wallpapers/:filename",
@@ -54,7 +92,9 @@
     "/api/auth/login/start",
     "/api/auth/login/cancel",
     "/api/auth/logout",
-    "/api/v1/cloud/projects",
+    "/api/v1/cloud/history/chats/${encodeURIComponent",
+    "/api/v1/cloud/device-execution/devices",
+    "/api/v1/cloud/:param/device-probe",
     "/api/hosted-workspace/:param",
     "/api/telemetry/funnel",
     "/api/app/restarting-for-update",
@@ -99,6 +139,13 @@
         "below-threshold"
       ]
     },
+    "/api/v1/cloud/projects/${encodeURIComponent": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
     "/api/": {
       "candidate": false,
       "confidence": 0,
@@ -106,7 +153,21 @@
         "below-threshold"
       ]
     },
+    "/api/v1/cloud/workspaces/${encodeURIComponent": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
     "/api/v1/cloud/skills": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/cloud/source-uploads:param": {
       "candidate": false,
       "confidence": 0,
       "signals": [
@@ -148,6 +209,27 @@
         "below-threshold"
       ]
     },
+    "/api/surveys/": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "control-list"
+      ]
+    },
+    "/api/feature_flag/local_evaluation": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/projects/": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
     "/api/v1/me": {
       "candidate": false,
       "confidence": 0,
@@ -181,6 +263,20 @@
       "confidence": 0,
       "signals": [
         "not-ad-segment"
+      ]
+    },
+    "/api/agents/validate": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/healthz": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
       ]
     },
     "/api/v1/project-understanding": {
@@ -223,6 +319,13 @@
       "confidence": 0.9,
       "signals": [
         "path:ads,click,invitation"
+      ]
+    },
+    "/api/v1/ads/policy": {
+      "candidate": true,
+      "confidence": 0.7,
+      "signals": [
+        "path:ads"
       ]
     },
     "/api/v1/ads/impression": {
@@ -295,7 +398,21 @@
         "path:ads"
       ]
     },
+    "/api/v1/cloud/:param": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
     "/api/v1/cloud/history": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/cloud/runs/:param/stream": {
       "candidate": false,
       "confidence": 0,
       "signals": [
@@ -309,7 +426,154 @@
         "below-threshold"
       ]
     },
+    "/api/v1/sites:param": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/cloud/device-execution/:param": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/cloud/projects": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/cloud/runs": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/oauth/claude_cli/create_api_key": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/oauth/claude_cli/roles": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/cloud/notifications/${encodeURIComponent": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/cloud/notifications/stream": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/cloud/notifications/preferences": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/fn/q/accountWorkspacePreferences:get": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/:param/sync": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/debug_event": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/web/convex-token": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
     "/api/storage/": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/mirror/live": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/fn/:param/:param": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/fn/live": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/feedback": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/logs": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/auth/cli/code": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/auth/cli/status": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/freebuff/session": {
       "candidate": false,
       "confidence": 0,
       "signals": [
@@ -344,7 +608,28 @@
         "below-threshold"
       ]
     },
+    "/api/v1/freebuff/streak": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/freebuff/usage-summary": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
     "/api/v1/freebuff/appearance": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/onboarding": {
       "candidate": false,
       "confidence": 0,
       "signals": [
@@ -365,6 +650,20 @@
         "not-ad-segment"
       ]
     },
+    "/api/intentbuff/commercial:param": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/cloud/integrations:param": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
     "/api/sponsored-survey": {
       "candidate": true,
       "confidence": 0.8,
@@ -377,6 +676,13 @@
       "confidence": 0,
       "signals": [
         "not-ad-segment"
+      ]
+    },
+    "/api/v1/freebuff/title": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
       ]
     },
     "/api/appearance/wallpapers/:param": {
@@ -428,7 +734,21 @@
         "below-threshold"
       ]
     },
-    "/api/v1/cloud/projects": {
+    "/api/v1/cloud/history/chats/${encodeURIComponent": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/cloud/device-execution/devices": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/cloud/:param/device-probe": {
       "candidate": false,
       "confidence": 0,
       "signals": [

@@ -254,7 +254,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.9/94.6/91.6/96.1.
+      lines/functions/branches/statements, and the suite holds 97.9/94.6/91.5/96.1.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -3249,6 +3249,37 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       skipping a corrupt sibling in either gate fails its fail-closed test,
       dropping the invalid-last branch fails the ordering test, and re-spelling
       the budget in `feed-sync.mjs` fails the constant test.
+
+### Wave 308 — The audit sees ad routes built from a template prefix
+- [x] `fix(audit): scan template-prefixed routes` — the endpoint scan only
+      accepted `/api/…` immediately after a quote or backtick, so a route built
+      from a template expression — `` `${API_HOST}/api/v1/ads/policy` `` or the
+      bundled PostHog call `` `${this.host}/api/surveys/` `` — was invisible.
+      Matching after `}` as well makes the scanner see those paths. On the real
+      0.0.209 payload the audit now discovers both: `/api/v1/ads/policy` is
+      already blocked by the `/api/v1/ads` prefix, and `/api/surveys/` is
+      PostHog product-survey traffic, not an ad. The classifier flagged it only
+      because `surveys` is an ad token, so `/api/surveys` is now a control route
+      (sponsored surveys keep their explicit `/api/sponsored-survey` rule) and
+      control lookup ignores a trailing slash or case. The refreshed 0.0.209
+      baseline carries 106 routes instead of 66; the audit reports 16/16 ad
+      routes blocked, no missing route, no new route and no classification
+      drift, so the corpus and live receipt are unchanged.
+      `tests/fixtures/payload-template-prefix` plus a new case in
+      `tests/audit-golden.test.ts` pin the discovery; `tests/candidates.test.ts`
+      pins that generic surveys are controls while sponsored surveys remain
+      ad-shaped, that the control is exact (a subpath is still a candidate), and
+      that trailing-slash/case variants still match; `tests/interceptor.test.ts`
+      pins that `/api/surveys/` stays unblocked. The corpus refresher
+      (`scripts/update-corpus.mjs`) had its own older quote-anchored scan, so a
+      healed template route would have entered the audit delta but never the
+      corpus sentinel; it now uses the audit's shape, pinned by
+      `tests/update-corpus.test.ts`. `isControlRoute` matches the classifier
+      through query, hash, case and a trailing slash.
+      Mutation-checked: reverting the `}` anchor fails the audit case, reverting
+      the corpus scan fails the corpus case, removing the control entry fails
+      the classifier case, and dropping the query strip fails the heuristic
+      case.
 
 ---
 

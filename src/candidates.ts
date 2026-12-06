@@ -42,6 +42,11 @@ export const CONTROL_ROUTES = new Set<string>([
   '/api/user/me',
   '/api/auth/session',
   '/api/config',
+  // Bundled PostHog analytics calls `${host}/api/surveys/`. It is a product
+  // survey, not an ad surface; blocking it would break the app without
+  // removing an ad. Sponsored surveys use `/api/sponsored-survey` and remain
+  // ad-shaped.
+  '/api/surveys',
 ]);
 
 // Segments that, when present, indicate a non-ad route even if an ad token
@@ -143,7 +148,7 @@ export function classifyRoute(route: string, context: RouteContext = {}): Candid
   if (toksCheck.some((t) => NOT_AD_SEGMENTS.has(t)) || pathSegments.some((seg) => NOT_AD_SEGMENTS.has(seg))) {
     return { candidate: false, confidence: 0, signals: ['not-ad-segment'] };
   }
-  if (CONTROL_ROUTES.has(route)) {
+  if (CONTROL_ROUTES.has(basePath)) {
     return { candidate: false, confidence: 0, signals: ['control-list'] };
   }
 

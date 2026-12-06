@@ -10,6 +10,10 @@ describe('ad-heuristics', () => {
     expect(isAdRoute('/healthz')).toBe(false);
     expect(isControlRoute('/healthz')).toBe(true);
   });
+  it('matches a control through case, trailing slash and query', () => {
+    expect(isControlRoute('/API/ACCOUNT/USAGE/')).toBe(true);
+    expect(isControlRoute('/api/surveys/?token=x')).toBe(true);
+  });
   it('normalizes params', () => {
     expect(normalizeRoute('/api/ad/foo/${id}')).toBe('/api/ad/foo/:param');
   });

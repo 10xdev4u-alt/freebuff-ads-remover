@@ -48,8 +48,11 @@ function scan(dir) {
     if (e.isDirectory()) out.push(...scan(f));
     else if (/\.(js|mjs|cjs)$/.test(e.name)) {
       const txt = fs.readFileSync(f, 'utf8');
-      const re = /["'`](\/api\/[a-zA-Z0-9_\-\/]+)["'`]/g;
-      let m; while ((m = re.exec(txt))) out.push(m[1]);
+      // Same shape as scripts/audit-endpoints.mjs: a path inside a template
+      // literal follows an expression (`${host}/api/ad/x`), so `}` must anchor
+      // it too. Normalize template segments the same way.
+      const re = /["'`}](\/api\/[a-zA-Z0-9/_:${}.-]*)/g;
+      let m; while ((m = re.exec(txt))) out.push(m[1].replace(/\$\{[^}]*\}/g, ':param'));
     }
   }
   return out;
