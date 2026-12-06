@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
-import { RECEIPT_MAX_AGE_MS, receiptAgeMs as ageMs } from './lib/live-receipt.mjs';
+import { RECEIPT_MAX_AGE_MS, RECEIPT_MAX_FUTURE_MS, receiptAgeMs as ageMs } from './lib/live-receipt.mjs';
 
 const PINNED_PUBLIC_KEY = '-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAXPPjDp264OD7EOmZY7//cV2rXyP1rNbWnJvHu2I34EI=\n-----END PUBLIC KEY-----';
 
@@ -170,6 +170,11 @@ export async function checkLedger(root, deps = {}) {
     const liveAge = ageMs(latestLive.at);
     if (!Number.isFinite(liveAge)) fail('live receipt has a missing or invalid timestamp');
     else if (liveAge > RECEIPT_MAX_AGE_MS) fail('live receipt is stale (>7d)');
+    // The live selection sorts by `at`, so a receipt dated ahead of the clock
+    // would be "newest" and its negative age would satisfy the stale check
+    // forever. Mirror the feed manifest and release marker bounds with the same
+    // skew budget the publisher and release gate allow.
+    else if (liveAge < -RECEIPT_MAX_FUTURE_MS) fail('live receipt timestamp is in the future');
     if (latestLive.provenance !== 'live-e2e') fail('live receipt missing provenance: live-e2e');
     if (latestLive.pass !== true) fail('live receipt did not pass');
     if (latestLive.gate?.pass !== true) fail('live receipt gate not pass');

@@ -3200,6 +3200,20 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       returns a green `none` (the pair check ignores `corpusHash`), which
       recording the corpus hash in the marker would make provable.
 
+### Wave 306 — The ledger rejects a future-dated live receipt
+- [x] `fix(ledger): bound the live receipt against the clock` — `check-ledger.mjs`
+      picked the newest live receipt by `at` and rejected only a *stale* one, so
+      a receipt dated ahead of the clock became "newest" and its negative age
+      satisfied the stale check forever; the landing and README claims then
+      trusted an unbounded proof. The bound mirrors the feed manifest and release
+      marker checks, using the shared `RECEIPT_MAX_FUTURE_MS` five-minute skew
+      budget the publisher and `release-gate` already allow, so a receipt a few
+      minutes ahead still passes. `tests/check-ledger.test.ts` pins both sides: a
+      48-hour-future newest receipt fails with
+      `live receipt timestamp is in the future`, and a two-minute-ahead receipt
+      keeps the ledger clean. Mutation-checked: deleting the bound fails the
+      first test, and narrowing the budget to one minute fails the second.
+
 ---
 
 ## Milestones

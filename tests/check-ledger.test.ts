@@ -289,6 +289,32 @@ describe('ledger gate', () => {
     expect(r.ok).toBe(false);
   });
 
+  it('fails when the newest live receipt is future-dated', async () => {
+    const f = fixture();
+    // The live selection sorts by `at`, so a receipt dated ahead of the clock
+    // becomes "newest" and a negative age satisfies the stale check forever.
+    const receipt = { ...f.liveReceipt, at: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString() };
+    fs.writeFileSync(path.join(f.root, 'receipts', 'live-0.0.204.json'), JSON.stringify(receipt));
+    fs.writeFileSync(path.join(f.root, 'live-proof', 'index.html'), `<pre>${JSON.stringify(receipt, null, 2)}</pre>`);
+    const r = await checkLedger(f.root, deps);
+    expect(r.findings).toContain('live receipt timestamp is in the future');
+    expect(r.ok).toBe(false);
+  });
+
+  it('accepts a live receipt inside the clock-skew budget', async () => {
+    const f = fixture();
+    // A receipt a few minutes ahead is drift, not forgery: the publisher and the
+    // release gate allow the same five minutes, and the ledger must agree or a
+    // receipt it publishes would fail its own gate.
+    const receipt = { ...f.liveReceipt, at: new Date(Date.now() + 2 * 60 * 1000).toISOString() };
+    fs.writeFileSync(path.join(f.root, 'receipts', 'live-0.0.204.json'), JSON.stringify(receipt));
+    fs.writeFileSync(path.join(f.root, 'live-proof', 'index.html'), `<pre>${JSON.stringify(receipt, null, 2)}</pre>`);
+    const r = await checkLedger(f.root, deps);
+    expect(r.findings).not.toContain('live receipt timestamp is in the future');
+    expect(r.findings).toEqual([]);
+    expect(r.ok).toBe(true);
+  });
+
   it('fails when the landing version pill is stale', async () => {
     const f = fixture();
     const p = path.join(f.root, 'index.html');
