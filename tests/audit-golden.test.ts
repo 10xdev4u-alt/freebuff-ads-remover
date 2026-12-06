@@ -16,7 +16,7 @@ type Audit = {
     candidates: unknown[];
     absolute: string[];
     hostCandidates: string[];
-    classifications: Record<string, unknown>;
+    classifications: Record<string, { candidate: boolean; confidence: number; signals: string[] }>;
   };
   dom: { total: number; covered: number; gaps: string[] };
   css: { total: number; covered: number; gaps: string[] };
@@ -86,5 +86,15 @@ describe('audit JSON golden contract', () => {
     const gap = runAudit('payload-gap');
     expect(gap.routes.missing).toContain('/api/ad/wave29-proof');
     expect(gap.pass).toBe(false);
+  });
+
+  it('discovers an ad route that follows a template expression', () => {
+    // `fetch(`${host}/api/ad/x`)` puts the path inside a template literal but
+    // not immediately after its opening backtick. The quote-anchored scan never
+    // saw it, so a route added this way leaked while the audit still passed.
+    const audit = runAudit('payload-template-prefix');
+    expect(audit.routes.missing).toContain('/api/ad/wave39-template');
+    expect(audit.routes.classifications['/api/ad/wave39-template']?.candidate).toBe(true);
+    expect(audit.pass).toBe(false);
   });
 });

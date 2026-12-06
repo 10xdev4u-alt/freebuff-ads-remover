@@ -67,4 +67,36 @@ describe('update-corpus', () => {
       fs.rmSync(project, { recursive: true, force: true });
     }
   });
+
+  it('finds an ad route built from a template prefix', () => {
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'far-corpus-template-'));
+    try {
+      const resources = path.join(project, 'resources');
+      fs.mkdirSync(resources, { recursive: true });
+      fs.writeFileSync(
+        path.join(resources, 'app.js'),
+        'const HOST = "http://127.0.0.1:5174";\nfetch(`${HOST}/api/ad/template-prefix`);\n',
+      );
+
+      const out = path.join(project, 'out', 'golden.jsonl');
+      const manifest = path.join(project, 'out', 'manifest.json');
+      const r = spawnSync(
+        process.execPath,
+        [script, '--resources', resources, '--out', out, '--manifest', manifest, '--version', '0.0.209'],
+        { cwd: project, encoding: 'utf8' },
+      );
+      expect(r.status).toBe(0);
+
+      const entries = fs
+        .readFileSync(out, 'utf8')
+        .trim()
+        .split('\n')
+        .map((l) => JSON.parse(l) as { path: string; label: string });
+      // The audit would heal this route, but the corpus refresher must also
+      // carry it or verifyDelta has no sentinel for a later regression.
+      expect(entries.find((e) => e.path === '/api/ad/template-prefix')?.label).toBe('ad');
+    } finally {
+      fs.rmSync(project, { recursive: true, force: true });
+    }
+  });
 });
