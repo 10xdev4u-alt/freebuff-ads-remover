@@ -254,8 +254,15 @@ export function healRelease(root, options = {}) {
       if (file === targetName) continue;
       const other = readJson(path.join(receiptsDir, file));
       if (!other.ok) continue;
-      if (String(other.value?.at) >= String(receipt.at)) {
-        throw new Error(`live receipt is not newer than ${file} (${String(other.value?.at)})`);
+      // Parse both instants: a receipt carrying a UTC offset (`10:00+02:00` is
+      // 08:00Z) does not order lexically against the new receipt's Z string, so
+      // a string compare would refuse a legitimate cut.
+      const otherAt = Date.parse(other.value?.at);
+      if (!Number.isFinite(otherAt)) {
+        throw new Error(`live receipt ${file} has a missing or invalid timestamp`);
+      }
+      if (otherAt >= Date.parse(receipt.at)) {
+        throw new Error(`live receipt is not newer than ${file} (${other.value?.at})`);
       }
     }
   }

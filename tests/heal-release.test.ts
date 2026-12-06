@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { checkLedger } from '../scripts/ledger-check.mjs';
 import { evaluateReleaseCut } from '../scripts/release-gate.mjs';
 import { healRelease } from '../scripts/heal-release.mjs';
+import { isoWithOffset } from './iso-offset';
 
 const sha = (value: string | Buffer) => 'sha256:' + createHash('sha256').update(value).digest('hex');
 
@@ -438,6 +439,21 @@ describe('heal release assembly', () => {
 
     expect(() => healRelease(f.root, { receipt: 'receipts/live-0.0.209.json', now: f.now }))
       .toThrow(/not the newest (verified )?live receipt/);
+  });
+
+  it('cuts when an older live receipt has a lexically later offset timestamp', () => {
+    const f = fixture();
+    applyHealDelta(f);
+    // An hour older, but its +02:00 wall time sorts after the new receipt's Z
+    // time. A string comparison would refuse a legitimate cut.
+    const olderAt = isoWithOffset(Date.parse(f.newAt) - 60 * 60 * 1000, 2);
+    expect(olderAt >= f.newAt).toBe(true);
+    fs.writeFileSync(path.join(f.root, 'receipts', 'live-0.0.208.json'),
+      `${JSON.stringify({ at: olderAt, payloadVersion: '0.0.208' }, null, 2)}\n`);
+
+    const receipt = writeLiveReceipt(f);
+    const result = healRelease(f.root, { receipt, now: f.now, date: '2026-12-05' });
+    expect(result.status).toBe('cut');
   });
 
   it('is idempotent: re-running on an assembled tree mints no second version', async () => {

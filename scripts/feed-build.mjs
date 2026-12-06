@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import { orderByReceiptTime } from './lib/live-receipt.mjs';
 
 const args = process.argv.slice(2);
 function get(flag) { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : null; }
@@ -25,7 +26,7 @@ const artifactHash = 'sha256:' + crypto.createHash('sha256').update(artifactText
 // the receipt that vouches for it must record a passing gate. Falling back to
 // any receipt made the chain tautological: the feed signed whatever receipt was
 // newest, not the artifact it published.
-const sorted = [...receipts].sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+const sorted = orderByReceiptTime(receipts).map((entry) => entry.item);
 const latest = sorted.find((r) => r.artifactHash === artifactHash);
 if (!latest) { console.error('no receipt matches artifact ' + artifactHash); process.exit(1); }
 if (latest.gate?.pass !== true) { console.error('receipt gate not pass for ' + artifactHash); process.exit(1); }
