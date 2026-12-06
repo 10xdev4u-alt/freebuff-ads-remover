@@ -20,3 +20,24 @@ export function isFreshReceipt(at, now = Date.now()) {
   const age = receiptAgeMs(at, now);
   return Number.isFinite(age) && age <= RECEIPT_MAX_AGE_MS && age >= -RECEIPT_MAX_FUTURE_MS;
 }
+
+/**
+ * Orders receipt-like items newest-first by the parsed instant.
+ *
+ * ISO-8601 strings do not compare lexically once a file carries a UTC offset
+ * (`10:00+02:00` is 08:00Z) or a different fractional-second precision
+ * (`…00Z` sorts after `…00.500Z`). Every "newest receipt" choice must therefore
+ * parse the field instead of sorting the string. Items whose timestamp does not
+ * parse sort last: they are invalid, and the callers reject them rather than
+ * trusting the order.
+ */
+export function orderByReceiptTime(items, at = (item) => item?.at) {
+  return items
+    .map((item) => ({ item, t: Date.parse(at(item)) }))
+    .sort((a, b) => {
+      const aValid = Number.isFinite(a.t);
+      const bValid = Number.isFinite(b.t);
+      if (!aValid || !bValid) return aValid ? -1 : bValid ? 1 : 0;
+      return b.t - a.t;
+    });
+}
