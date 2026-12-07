@@ -16,7 +16,7 @@ type Audit = {
     candidates: unknown[];
     absolute: string[];
     hostCandidates: string[];
-    classifications: Record<string, unknown>;
+    classifications: Record<string, { candidate: boolean; confidence: number; signals: string[] }>;
   };
   dom: { total: number; covered: number; gaps: string[] };
   css: { total: number; covered: number; gaps: string[] };
@@ -86,5 +86,27 @@ describe('audit JSON golden contract', () => {
     const gap = runAudit('payload-gap');
     expect(gap.routes.missing).toContain('/api/ad/wave29-proof');
     expect(gap.pass).toBe(false);
+  });
+
+  it('discovers an ad route that follows a template expression', () => {
+    // `fetch(`${host}/api/ad/x`)` puts the path inside a template literal but
+    // not immediately after its opening backtick. The quote-anchored scan never
+    // saw it, so a route added this way leaked while the audit still passed.
+    const audit = runAudit('payload-template-prefix');
+    expect(audit.routes.missing).toContain('/api/ad/wave39-template');
+    expect(audit.routes.classifications['/api/ad/wave39-template']?.candidate).toBe(true);
+    expect(audit.pass).toBe(false);
+  });
+
+  it('keeps the literal suffix after a complete template expression', () => {
+    // A scanner that stops at `(` inside `${encodeURIComponent(id)}` records
+    // `/api/ad/wave39/${encodeURIComponent` and drops `/history`. The route is
+    // then stored under a wrong key and never healed under its real path.
+    const audit = runAudit('payload-template-expression');
+    const route = '/api/ad/wave39/:param/history';
+    expect(audit.routes.missing).toContain(route);
+    expect(audit.routes.classifications[route]?.candidate).toBe(true);
+    expect(audit.routes.classifications['/api/ad/wave39/${encodeURIComponent']).toBeUndefined();
+    expect(audit.pass).toBe(false);
   });
 });

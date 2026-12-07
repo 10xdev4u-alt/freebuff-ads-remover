@@ -254,7 +254,7 @@ the Deprecated section.
       `heal-proof.yml`, `release.yml`.
 - [ ] Mutation testing (stryker) for interceptor.
 - [x] Coverage ratchet: never drop below 85% — thresholds are pinned at 85 for
-      lines/functions/branches/statements, and the suite holds 97.9/94.6/91.6/96.1.
+      lines/functions/branches/statements, and the suite holds 97.9/94.6/91.5/96.1.
       → Wave 59
 - [ ] Contract tests for config schema migrations.
 - [x] Golden-file tests for audit output — `tests/audit-golden.test.ts` pins the
@@ -3249,6 +3249,51 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       skipping a corrupt sibling in either gate fails its fail-closed test,
       dropping the invalid-last branch fails the ordering test, and re-spelling
       the budget in `feed-sync.mjs` fails the constant test.
+
+### Wave 308 — The audit sees ad routes built from a template prefix
+- [x] `fix(audit): scan template-prefixed routes` — the endpoint scan only
+      accepted `/api/…` immediately after a quote or backtick, so a route built
+      from a template expression — `` `${API_HOST}/api/v1/ads/policy` `` or the
+      bundled PostHog call `` `${this.host}/api/surveys/` `` — was invisible.
+      Matching after `}` as well makes the scanner see those paths. On the real
+      0.0.209 payload the audit now discovers both: `/api/v1/ads/policy` is
+      already blocked by the `/api/v1/ads` prefix, and `/api/surveys/` is
+      PostHog product-survey traffic, not an ad. The classifier flagged it only
+      because `surveys` is an ad token, so `/api/surveys` is now a control route
+      (sponsored surveys keep their explicit `/api/sponsored-survey` rule) and
+      control lookup ignores query, hash, case and a trailing slash.
+      A complete `${…}` group can contain parentheses, and the literal suffix
+      after it is part of the route. The first matcher stopped at `(` inside
+      `${encodeURIComponent(id)}`, so it recorded `/api/v1/cloud/projects/${encodeURIComponent`
+      and dropped `/history`. Capturing the whole group (single line, no
+      backtick) and normalizing it to `:param` keeps the suffix. That is not
+      cosmetic on the real 0.0.209 payload: the audit went from 16 to 26 ad
+      routes because 11 `/api/v1/ads/proposal/:param/*` paths and
+      `/api/v1/ads/policy` were previously truncated. All 26 are blocked by the
+      `/api/v1/ads` prefix. The refreshed baseline carries 128 routes instead
+      of 66, with no classification drift.
+      The corpus refresher follows the same matcher, so the 12 newly visible ad
+      routes are now replay sentinels: `corpus/golden.jsonl` grows from 42 to 54
+      entries (52 ads, 2 controls) and `receipts/live-0.0.209.json` is re-minted
+      by a real headless e2e run against the 0.0.209 AppImage — 54/54 probes
+      pass, artifact hash unchanged.
+      `tests/fixtures/payload-template-prefix` plus a new case in
+      `tests/audit-golden.test.ts` pin the discovery; `tests/candidates.test.ts`
+      pins that generic surveys are controls while sponsored surveys remain
+      ad-shaped, that the control is exact (a subpath is still a candidate), and
+      that trailing-slash/case variants still match; `tests/interceptor.test.ts`
+      pins that `/api/surveys/` stays unblocked. The corpus refresher
+      (`scripts/update-corpus.mjs`) had its own older quote-anchored scan, so a
+      healed template route would have entered the audit delta but never the
+      corpus sentinel; it now uses the audit's shape, pinned by
+      `tests/update-corpus.test.ts`. `isControlRoute` matches the classifier
+      through query, hash, case and a trailing slash.
+      `tests/interceptor-extra.test.ts` pins that a product-survey control
+      produces no miss-log entry and wakes neither `onMiss` nor `onActivity`.
+      Mutation-checked: reverting the `}` anchor fails the audit case, reverting
+      the corpus scan fails the corpus case, removing the control entry fails
+      the classifier case, and dropping the query strip fails the heuristic
+      case.
 
 ---
 
