@@ -3261,10 +3261,22 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       PostHog product-survey traffic, not an ad. The classifier flagged it only
       because `surveys` is an ad token, so `/api/surveys` is now a control route
       (sponsored surveys keep their explicit `/api/sponsored-survey` rule) and
-      control lookup ignores a trailing slash or case. The refreshed 0.0.209
-      baseline carries 106 routes instead of 66; the audit reports 16/16 ad
-      routes blocked, no missing route, no new route and no classification
-      drift, so the corpus and live receipt are unchanged.
+      control lookup ignores query, hash, case and a trailing slash.
+      A complete `${…}` group can contain parentheses, and the literal suffix
+      after it is part of the route. The first matcher stopped at `(` inside
+      `${encodeURIComponent(id)}`, so it recorded `/api/v1/cloud/projects/${encodeURIComponent`
+      and dropped `/history`. Capturing the whole group (single line, no
+      backtick) and normalizing it to `:param` keeps the suffix. That is not
+      cosmetic on the real 0.0.209 payload: the audit went from 16 to 26 ad
+      routes because 11 `/api/v1/ads/proposal/:param/*` paths and
+      `/api/v1/ads/policy` were previously truncated. All 26 are blocked by the
+      `/api/v1/ads` prefix. The refreshed baseline carries 128 routes instead
+      of 66, with no classification drift.
+      The corpus refresher follows the same matcher, so the 12 newly visible ad
+      routes are now replay sentinels: `corpus/golden.jsonl` grows from 42 to 54
+      entries (52 ads, 2 controls) and `receipts/live-0.0.209.json` is re-minted
+      by a real headless e2e run against the 0.0.209 AppImage — 54/54 probes
+      pass, artifact hash unchanged.
       `tests/fixtures/payload-template-prefix` plus a new case in
       `tests/audit-golden.test.ts` pin the discovery; `tests/candidates.test.ts`
       pins that generic surveys are controls while sponsored surveys remain
@@ -3276,6 +3288,8 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       corpus sentinel; it now uses the audit's shape, pinned by
       `tests/update-corpus.test.ts`. `isControlRoute` matches the classifier
       through query, hash, case and a trailing slash.
+      `tests/interceptor-extra.test.ts` pins that a product-survey control
+      produces no miss-log entry and wakes neither `onMiss` nor `onActivity`.
       Mutation-checked: reverting the `}` anchor fails the audit case, reverting
       the corpus scan fails the corpus case, removing the control entry fails
       the classifier case, and dropping the query strip fails the heuristic

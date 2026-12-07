@@ -68,7 +68,10 @@ const routes = new Set();
 // scanned on its own.
 const absoluteLiterals = new Set();
 for (const src of sources) {
-  for (const m of src.matchAll(/["'`}](\/api\/[a-zA-Z0-9/_:${}.-]*)/g)) {
+  // A complete `${...}` group may contain parentheses
+  // (`${encodeURIComponent(id)}`), and the literal suffix after it is part of
+  // the route. Capture the whole group so the route is not truncated at `(`.
+  for (const m of src.matchAll(/["'`}](\/api\/(?:[a-zA-Z0-9/_.:-]|\$\{[^}`\n]*\})*)/g)) {
     routes.add(m[1].replace(/\$\{[^}]*\}/g, ':param'));
   }
   for (const m of src.matchAll(/https?:\/\/[^\s"'`<>\\)]+/g)) {

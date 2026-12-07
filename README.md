@@ -70,7 +70,7 @@ After a Freebuff update, check that no ad route slipped through:
 
 ```bash
 npm run audit -- /tmp/freebuff-ads-remover-extract/squashfs-root/resources
-# -> 40/40 ad routes blocked
+# -> 52/52 ad routes blocked
 ```
 
 It scrapes every `/api/...` route out of the new orchestrator and renderer bundle,
@@ -221,7 +221,7 @@ which refuses older Node); Node.js >= 20 still works for the launcher patch step
 ```bash
 npm install
 npm run build
-npm test            # vitest, 1296 tests
+npm test            # vitest, 1299 tests
 npm run lint
 npm run typecheck
 npm run test:coverage  # 85/85/85 threshold enforced

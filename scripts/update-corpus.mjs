@@ -50,8 +50,10 @@ function scan(dir) {
       const txt = fs.readFileSync(f, 'utf8');
       // Same shape as scripts/audit-endpoints.mjs: a path inside a template
       // literal follows an expression (`${host}/api/ad/x`), so `}` must anchor
-      // it too. Normalize template segments the same way.
-      const re = /["'`}](\/api\/[a-zA-Z0-9/_:${}.-]*)/g;
+      // it too. A complete `${...}` group may contain parentheses
+      // (`${encodeURIComponent(id)}`), and the literal suffix after it is part
+      // of the route, so capture the whole group instead of stopping at `(`.
+      const re = /["'`}](\/api\/(?:[a-zA-Z0-9/_.:-]|\$\{[^}`\n]*\})*)/g;
       let m; while ((m = re.exec(txt))) out.push(m[1].replace(/\$\{[^}]*\}/g, ':param'));
     }
   }

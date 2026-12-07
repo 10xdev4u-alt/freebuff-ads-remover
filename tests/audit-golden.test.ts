@@ -97,4 +97,16 @@ describe('audit JSON golden contract', () => {
     expect(audit.routes.classifications['/api/ad/wave39-template']?.candidate).toBe(true);
     expect(audit.pass).toBe(false);
   });
+
+  it('keeps the literal suffix after a complete template expression', () => {
+    // A scanner that stops at `(` inside `${encodeURIComponent(id)}` records
+    // `/api/ad/wave39/${encodeURIComponent` and drops `/history`. The route is
+    // then stored under a wrong key and never healed under its real path.
+    const audit = runAudit('payload-template-expression');
+    const route = '/api/ad/wave39/:param/history';
+    expect(audit.routes.missing).toContain(route);
+    expect(audit.routes.classifications[route]?.candidate).toBe(true);
+    expect(audit.routes.classifications['/api/ad/wave39/${encodeURIComponent']).toBeUndefined();
+    expect(audit.pass).toBe(false);
+  });
 });

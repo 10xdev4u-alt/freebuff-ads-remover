@@ -1,17 +1,19 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-06T11:01:39.499Z",
+  "generatedAt": "2026-12-07T09:46:27.070Z",
   "payloadVersion": "0.0.209",
   "routes": [
     "/api/chat",
     "/api/v1/freebuff/session/admission",
     "/api/v1/freebuff/models",
     "/api/v1/freebuff/device-keys",
-    "/api/v1/cloud/projects/${encodeURIComponent",
+    "/api/v1/cloud/projects/:param/git-bases",
     "/api/",
-    "/api/v1/cloud/workspaces/${encodeURIComponent",
+    "/api/v1/cloud/workspaces/:param/handback-complete",
     "/api/v1/cloud/skills",
     "/api/v1/cloud/source-uploads:param",
+    "/api/v1/cloud/projects/:param/packs",
+    "/api/v1/cloud/projects/:param/prewarm",
     "/api/v1/web-search",
     "/api/v1/generate-image",
     "/api/v1/web-fetch",
@@ -30,7 +32,7 @@
     "/api/v1/project-understanding",
     "/api/v1/ads/sponsored-skills",
     "/api/threads",
-    "/api/v1/ads/proposal/${encodeURIComponent",
+    "/api/v1/ads/proposal/:param/packages/resolve",
     "/api/v1/ads/agentic/offer",
     "/api/v1/ads/invitation/click",
     "/api/v1/ads/policy",
@@ -43,18 +45,36 @@
     "/api/ads/first-party/creative-image/",
     "/api/v1/ads/invitation/event",
     "/api/v1/ads/proposal",
+    "/api/v1/ads/proposal/:param/accept",
+    "/api/v1/ads/proposal/:param/state",
+    "/api/v1/ads/proposal/:param/verification",
+    "/api/v1/ads/proposal/:param/instant-setup",
+    "/api/v1/ads/proposal/:param/conversion",
+    "/api/v1/ads/proposal/:param/event",
+    "/api/v1/ads/proposal/:param/friction",
+    "/api/v1/ads/proposal/:param/dismiss",
+    "/api/v1/ads/proposal/:param/report",
+    "/api/v1/ads/proposal/:param/display",
     "/api/v1/ads/prefs",
     "/api/v1/cloud/:param",
+    "/api/v1/cloud/workspaces/:param/import",
+    "/api/v1/cloud/workspaces/:param/export",
+    "/api/v1/cloud/workspaces/:param",
+    "/api/v1/cloud/workspaces/:param/handback",
     "/api/v1/cloud/history",
+    "/api/v1/cloud/projects/:param/settings",
+    "/api/v1/cloud/projects/:param/secrets",
+    "/api/v1/cloud/workspaces/:param/preview",
     "/api/v1/cloud/runs/:param/stream",
     "/api/realtime/ticket",
     "/api/v1/sites:param",
+    "/api/v1/cloud/workspaces/:param/:param",
     "/api/v1/cloud/device-execution/:param",
     "/api/v1/cloud/projects",
     "/api/v1/cloud/runs",
     "/api/oauth/claude_cli/create_api_key",
     "/api/oauth/claude_cli/roles",
-    "/api/v1/cloud/notifications/${encodeURIComponent",
+    "/api/v1/cloud/notifications/:param/:param",
     "/api/v1/cloud/notifications/stream",
     "/api/v1/cloud/notifications/preferences",
     "/api/fn/q/accountWorkspacePreferences:get",
@@ -92,7 +112,9 @@
     "/api/auth/login/start",
     "/api/auth/login/cancel",
     "/api/auth/logout",
-    "/api/v1/cloud/history/chats/${encodeURIComponent",
+    "/api/v1/cloud/projects/:param/release-checkout",
+    "/api/v1/cloud/history/chats/:param/fork",
+    "/api/v1/cloud/workspaces/:param/runtime",
     "/api/v1/cloud/device-execution/devices",
     "/api/v1/cloud/:param/device-probe",
     "/api/hosted-workspace/:param",
@@ -139,7 +161,7 @@
         "below-threshold"
       ]
     },
-    "/api/v1/cloud/projects/${encodeURIComponent": {
+    "/api/v1/cloud/projects/:param/git-bases": {
       "candidate": false,
       "confidence": 0,
       "signals": [
@@ -153,7 +175,7 @@
         "below-threshold"
       ]
     },
-    "/api/v1/cloud/workspaces/${encodeURIComponent": {
+    "/api/v1/cloud/workspaces/:param/handback-complete": {
       "candidate": false,
       "confidence": 0,
       "signals": [
@@ -168,6 +190,20 @@
       ]
     },
     "/api/v1/cloud/source-uploads:param": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/cloud/projects/:param/packs": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/cloud/projects/:param/prewarm": {
       "candidate": false,
       "confidence": 0,
       "signals": [
@@ -300,7 +336,7 @@
         "not-ad-segment"
       ]
     },
-    "/api/v1/ads/proposal/${encodeURIComponent": {
+    "/api/v1/ads/proposal/:param/packages/resolve": {
       "candidate": true,
       "confidence": 0.8,
       "signals": [
@@ -391,6 +427,76 @@
         "path:ads,proposal"
       ]
     },
+    "/api/v1/ads/proposal/:param/accept": {
+      "candidate": true,
+      "confidence": 0.8,
+      "signals": [
+        "path:ads,proposal"
+      ]
+    },
+    "/api/v1/ads/proposal/:param/state": {
+      "candidate": true,
+      "confidence": 0.8,
+      "signals": [
+        "path:ads,proposal"
+      ]
+    },
+    "/api/v1/ads/proposal/:param/verification": {
+      "candidate": true,
+      "confidence": 0.8,
+      "signals": [
+        "path:ads,proposal"
+      ]
+    },
+    "/api/v1/ads/proposal/:param/instant-setup": {
+      "candidate": true,
+      "confidence": 0.8,
+      "signals": [
+        "path:ads,proposal"
+      ]
+    },
+    "/api/v1/ads/proposal/:param/conversion": {
+      "candidate": true,
+      "confidence": 0.8,
+      "signals": [
+        "path:ads,proposal"
+      ]
+    },
+    "/api/v1/ads/proposal/:param/event": {
+      "candidate": true,
+      "confidence": 0.8,
+      "signals": [
+        "path:ads,proposal"
+      ]
+    },
+    "/api/v1/ads/proposal/:param/friction": {
+      "candidate": true,
+      "confidence": 0.8,
+      "signals": [
+        "path:ads,proposal"
+      ]
+    },
+    "/api/v1/ads/proposal/:param/dismiss": {
+      "candidate": true,
+      "confidence": 0.8,
+      "signals": [
+        "path:ads,proposal"
+      ]
+    },
+    "/api/v1/ads/proposal/:param/report": {
+      "candidate": true,
+      "confidence": 0.9,
+      "signals": [
+        "path:ads,proposal,report"
+      ]
+    },
+    "/api/v1/ads/proposal/:param/display": {
+      "candidate": true,
+      "confidence": 0.9,
+      "signals": [
+        "path:ads,proposal,display"
+      ]
+    },
     "/api/v1/ads/prefs": {
       "candidate": true,
       "confidence": 0.7,
@@ -405,7 +511,56 @@
         "below-threshold"
       ]
     },
+    "/api/v1/cloud/workspaces/:param/import": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/cloud/workspaces/:param/export": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/cloud/workspaces/:param": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/cloud/workspaces/:param/handback": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
     "/api/v1/cloud/history": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/cloud/projects/:param/settings": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/cloud/projects/:param/secrets": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/cloud/workspaces/:param/preview": {
       "candidate": false,
       "confidence": 0,
       "signals": [
@@ -427,6 +582,13 @@
       ]
     },
     "/api/v1/sites:param": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/cloud/workspaces/:param/:param": {
       "candidate": false,
       "confidence": 0,
       "signals": [
@@ -468,7 +630,7 @@
         "below-threshold"
       ]
     },
-    "/api/v1/cloud/notifications/${encodeURIComponent": {
+    "/api/v1/cloud/notifications/:param/:param": {
       "candidate": false,
       "confidence": 0,
       "signals": [
@@ -734,7 +896,21 @@
         "below-threshold"
       ]
     },
-    "/api/v1/cloud/history/chats/${encodeURIComponent": {
+    "/api/v1/cloud/projects/:param/release-checkout": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/cloud/history/chats/:param/fork": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/cloud/workspaces/:param/runtime": {
       "candidate": false,
       "confidence": 0,
       "signals": [

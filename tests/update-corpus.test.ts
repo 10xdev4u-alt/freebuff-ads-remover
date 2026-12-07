@@ -99,4 +99,38 @@ describe('update-corpus', () => {
       fs.rmSync(project, { recursive: true, force: true });
     }
   });
+
+  it('keeps the literal suffix after a complete template expression', () => {
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'far-corpus-expression-'));
+    try {
+      const resources = path.join(project, 'resources');
+      fs.mkdirSync(resources, { recursive: true });
+      fs.writeFileSync(
+        path.join(resources, 'app.js'),
+        'const HOST = "http://127.0.0.1:5174";\nconst id = "abc";\n'
+          + 'fetch(`${HOST}/api/ad/template-expr/${encodeURIComponent(id)}/history`);\n',
+      );
+
+      const out = path.join(project, 'out', 'golden.jsonl');
+      const manifest = path.join(project, 'out', 'manifest.json');
+      const r = spawnSync(
+        process.execPath,
+        [script, '--resources', resources, '--out', out, '--manifest', manifest, '--version', '0.0.209'],
+        { cwd: project, encoding: 'utf8' },
+      );
+      expect(r.status).toBe(0);
+
+      const paths = fs
+        .readFileSync(out, 'utf8')
+        .trim()
+        .split('\n')
+        .map((l) => (JSON.parse(l) as { path: string }).path);
+      // The recorded route must keep `/history`; truncating at `(` records a
+      // key that never matches the real request.
+      expect(paths).toContain('/api/ad/template-expr/:param/history');
+      expect(paths.some((p) => p.includes('${'))).toBe(false);
+    } finally {
+      fs.rmSync(project, { recursive: true, force: true });
+    }
+  });
 });
