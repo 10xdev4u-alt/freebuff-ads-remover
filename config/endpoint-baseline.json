@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-04T09:57:22.640Z",
-  "payloadVersion": "0.0.209",
+  "generatedAt": "2026-12-08T17:46:36.964Z",
+  "payloadVersion": "0.0.210",
   "routes": [
     "/api/chat",
     "/api/v1/freebuff/session/admission",
