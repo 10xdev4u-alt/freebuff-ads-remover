@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-04T09:57:22.640Z",
-  "payloadVersion": "0.0.209",
+  "generatedAt": "2026-12-19T11:36:02.314Z",
+  "payloadVersion": "0.0.212",
   "routes": [
     "/api/chat",
     "/api/v1/freebuff/session/admission",
@@ -37,6 +37,7 @@
     "/api/v1/ads/prefs",
     "/api/v1/cloud/history",
     "/api/realtime/ticket",
+    "/api/v1/cloud/projects",
     "/api/storage/",
     "/api/v1/cloud/account-instructions",
     "/api/v1/freebuff/byok:param",
@@ -54,7 +55,6 @@
     "/api/auth/login/start",
     "/api/auth/login/cancel",
     "/api/auth/logout",
-    "/api/v1/cloud/projects",
     "/api/hosted-workspace/:param",
     "/api/telemetry/funnel",
     "/api/app/restarting-for-update",
@@ -309,6 +309,13 @@
         "below-threshold"
       ]
     },
+    "/api/v1/cloud/projects": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
     "/api/storage/": {
       "candidate": false,
       "confidence": 0,
@@ -422,13 +429,6 @@
       ]
     },
     "/api/auth/logout": {
-      "candidate": false,
-      "confidence": 0,
-      "signals": [
-        "below-threshold"
-      ]
-    },
-    "/api/v1/cloud/projects": {
       "candidate": false,
       "confidence": 0,
       "signals": [
