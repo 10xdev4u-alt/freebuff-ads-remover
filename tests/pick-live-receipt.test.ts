@@ -41,6 +41,7 @@ describe('pick-live-receipt HTML output', () => {
       expect(run.status).toBe(0);
       const html = fs.readFileSync(out, 'utf8');
       expect(html).not.toContain('<script>');
+      expect(html).toMatch(/<\/pre><\/body><\/html>\n$/);
       expect(html.match(/<\/pre>/g)).toHaveLength(1);
 
       const embedded = html.match(/<pre>([\s\S]*?)<\/pre>/);
