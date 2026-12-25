@@ -50,15 +50,23 @@ describe('audit JSON golden contract', () => {
   it('pins the full audit summary for the absolute-URL fixture', () => {
     const goldenPath = path.join(goldens, 'payload-absolute.json');
     expect(fs.existsSync(goldenPath), 'run the audit once to capture the golden').toBe(true);
+    const expected = JSON.parse(fs.readFileSync(goldenPath, 'utf8')) as Audit;
     const actual = runAudit('payload-absolute');
-    expect(actual).toEqual(JSON.parse(fs.readFileSync(goldenPath, 'utf8')));
+    // The fixture has no package.json, so the audit falls back to the repo's
+    // endpoint-baseline payload version. Keep that field dynamic instead of
+    // pinning a release number in the golden: a heal-release bump must not
+    // break this contract.
+    expect(actual.freebuffVersion).toMatch(/^\d+\.\d+\.\d+$/);
+    expect({ ...actual, freebuffVersion: expected.freebuffVersion }).toEqual(expected);
   });
 
   it('pins the full audit summary for the payload-gap fixture', () => {
     const goldenPath = path.join(goldens, 'payload-gap.json');
     expect(fs.existsSync(goldenPath), 'run the audit once to capture the golden').toBe(true);
+    const expected = JSON.parse(fs.readFileSync(goldenPath, 'utf8')) as Audit;
     const actual = runAudit('payload-gap');
-    expect(actual).toEqual(JSON.parse(fs.readFileSync(goldenPath, 'utf8')));
+    expect(actual.freebuffVersion).toMatch(/^\d+\.\d+\.\d+$/);
+    expect({ ...actual, freebuffVersion: expected.freebuffVersion }).toEqual(expected);
   });
 
   it('does not certify a class the shipped CSS cannot match', () => {

@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { isFreshReceipt } from './lib/live-receipt.mjs';
+import { isFreshReceipt, orderByReceiptTime } from './lib/live-receipt.mjs';
 
 /**
  * Writes the live-proof page from the newest passing, fresh live-e2e receipt.
@@ -26,8 +26,14 @@ export function pickLiveReceipt(root, options = {}) {
       catch { return null; }
     })
     .filter((r) => r && r.pass === true && r.gate?.pass === true && r.provenance === 'live-e2e');
-  receipts.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
-  const latest = receipts[0];
+  // A corrupt timestamp on any candidate fails the whole set, matching
+  // release-gate: publishing a valid sibling while a passing receipt is corrupt
+  // would make the page green on a tree the next gate rejects.
+  if (receipts.some((r) => !Number.isFinite(Date.parse(r.at)))) {
+    throw new Error('no fresh passing live-e2e receipt (missing, invalid, or older than 7d)');
+  }
+  const [latestEntry] = orderByReceiptTime(receipts);
+  const latest = latestEntry?.item;
   if (!latest) throw new Error('no passing live-e2e receipt');
   if (!isFreshReceipt(latest.at)) {
     throw new Error('no fresh passing live-e2e receipt (missing, invalid, or older than 7d)');

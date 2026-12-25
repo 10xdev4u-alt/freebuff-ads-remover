@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { isoWithOffset } from './iso-offset';
 
 const require = createRequire(path.join(__dirname, 'payload-version.test.ts'));
 const asar = require('@electron/asar') as {
@@ -65,5 +66,27 @@ describe('payload-version', () => {
 
   it('falls back to the newest receipt when no payload is given', () => {
     expect(run([])).toMatch(/^\S+ \S+$/);
+  });
+
+  it('falls back to the newest receipt by instant, not by ISO string', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'far-payload-order-'));
+    try {
+      const receipts = path.join(dir, 'receipts');
+      fs.mkdirSync(receipts, { recursive: true });
+      const newer = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+      const olderAt = isoWithOffset(Date.now() - 2 * 60 * 60 * 1000, 2);
+      // The offset wall time is an hour ahead of the newer Z time, so a lexical
+      // sort would report the older receipt's payload.
+      expect(olderAt > newer).toBe(true);
+      fs.writeFileSync(path.join(receipts, 'live-newer.json'),
+        JSON.stringify({ at: newer, payloadVersion: '0.0.209' }));
+      fs.writeFileSync(path.join(receipts, 'live-older.json'),
+        JSON.stringify({ at: olderAt, payloadVersion: '0.0.900' }));
+
+      const out = execFileSync(process.execPath, [script, '--json'], { cwd: dir, encoding: 'utf8' }).trim();
+      expect(JSON.parse(out)).toEqual({ name: 'freebuff', version: '0.0.209', source: 'receipt' });
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

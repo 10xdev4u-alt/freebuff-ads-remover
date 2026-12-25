@@ -69,9 +69,28 @@ jobs:
           fi
           chmod +x /tmp/freebuff.AppImage
 
+      - name: Prepare signed feed for E2E
+        env:
+          FEED_SIGNING_PRIVATE_KEY: ${{ secrets.FEED_SIGNING_PRIVATE_KEY }}
+        run: |
+          mkdir -p /tmp/far-e2e-feed
+          FEED=/tmp/far-e2e-feed/manifest.json
+          # Mint an ephemeral manifest from this tree's artifact and receipts so
+          # the E2E never depends on the age of the committed feed/manifest.json.
+          # Nothing here is committed. PRs without the signing secret (Dependabot,
+          # forks) fall back to the committed manifest as before.
+          if [ -n "$FEED_SIGNING_PRIVATE_KEY" ] \
+            && node scripts/feed-build.mjs --artifact config/generated-rules.json --receipts receipts --out "$FEED" --version "${{ github.run_number }}" --generated-at "$(date -u +%FT%TZ)"; then
+            node scripts/feed-sign.mjs --in "$FEED" --out "$FEED" >/dev/null
+            echo "serving an ephemeral signed manifest built from this tree"
+          else
+            cp feed/manifest.json "$FEED"
+            echo "serving the committed feed/manifest.json"
+          fi
+
       - name: Serve the signed feed locally
         run: |
-          node -e "const h=require('http'),f=require('fs'),p=require('path').resolve('feed/manifest.json');h.createServer((q,s)=>{try{s.setHeader('content-type','application/json');s.end(f.readFileSync(p));}catch(e){s.statusCode=404;s.end('no manifest');}}).listen(8765,'127.0.0.1')" &
+          node -e "const h=require('http'),f=require('fs'),p='/tmp/far-e2e-feed/manifest.json';h.createServer((q,s)=>{try{s.setHeader('content-type','application/json');s.end(f.readFileSync(p));}catch(e){s.statusCode=404;s.end('no manifest');}}).listen(8765,'127.0.0.1')" &
           ok=0
           for i in $(seq 1 20); do
             if curl -sf http://127.0.0.1:8765/manifest.json >/dev/null; then ok=1; break; fi

@@ -11,9 +11,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import {
+  RECEIPT_MAX_AGE_MS,
+  RECEIPT_MAX_FUTURE_MS,
+  orderByReceiptTime,
+} from './lib/live-receipt.mjs';
 
-export const MAX_RECEIPT_AGE_MS = 7 * 24 * 60 * 60 * 1000;
-const CLOCK_SKEW_MS = 5 * 60 * 1000;
+export const MAX_RECEIPT_AGE_MS = RECEIPT_MAX_AGE_MS;
 const SHA256_RE = /^sha256:[0-9a-f]{64}$/;
 
 export function parseSemver(value) {
@@ -73,22 +77,22 @@ export function selectVerifiedLiveReceipt(root, now = Date.now()) {
     parsed.push({ file, receipt: read.value });
   }
 
-  const timed = parsed.map((entry) => ({ ...entry, t: Date.parse(entry.receipt?.at) }));
-  if (timed.some((entry) => !Number.isFinite(entry.t))) {
+  const ordered = orderByReceiptTime(parsed, (entry) => entry.receipt?.at);
+  if (ordered.some((entry) => !Number.isFinite(entry.t))) {
     return { ok: false, error: 'live receipt has a missing or invalid timestamp' };
   }
-  const newest = Math.max(...timed.map((entry) => entry.t));
-  const top = timed.filter((entry) => entry.t === newest);
-  if (new Set(top.map((entry) => JSON.stringify(entry.receipt))).size > 1) {
+  const newest = ordered[0].t;
+  const top = ordered.filter((entry) => entry.t === newest);
+  if (new Set(top.map((entry) => JSON.stringify(entry.item.receipt))).size > 1) {
     return { ok: false, error: 'ambiguous newest live receipts' };
   }
 
-  const chosen = top[0];
+  const chosen = top[0].item;
   const age = now - newest;
   if (age > MAX_RECEIPT_AGE_MS) {
     return { ok: false, error: `live receipt is stale (${Math.round(age / 86400000)}d old)` };
   }
-  if (age < -CLOCK_SKEW_MS) return { ok: false, error: 'live receipt timestamp is in the future' };
+  if (age < -RECEIPT_MAX_FUTURE_MS) return { ok: false, error: 'live receipt timestamp is in the future' };
 
   const receipt = chosen.receipt;
   if (receipt.pass !== true) return { ok: false, error: 'live receipt did not pass' };

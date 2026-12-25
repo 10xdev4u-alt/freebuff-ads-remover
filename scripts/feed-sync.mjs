@@ -5,11 +5,11 @@ import { verifyManifest } from '../dist/feed.js';
 import { hashRuleSet } from '../dist/rule-registry.js';
 import { isFirstPartyHost } from '../dist/candidates.js';
 import { hasProtectedCollision } from '../dist/protected-routes.js';
-import { RECEIPT_MAX_AGE_MS } from './lib/live-receipt.mjs';
+import { RECEIPT_MAX_AGE_MS, RECEIPT_MAX_FUTURE_MS } from './lib/live-receipt.mjs';
 
-// Same skew budget as scripts/release-gate.mjs, so a runner clock a few
-// minutes ahead does not fail a genuinely fresh manifest.
-const CLOCK_SKEW_MS = 5 * 60 * 1000;
+// The shared skew budget (lib/live-receipt.mjs) is the same one release-gate
+// and the ledger use, so a runner clock a few minutes ahead does not fail a
+// genuinely fresh manifest.
 
 const args = process.argv.slice(2);
 function get(flag) { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : null; }
@@ -126,7 +126,7 @@ if (!Number.isFinite(age) || age > RECEIPT_MAX_AGE_MS) {
   console.error('feed manifest stale or invalid generatedAt');
   process.exit(1);
 }
-if (age < -CLOCK_SKEW_MS) {
+if (age < -RECEIPT_MAX_FUTURE_MS) {
   console.error('feed manifest future-dated generatedAt');
   process.exit(1);
 }

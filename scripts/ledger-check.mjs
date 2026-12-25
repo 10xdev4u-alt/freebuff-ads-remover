@@ -1,7 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
-import { RECEIPT_MAX_AGE_MS, receiptAgeMs as ageMs } from './lib/live-receipt.mjs';
+import {
+  RECEIPT_MAX_AGE_MS,
+  RECEIPT_MAX_FUTURE_MS,
+  receiptAgeMs as ageMs,
+  orderByReceiptTime,
+} from './lib/live-receipt.mjs';
 
 const PINNED_PUBLIC_KEY = '-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAXPPjDp264OD7EOmZY7//cV2rXyP1rNbWnJvHu2I34EI=\n-----END PUBLIC KEY-----';
 
@@ -132,10 +137,11 @@ export async function checkLedger(root, deps = {}) {
     } else {
       const baseline = b.value;
       if (!Array.isArray(baseline.routes) || baseline.routes.length === 0) fail('endpoint baseline has no routes');
-      const withVersion = receiptList(root, receiptsDir)
-        .filter((r) => r.ok && r.value.payloadVersion)
-        .sort((a, c) => String(c.value.at || '').localeCompare(String(a.value.at || '')))[0];
-      const latest = withVersion?.value;
+      const withVersion = orderByReceiptTime(
+        receiptList(root, receiptsDir).filter((r) => r.ok && r.value.payloadVersion),
+        (r) => r.value?.at,
+      )[0];
+      const latest = withVersion?.item?.value;
       if (latest && baseline.payloadVersion && baseline.payloadVersion !== latest.payloadVersion) {
         fail('endpoint baseline payloadVersion mismatch');
       }
@@ -160,9 +166,12 @@ export async function checkLedger(root, deps = {}) {
   if (liveReceipts.length === 0) {
     fail('no live-e2e receipt present (run e2e-headless --feed to generate)');
   } else {
-    latestLive = liveReceipts
-      .slice()
-      .sort((a, c) => String(c.value.at || '').localeCompare(String(a.value.at || '')))[0].value;
+    // A corrupt timestamp on any live receipt fails the whole set, matching
+    // release-gate: skipping it because a valid receipt sorts first would let
+    // the ledger stay green on a tree the next gate rejects.
+    const invalidLive = liveReceipts.find((r) => !Number.isFinite(ageMs(r.value?.at)));
+    if (invalidLive) fail('live receipt has a missing or invalid timestamp');
+    latestLive = orderByReceiptTime(liveReceipts, (r) => r.value?.at)[0].item.value;
     if (latestLive.payloadVersion === null || latestLive.payloadVersion === undefined) {
       fail('live receipt has null payloadVersion');
     }
@@ -170,6 +179,11 @@ export async function checkLedger(root, deps = {}) {
     const liveAge = ageMs(latestLive.at);
     if (!Number.isFinite(liveAge)) fail('live receipt has a missing or invalid timestamp');
     else if (liveAge > RECEIPT_MAX_AGE_MS) fail('live receipt is stale (>7d)');
+    // The live selection sorts by `at`, so a receipt dated ahead of the clock
+    // would be "newest" and its negative age would satisfy the stale check
+    // forever. Mirror the feed manifest and release marker bounds with the same
+    // skew budget the publisher and release gate allow.
+    else if (liveAge < -RECEIPT_MAX_FUTURE_MS) fail('live receipt timestamp is in the future');
     if (latestLive.provenance !== 'live-e2e') fail('live receipt missing provenance: live-e2e');
     if (latestLive.pass !== true) fail('live receipt did not pass');
     if (latestLive.gate?.pass !== true) fail('live receipt gate not pass');
@@ -204,7 +218,7 @@ export async function checkLedger(root, deps = {}) {
       const feedAge = ageMs(value.generatedAt);
       if (!Number.isFinite(feedAge)) fail('feed manifest has a missing or invalid generatedAt');
       else if (feedAge > RECEIPT_MAX_AGE_MS) fail('feed manifest stale (>7d)');
-      else if (feedAge < -5 * 60 * 1000) fail('feed manifest generatedAt is in the future');
+      else if (feedAge < -RECEIPT_MAX_FUTURE_MS) fail('feed manifest generatedAt is in the future');
       // feed healHash must match a committed receipt
       const hashes = receiptList(root, receiptsDir).filter((r) => r.ok).map((r) => r.value.artifactHash);
       if (value.entries && value.entries[0] && !hashes.includes(value.entries[0].healHash)) {
@@ -309,7 +323,7 @@ export async function checkLedger(root, deps = {}) {
           const markerAge = ageMs(mr.value?.at);
           if (!Number.isFinite(markerAge)) fail('release marker receipt has a missing or invalid timestamp');
           else if (markerAge > RECEIPT_MAX_AGE_MS) fail('release marker receipt is stale (>7d)');
-          else if (markerAge < -5 * 60 * 1000) fail('release marker receipt is in the future');
+          else if (markerAge < -RECEIPT_MAX_FUTURE_MS) fail('release marker receipt is in the future');
           if (mr.value?.corpusHash !== `sha256:${hash}`) {
             fail('release marker receipt corpus hash mismatch');
           }
@@ -319,9 +333,7 @@ export async function checkLedger(root, deps = {}) {
             const shipped = 'sha256:' + crypto.createHash('sha256').update(fs.readFileSync(artifactPath)).digest('hex');
             if (m?.artifactHash !== shipped) fail('release marker artifactHash does not match shipped artifact');
           }
-          const newestLiveFile = liveReceipts
-            .slice()
-            .sort((a, c) => String(c.value?.at || '').localeCompare(String(a.value?.at || '')))[0]?.file;
+          const newestLiveFile = orderByReceiptTime(liveReceipts, (r) => r.value?.at)[0]?.item?.file;
           if (newestLiveFile && path.basename(rel) !== newestLiveFile) {
             fail('release marker does not point at the newest live receipt');
           }

@@ -14,6 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { orderByReceiptTime } from './lib/live-receipt.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -70,13 +71,14 @@ if (resourcesDir) {
 } else if (requested) {
   resolved = { name: 'freebuff', version: requested, source: 'explicit' };
 } else {
-  const receipts = walk('receipts')
-    .filter((f) => !f.includes(`${path.sep}dry-run${path.sep}`))
-    .map((f) => {
-      try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; }
-    })
-    .filter((r) => r && r.payloadVersion)
-    .sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+  const receipts = orderByReceiptTime(
+    walk('receipts')
+      .filter((f) => !f.includes(`${path.sep}dry-run${path.sep}`))
+      .map((f) => {
+        try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; }
+      })
+      .filter((r) => r && r.payloadVersion),
+  ).map((entry) => entry.item);
   const version = receipts.length > 0 ? receipts[0].payloadVersion : 'latest';
   resolved = { name: 'freebuff', version, source: receipts.length > 0 ? 'receipt' : 'latest' };
 }

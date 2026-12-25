@@ -3172,6 +3172,84 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `status=<status>` to `$GITHUB_OUTPUT` and rejects anything outside
       `cut`/`none`.
 
+### Wave 305 — A no-op heal proves the recorded tree and rewrites nothing
+- [x] `fix(upstream): prove the recorded tree on a no-op heal` — `healRelease`
+      returned `status: 'none'` as soon as the `(payloadVersion, artifactHash)`
+      pair matched, before the `marker.version == package.json` check and before
+      the tag-readiness proof the cut path runs. It also rewrote the README and
+      landing ad-route claims for a corpus-only move, and Wave 304's status gate
+      then skipped publishing, so those rewrites were discarded while the daily
+      run stayed green. The `none` path now proves the recorded tree is
+      tag-ready instead: `assertTagReady` pins the marker version to
+      `package.json`, the marker's receipt to the newest verified live receipt,
+      and the receipt's fields to the recorded pair, and a converged run touches
+      nothing. A corpus-only refresh -- an audited route that existing rules
+      already cover, moving `corpus/golden.jsonl` without moving the artifact
+      hash -- has no proof of its own to publish, so it is refused with an
+      explicit error rather than half-applied; the claim reads are shared with
+      the claim writer as `readClaimSurfaces`, and every claim occurrence is
+      checked (the landing page carries the check twice, so a first-match check
+      would let the visible copy go stale). `tests/heal-release.test.ts` pins a
+      converged `none` run that writes nothing, the corpus-only refusal with the
+      claims left intact, a stale claim on each of the three surfaces including
+      a lone stale second landing copy, a marker that disagrees with
+      `package.json`, a marker that no longer names the newest live receipt, and
+      the production shape where E2E refreshed the marker's receipt in place.
+      Two follow-ups remain: publishing a corpus-only refresh as its own repair
+      PR needs that proof, and a corpus change that keeps the ad count still
+      returns a green `none` (the pair check ignores `corpusHash`), which
+      recording the corpus hash in the marker would make provable.
+
+### Wave 306 — The ledger rejects a future-dated live receipt
+- [x] `fix(ledger): bound the live receipt against the clock` — `check-ledger.mjs`
+      picked the newest live receipt by `at` and rejected only a *stale* one, so
+      a receipt dated ahead of the clock became "newest" and its negative age
+      satisfied the stale check forever; the landing and README claims then
+      trusted an unbounded proof. The bound mirrors the feed manifest and release
+      marker checks, using the shared `RECEIPT_MAX_FUTURE_MS` five-minute skew
+      budget the publisher and `release-gate` already allow, so a receipt a few
+      minutes ahead still passes. `tests/check-ledger.test.ts` pins both sides: a
+      48-hour-future newest receipt fails with
+      `live receipt timestamp is in the future`, and a two-minute-ahead receipt
+      keeps the ledger clean. Mutation-checked: deleting the bound fails the
+      first test, and narrowing the budget to one minute fails the second.
+
+### Wave 307 — One shared newest-receipt selector, one clock-skew budget
+- [x] `fix(receipts): order every receipt by parsed time` — the gates answered
+      "which receipt is newest?" by sorting the `at` string: `ledger-check.mjs`
+      (baseline version, live receipt, marker target), `pick-live-receipt.mjs`,
+      `release-gate.mjs`, `payload-version.mjs`, `feed-build.mjs` and the cut
+      path's newest-proof check in `heal-release.mjs`. ISO-8601
+      strings do not compare lexically once a
+      file carries a UTC offset (`10:00+02:00` is 08:00Z) or a different
+      fractional-second precision (`…00Z` sorts after `…00.500Z`), so a valid
+      but older receipt could be selected as newest. The ledger then failed a
+      marker that pointed at the true newest, and the publisher could publish an
+      older receipt as proof. `scripts/lib/live-receipt.mjs` now exports
+      `orderByReceiptTime`, which orders by `Date.parse(at)` and sorts an
+      unparseable timestamp last so it cannot win; every selection site uses it.
+      Sorting invalid last is not permission to skip it: the ledger and the
+      publisher now fail the whole set when any live receipt has an unparseable
+      `at`, and the heal cut path refuses a corrupt sibling, matching
+      `release-gate`, so a valid receipt sorting first cannot hide a tree the
+      next gate rejects. The two remaining `-5 * 60 * 1000` literals (feed
+      manifest, release marker) and the copies in `release-gate.mjs`,
+      `feed-sync.mjs` and `check-runtime-load.mjs` now import
+      `RECEIPT_MAX_FUTURE_MS`, so the five-minute skew budget has one
+      definition. `tests/live-receipt.test.ts` pins offset and
+      fractional-second ordering, invalid-last ordering, and the shared
+      constant; `tests/check-ledger.test.ts`,
+      `tests/pick-live-receipt.test.ts`, `tests/payload-version.test.ts`,
+      `tests/feed-build.test.ts` and `tests/heal-release.test.ts` pin that the
+      marker check, the published page, the resolved payload version, the signed
+      manifest and the cut path's newest-proof check follow the parsed instant,
+      and that a corrupt sibling fails closed. Mutation-checked: restoring the
+      lexical sort in the ledger fails the marker test, doing it in the publisher
+      fails the page test, doing it in the heal cut path fails the cut test,
+      skipping a corrupt sibling in either gate fails its fail-closed test,
+      dropping the invalid-last branch fails the ordering test, and re-spelling
+      the budget in `feed-sync.mjs` fails the constant test.
+
 ---
 
 ## Milestones
@@ -3185,7 +3263,7 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
 
 Total tracked items: 100+. Each item = one issue/PR. Target: 1000+ commits over the program.
 
-## Deprecated (verified against 0.0.201 bundle; current payload 0.0.209)
+## Deprecated (verified against 0.0.201 bundle; current payload 0.0.212)
 - SSE/WebSocket renderer hooks — 0 ad usage (only LLM streaming libs).
 - Service-worker ad blocking — no service worker present.
 - Renderer fetch/XHR monkey-patching — session.webRequest already covers it.
