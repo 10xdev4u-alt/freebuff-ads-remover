@@ -32,7 +32,7 @@ jobs:
       version: ${{ steps.ver.outputs.version }}
       changed: ${{ steps.drift.outputs.changed }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -156,7 +156,7 @@ jobs:
     if: needs.audit.result == 'success'
     needs: audit
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -196,7 +196,7 @@ jobs:
     if: needs.audit.result == 'success' && needs.e2e.result == 'success' && needs.audit.outputs.changed == 'true'
     needs: [audit, e2e]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
