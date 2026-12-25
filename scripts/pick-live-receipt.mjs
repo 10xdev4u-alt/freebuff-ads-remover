@@ -49,7 +49,9 @@ export function pickLiveReceipt(root, options = {}) {
     .replace(/&/g, '\\u0026')
     .replace(/</g, '\\u003c')
     .replace(/>/g, '\\u003e');
-  fs.writeFileSync(out, '<!doctype html><html><body><h1>Live proof</h1><pre>' + json + '</pre></body></html>');
+  // End the page with a newline: the committed copy has one, and writing
+  // without it made proof-publish open whitespace-only PRs after every run.
+  fs.writeFileSync(out, '<!doctype html><html><body><h1>Live proof</h1><pre>' + json + '</pre></body></html>\n');
   return { out, file, receipt };
 }
 
