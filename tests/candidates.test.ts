@@ -37,4 +37,27 @@ describe('candidate classifier', () => {
     expect(r.signals).toContain('ignore-base-path');
     expect(classifyRoute('/api/ad/policy').candidate).toBe(true);
   });
+
+  it('treats a generic surveys endpoint as a control, not an ad', () => {
+    // Bundled PostHog analytics calls `${host}/api/surveys/`. The bare word
+    // "surveys" is an ad token, so the classifier used to flag it; blocking it
+    // would break product surveys without removing an ad. Sponsored surveys
+    // have their own explicit route and stay ad-shaped.
+    for (const route of ['/api/surveys', '/api/surveys/']) {
+      const r = classifyRoute(route);
+      expect(r.candidate, route).toBe(false);
+      expect(r.signals, route).toContain('control-list');
+    }
+    expect(classifyRoute('/api/sponsored-survey').candidate).toBe(true);
+    // The control is exact: a subpath is not covered by the allow-list.
+    expect(classifyRoute('/api/surveys/policy').candidate).toBe(true);
+  });
+
+  it('matches controls regardless of a trailing slash or case', () => {
+    for (const route of ['/healthz/', '/api/account/usage/', '/API/ACCOUNT/USAGE']) {
+      const r = classifyRoute(route);
+      expect(r.candidate, route).toBe(false);
+      expect(r.signals, route).toContain('control-list');
+    }
+  });
 });

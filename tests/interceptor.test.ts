@@ -99,6 +99,13 @@ describe('AdInterceptor', () => {
     expect(result.surface).toBe('invitation');
   });
 
+  it('leaves generic product surveys alone', () => {
+    // Bundled PostHog survey traffic shares the word "surveys" with the ad
+    // token list; the classifier/control protects it, and the runtime must
+    // agree so product surveys keep working.
+    expect(interceptor.intercept('http://127.0.0.1:5174/api/surveys/', 'GET').blocked).toBe(false);
+  });
+
   it('blocks ad-density telemetry', () => {
     const result = interceptor.intercept('http://127.0.0.1:5174/api/telemetry/ad-density', 'POST');
     expect(result.blocked).toBe(true);

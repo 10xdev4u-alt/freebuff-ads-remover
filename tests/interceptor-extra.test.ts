@@ -108,6 +108,23 @@ describe('AdInterceptor extra', () => {
     expect(entries[0]).toMatchObject({ route: '/api/display-ad/foo', host: 'freebuff.com' });
   });
 
+  it('does not treat a product survey control as a miss', () => {
+    // Bundled PostHog survey traffic shares the word "surveys" with the ad
+    // token list. The control must be matched on the exact path: passing the
+    // full URL to classifyRoute would miss the lookup and log a false miss.
+    const missLog = new MissLog(tmp('miss-survey-'));
+    const onMiss = vi.fn();
+    const onActivity = vi.fn();
+    const ic = new AdInterceptor(
+      config(), logger, undefined, null, null, null, missLog, onMiss, undefined, onActivity,
+    );
+
+    expect(ic.intercept('https://freebuff.com/api/surveys/?token=abc', 'GET').blocked).toBe(false);
+    expect(missLog.read()).toEqual([]);
+    expect(onMiss).not.toHaveBeenCalled();
+    expect(onActivity).not.toHaveBeenCalled();
+  });
+
   it('does not log a miss for a surface the user disabled', () => {
     const missLog = new MissLog(tmp('miss-off-'));
     const onMiss = vi.fn();
