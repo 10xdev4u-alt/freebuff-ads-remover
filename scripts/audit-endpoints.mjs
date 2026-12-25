@@ -68,11 +68,12 @@ const routes = new Set();
 // scanned on its own.
 const absoluteLiterals = new Set();
 // A complete `${...}` group may contain parentheses (`${encodeURIComponent(id)}`),
-// a route may carry a literal `$` (`/api/ad/$metadata`), and a request nested
-// inside an interpolation (`await fetch("/api/ad/new")`) is still a request.
-// Try the complete group before a literal `$`, and scan each group's body too.
-const ROUTE_RE = /["'`}](\/api\/(?:\$\{[^}`\n]*\}|[a-zA-Z0-9/_.:$-])*)/g;
-const INTERPOLATION_RE = /\$\{([^}`\n]*)\}/g;
+// backtick-quoted segments (`${flag ? `a` : `b`}`), a route may carry a literal
+// `$` (`/api/ad/$metadata`), and a request nested inside an interpolation
+// (`await fetch("/api/ad/new")`) is still a request. Try the complete group
+// before a literal `$`, and scan each group's body too.
+const ROUTE_RE = /["'`}](\/api\/(?:\$\{(?:[^}`\n]|`[^`\n]*`)*\}|[a-zA-Z0-9/_.:$-])*)/g;
+const INTERPOLATION_RE = /\$\{((?:[^}`\n]|`[^`\n]*`)*)\}/g;
 function collectRoutes(src, add, depth = 0) {
   for (const m of src.matchAll(ROUTE_RE)) {
     add(m[1].replace(/\$\{[^}]*\}/g, ':param'));

@@ -135,6 +135,10 @@ describe('audit JSON golden contract', () => {
     expect(audit.routes.missing).toContain('/api/ad/new');
     expect(audit.routes.classifications['/api/ad/new']?.candidate).toBe(true);
     expect(audit.routes.classifications['/api/account/:param/profile']?.candidate).toBe(false);
+    // A `${...}` body with its own backtick-quoted segments is still one group;
+    // stopping at the literal `$` would drop `/api/ad/:param` entirely.
+    expect(audit.routes.missing).toContain('/api/ad/backtick/:param');
+    expect(audit.routes.classifications['/api/ad/backtick/:param']?.candidate).toBe(true);
     expect(audit.pass).toBe(false);
   });
 });

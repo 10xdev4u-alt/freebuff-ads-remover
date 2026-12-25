@@ -173,8 +173,9 @@ describe('update-corpus', () => {
       fs.mkdirSync(resources, { recursive: true });
       fs.writeFileSync(
         path.join(resources, 'app.js'),
-        'const HOST = "http://127.0.0.1:5174";\n'
-          + 'fetch(`${HOST}/api/account/${await fetch("/api/ad/nested").then((r) => r.text())}/profile`);\n',
+        'const HOST = "http://127.0.0.1:5174";\nconst flag = true;\n'
+          + 'fetch(`${HOST}/api/account/${await fetch("/api/ad/nested").then((r) => r.text())}/profile`);\n'
+          + 'fetch(`/api/ad/backtick/${flag ? `a` : `b`}`);\n',
       );
 
       const out = path.join(project, 'out', 'golden.jsonl');
@@ -194,6 +195,8 @@ describe('update-corpus', () => {
       // The outer account route is not an ad, but the nested ad request inside
       // its `${...}` body must still become a corpus sentinel.
       expect(entries.find((e) => e.path === '/api/ad/nested')?.label).toBe('ad');
+      // A `${...}` body with backtick-quoted segments must stay one group.
+      expect(entries.find((e) => e.path === '/api/ad/backtick/:param')?.label).toBe('ad');
     } finally {
       fs.rmSync(project, { recursive: true, force: true });
     }
