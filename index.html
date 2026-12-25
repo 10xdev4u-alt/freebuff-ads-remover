@@ -567,7 +567,7 @@ function runVerify(){
   let i=0;
   function step(){
     if(i>=PROBES.length){
-      renderReceipt({...receiptJson,runtime:{pass:true,targets:3,probes:PROBES.map(p=>p.route+': '+(p.kind==='ad'?'blocked':'200')}}});
+      renderReceipt({...receiptJson,runtime:{pass:true,targets:3,probes:PROBES.map(p=>p.route+': '+(p.kind==='ad'?'blocked':'200'))}});
       return;
     }
     const p=PROBES[i++];
