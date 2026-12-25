@@ -16,7 +16,7 @@ type Audit = {
     candidates: unknown[];
     absolute: string[];
     hostCandidates: string[];
-    classifications: Record<string, unknown>;
+    classifications: Record<string, { candidate: boolean; confidence: number; signals: string[] }>;
   };
   dom: { total: number; covered: number; gaps: string[] };
   css: { total: number; covered: number; gaps: string[] };
@@ -94,5 +94,47 @@ describe('audit JSON golden contract', () => {
     const gap = runAudit('payload-gap');
     expect(gap.routes.missing).toContain('/api/ad/wave29-proof');
     expect(gap.pass).toBe(false);
+  });
+
+  it('discovers an ad route that follows a template expression', () => {
+    // `fetch(`${host}/api/ad/x`)` puts the path inside a template literal but
+    // not immediately after its opening backtick. The quote-anchored scan never
+    // saw it, so a route added this way leaked while the audit still passed.
+    const audit = runAudit('payload-template-prefix');
+    expect(audit.routes.missing).toContain('/api/ad/wave39-template');
+    expect(audit.routes.classifications['/api/ad/wave39-template']?.candidate).toBe(true);
+    expect(audit.pass).toBe(false);
+  });
+
+  it('keeps the literal suffix after a complete template expression', () => {
+    // A scanner that stops at `(` inside `${encodeURIComponent(id)}` records
+    // `/api/ad/wave39/${encodeURIComponent` and drops `/history`. The route is
+    // then stored under a wrong key and never healed under its real path.
+    const audit = runAudit('payload-template-expression');
+    const route = '/api/ad/wave39/:param/history';
+    expect(audit.routes.missing).toContain(route);
+    expect(audit.routes.classifications[route]?.candidate).toBe(true);
+    expect(audit.routes.classifications['/api/ad/wave39/${encodeURIComponent']).toBeUndefined();
+    expect(audit.pass).toBe(false);
+  });
+
+  it('keeps a literal dollar sign in a route path', () => {
+    // `fetch("/api/ad/$metadata")` was captured whole by the old matcher. A
+    // matcher that only accepts `$` as the start of `${...}` stops at
+    // `/api/ad/` (which the audit ignores), so the route disappears.
+    const audit = runAudit('payload-template-dollar');
+    expect(audit.routes.missing).toContain('/api/ad/$metadata');
+    expect(audit.routes.classifications['/api/ad/$metadata']?.candidate).toBe(true);
+    expect(audit.pass).toBe(false);
+  });
+
+  it('still discovers a request nested inside a template interpolation', () => {
+    // The outer route normalizes to a non-ad account path. The inner request
+    // is an ad endpoint and must be recorded independently.
+    const audit = runAudit('payload-template-nested');
+    expect(audit.routes.missing).toContain('/api/ad/new');
+    expect(audit.routes.classifications['/api/ad/new']?.candidate).toBe(true);
+    expect(audit.routes.classifications['/api/account/:param/profile']?.candidate).toBe(false);
+    expect(audit.pass).toBe(false);
   });
 });

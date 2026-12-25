@@ -39,7 +39,21 @@ const CONTROL_ROUTES = ['/healthz', '/api/account/usage'];
 // Walk resources for ad-shaped routes (reuse audit output if present)
 let routes = [];
 const auditPath = path.join(resources, '..', 'audit.json');
-// Try to gather from a simple scan of js files for /api/ paths
+// Same shape as scripts/audit-endpoints.mjs: a path inside a template literal
+// follows an expression (`${host}/api/ad/x`), so `}` must anchor it too. A
+// complete `${...}` group may contain parentheses (`${encodeURIComponent(id)}`),
+// a route may carry a literal `$` (`/api/ad/$metadata`), and a request nested
+// inside an interpolation (`await fetch("/api/ad/new")`) is still a request.
+// Try the complete group before a literal `$`, and scan each group's body too.
+const ROUTE_RE = /["'`}](\/api\/(?:\$\{[^}`\n]*\}|[a-zA-Z0-9/_.:$-])*)/g;
+const INTERPOLATION_RE = /\$\{([^}`\n]*)\}/g;
+function collectRoutes(src, add, depth = 0) {
+  for (const m of src.matchAll(ROUTE_RE)) {
+    add(m[1].replace(/\$\{[^}]*\}/g, ':param'));
+    if (depth >= 4) continue;
+    for (const inner of m[0].matchAll(INTERPOLATION_RE)) collectRoutes(inner[1], add, depth + 1);
+  }
+}
 function scan(dir) {
   const out = [];
   if (!fs.existsSync(dir)) return out;
@@ -47,9 +61,7 @@ function scan(dir) {
     const f = path.join(dir, e.name);
     if (e.isDirectory()) out.push(...scan(f));
     else if (/\.(js|mjs|cjs)$/.test(e.name)) {
-      const txt = fs.readFileSync(f, 'utf8');
-      const re = /["'`](\/api\/[a-zA-Z0-9_\-\/]+)["'`]/g;
-      let m; while ((m = re.exec(txt))) out.push(m[1]);
+      collectRoutes(fs.readFileSync(f, 'utf8'), (route) => out.push(route));
     }
   }
   return out;

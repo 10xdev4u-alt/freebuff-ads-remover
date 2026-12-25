@@ -67,10 +67,21 @@ const routes = new Set();
 // `https://host/api/ad/x`, so a host-based ad call is invisible unless it is
 // scanned on its own.
 const absoluteLiterals = new Set();
-for (const src of sources) {
-  for (const m of src.matchAll(/["'`](\/api\/[a-zA-Z0-9/_:${}.-]*)/g)) {
-    routes.add(m[1].replace(/\$\{[^}]*\}/g, ':param'));
+// A complete `${...}` group may contain parentheses (`${encodeURIComponent(id)}`),
+// a route may carry a literal `$` (`/api/ad/$metadata`), and a request nested
+// inside an interpolation (`await fetch("/api/ad/new")`) is still a request.
+// Try the complete group before a literal `$`, and scan each group's body too.
+const ROUTE_RE = /["'`}](\/api\/(?:\$\{[^}`\n]*\}|[a-zA-Z0-9/_.:$-])*)/g;
+const INTERPOLATION_RE = /\$\{([^}`\n]*)\}/g;
+function collectRoutes(src, add, depth = 0) {
+  for (const m of src.matchAll(ROUTE_RE)) {
+    add(m[1].replace(/\$\{[^}]*\}/g, ':param'));
+    if (depth >= 4) continue;
+    for (const inner of m[0].matchAll(INTERPOLATION_RE)) collectRoutes(inner[1], add, depth + 1);
   }
+}
+for (const src of sources) {
+  collectRoutes(src, (route) => routes.add(route));
   for (const m of src.matchAll(/https?:\/\/[^\s"'`<>\\)]+/g)) {
     const raw = m[0].replace(/[.,;:]$/, '').replace(/\$\{[^}]*\}/g, ':param');
     try {

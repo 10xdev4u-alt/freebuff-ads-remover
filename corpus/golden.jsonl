@@ -38,5 +38,17 @@
 {"path":"/api/v1/ads/sponsored-skills","label":"ad","surface":"sponsorBreak","source":"upstream-audit@0.0.204"}
 {"path":"/api/ads","label":"ad","surface":"sponsorBreak","source":"upstream-audit@0.0.204"}
 {"path":"/api/v1/ads","label":"ad","surface":"sponsorBreak","source":"upstream-audit@0.0.204"}
+{"path":"/api/v1/ads/proposal/:param/packages/resolve","label":"ad","surface":"sponsorBreak","source":"upstream-audit@0.0.209"}
+{"path":"/api/v1/ads/policy","label":"ad","surface":"sponsorBreak","source":"upstream-audit@0.0.209"}
+{"path":"/api/v1/ads/proposal/:param/accept","label":"ad","surface":"sponsorBreak","source":"upstream-audit@0.0.209"}
+{"path":"/api/v1/ads/proposal/:param/state","label":"ad","surface":"sponsorBreak","source":"upstream-audit@0.0.209"}
+{"path":"/api/v1/ads/proposal/:param/verification","label":"ad","surface":"sponsorBreak","source":"upstream-audit@0.0.209"}
+{"path":"/api/v1/ads/proposal/:param/instant-setup","label":"ad","surface":"sponsorBreak","source":"upstream-audit@0.0.209"}
+{"path":"/api/v1/ads/proposal/:param/conversion","label":"ad","surface":"sponsorBreak","source":"upstream-audit@0.0.209"}
+{"path":"/api/v1/ads/proposal/:param/event","label":"ad","surface":"sponsorBreak","source":"upstream-audit@0.0.209"}
+{"path":"/api/v1/ads/proposal/:param/friction","label":"ad","surface":"sponsorBreak","source":"upstream-audit@0.0.209"}
+{"path":"/api/v1/ads/proposal/:param/dismiss","label":"ad","surface":"sponsorBreak","source":"upstream-audit@0.0.209"}
+{"path":"/api/v1/ads/proposal/:param/report","label":"ad","surface":"sponsorBreak","source":"upstream-audit@0.0.209"}
+{"path":"/api/v1/ads/proposal/:param/display","label":"ad","surface":"sponsorBreak","source":"upstream-audit@0.0.209"}
 {"path":"/healthz","label":"control","surface":null,"source":"upstream-audit@0.0.204"}
 {"path":"/api/account/usage","label":"control","surface":null,"source":"upstream-audit@0.0.204"}
