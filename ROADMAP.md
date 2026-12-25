@@ -3263,7 +3263,7 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
 
 Total tracked items: 100+. Each item = one issue/PR. Target: 1000+ commits over the program.
 
-## Deprecated (verified against 0.0.201 bundle; current payload 0.0.209)
+## Deprecated (verified against 0.0.201 bundle; current payload 0.0.212)
 - SSE/WebSocket renderer hooks — 0 ad usage (only LLM streaming libs).
 - Service-worker ad blocking — no service worker present.
 - Renderer fetch/XHR monkey-patching — session.webRequest already covers it.
