@@ -4,6 +4,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { withStableSource, sameRules, baselineChanged, sameHealReceipt } from './lib/artifact-identity.mjs';
 
 const args = process.argv.slice(2);
 function get(flag) { const i = args.indexOf(flag); return i >= 0 ? args[i+1] : null; }
@@ -43,7 +44,12 @@ if (candidatesPath) {
 }
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const corpusDir = path.join(repoRoot, 'corpus');
+// The corpus this run refreshes is the differential gate's baseline. Production
+// heals the repo corpus; a test that heals a fixture passes its own temp dir so
+// parallel test files cannot restore each other's mutations into the shared
+// corpus.
+const corpusDirArg = get('--corpus-dir');
+const corpusDir = corpusDirArg ? path.resolve(corpusDirArg) : path.join(repoRoot, 'corpus');
 
 // 1. Run the audit (shared heuristics).
 let auditJson;
@@ -59,12 +65,43 @@ try {
 }
 
 // Refresh corpus from the payload before healing (differential gate).
+const corpusGolden = path.join(corpusDir, 'golden.jsonl');
+const repoGolden = path.join(repoRoot, 'corpus', 'golden.jsonl');
 const payloadVersion = payloadVersionOverride || auditJson.freebuffVersion || null;
 if (payloadVersion) {
   try {
-    execFileSync(process.execPath, ['scripts/update-corpus.mjs', '--resources', resources, '--version', String(payloadVersion)], { cwd: repoRoot, stdio: 'pipe' });
+    fs.mkdirSync(corpusDir, { recursive: true });
+    // Read the baseline from the corpus this run refreshes so a second heal into
+    // the same directory keeps entries the first one added; a brand-new dir is
+    // seeded from the repo corpus, which is the production baseline.
+    const baseline = fs.existsSync(corpusGolden) ? corpusGolden : repoGolden;
+    const updateArgs = [
+      'scripts/update-corpus.mjs',
+      '--resources', resources,
+      '--version', String(payloadVersion),
+      '--out', corpusGolden,
+      '--manifest', path.join(corpusDir, 'manifest.json'),
+    ];
+    if (fs.existsSync(baseline)) updateArgs.push('--baseline', baseline);
+    execFileSync(process.execPath, updateArgs, { cwd: repoRoot, stdio: 'pipe' });
   } catch (e) {
     console.error('corpus refresh failed:', e.message);
+    process.exit(1);
+  }
+}
+
+// A heal reads the corpus it refreshed. A versionless run has no payload to
+// refresh from, so a custom dir with no baseline is seeded from the repo corpus
+// (the production baseline) before the receipt hash reads it. If there is no
+// baseline anywhere, fail closed with the missing path instead of crashing.
+if (!fs.existsSync(corpusGolden)) {
+  if (!payloadVersion && fs.existsSync(repoGolden)) {
+    fs.mkdirSync(corpusDir, { recursive: true });
+    fs.copyFileSync(repoGolden, corpusGolden);
+    const repoManifest = path.join(repoRoot, 'corpus', 'manifest.json');
+    if (fs.existsSync(repoManifest)) fs.copyFileSync(repoManifest, path.join(corpusDir, 'manifest.json'));
+  } else {
+    console.error('corpus baseline missing:', corpusGolden, '(pass --payload-version or seed the directory with a golden.jsonl)');
     process.exit(1);
   }
 }
@@ -153,8 +190,15 @@ const gate = result.gate;
 const pass = gate.pass && (gate.recall ?? 1) >= 0.99 && (gate.precision ?? 1) === 1;
 
 const corpusHash = 'sha256:' + createHash('sha256').update(fs.readFileSync(path.join(corpusDir, 'golden.jsonl'))).digest('hex');
-const artifactText = JSON.stringify(merged, null, 2);
-const artifactHash = 'sha256:' + createHash('sha256').update(artifactText).digest('hex');
+// A zero-delta heal must leave the shipped artifact byte-identical: its hash is
+// pinned by the live receipt, the release marker and the live-proof page.
+const rulesChanged = !sameRules(existing, merged);
+const artifact = withStableSource(existing, merged);
+const artifactText = JSON.stringify(artifact, null, 2);
+const artifactBytes = rulesChanged || !genRulesExisting || !fs.existsSync(out)
+  ? Buffer.from(artifactText)
+  : fs.readFileSync(out);
+const artifactHash = 'sha256:' + createHash('sha256').update(artifactBytes).digest('hex');
 
 const receipt = {
   version: JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8')).version,
@@ -192,10 +236,20 @@ const markdown = `# Heal receipt
 - **at:** ${receipt.at}
 `;
 if (!dryRun) {
+  let wroteBaseline = false;
   fs.mkdirSync(path.dirname(out), { recursive: true });
-  fs.writeFileSync(out, artifactText);
-  // update payload-drift baseline
+  // `--existing` can name a seed that already matches the merged rules while
+  // `--out` is absent; the hash must describe bytes that are actually on disk.
+  if (rulesChanged || !fs.existsSync(out)) fs.writeFileSync(out, artifactText);
+  // update payload-drift baseline, but keep `generatedAt` stable when the
+  // routes and classifications did not change: timestamp churn alone must not
+  // open a heal PR.
   try {
+    const baselinePath = path.join(path.dirname(out), 'endpoint-baseline.json');
+    let existingBaseline = null;
+    try {
+      existingBaseline = JSON.parse(fs.readFileSync(baselinePath, 'utf8'));
+    } catch { /* first run or unreadable: treat as changed */ }
     const classifications = auditJson.routes?.classifications ?? {};
     const baseline = {
       version: 1,
@@ -204,10 +258,23 @@ if (!dryRun) {
       routes: Object.keys(classifications),
       classifications,
     };
-    const baselinePath = path.join(path.dirname(out), 'endpoint-baseline.json');
-    fs.writeFileSync(baselinePath, JSON.stringify(baseline, null, 2) + '\n');
+    if (baselineChanged(existingBaseline, baseline)) {
+      fs.writeFileSync(baselinePath, JSON.stringify(baseline, null, 2) + '\n');
+      wroteBaseline = true;
+    }
   } catch { /* fail open */ }
+  // A receipt write can fail after the artifact landed; a rerun with the same
+  // inputs then has nothing changed and would skip the repair. Bind the receipt
+  // to the verified state instead of to this run's delta. Artifact identity
+  // alone is not enough: a corpus refresh can leave the artifact unchanged
+  // while the receipt's corpusHash goes stale.
+  let receiptBound = false;
   if (receiptPath) {
+    try {
+      receiptBound = sameHealReceipt(JSON.parse(fs.readFileSync(receiptPath, 'utf8')), receipt);
+    } catch { /* missing or unreadable receipt: rewrite it */ }
+  }
+  if (receiptPath && (rulesChanged || wroteBaseline || !receiptBound)) {
     fs.mkdirSync(path.dirname(receiptPath), { recursive: true });
     fs.writeFileSync(receiptPath, JSON.stringify(receipt, null, 2));
   }

@@ -10,6 +10,11 @@ const out = get('--out') || 'corpus/golden.jsonl';
 const manifestOut = get('--manifest') || 'corpus/manifest.json';
 const dryRun = args.includes('--dry-run');
 const version = get('--version') || '0.0.204';
+// The additive-superset check must read the corpus this run is refreshing, not
+// always the repo corpus. A caller healing into a custom --out passes
+// --baseline so a second run into the same directory does not drop entries the
+// first run added.
+const baseline = get('--baseline');
 
 if (!resources) { console.error('usage: update-corpus.mjs --resources <dir> [--version X] [--dry-run]'); process.exit(2); }
 
@@ -22,7 +27,7 @@ const { classifyEndpoint } = await import('../dist/surface.js');
 let existingAds = new Set();
 let existingControls = new Set();
 const existingSource = new Map();
-const corpusPath = path.resolve('corpus/golden.jsonl');
+const corpusPath = path.resolve(baseline || 'corpus/golden.jsonl');
 if (fs.existsSync(corpusPath)) {
   for (const line of fs.readFileSync(corpusPath,'utf8').trim().split('\n').filter(Boolean)) {
     try { const e = JSON.parse(line); if (e.label === 'ad') existingAds.add(e.path); else if (e.label === 'control') existingControls.add(e.path); if (e.path && e.source) existingSource.set(e.path, e.source); } catch {}

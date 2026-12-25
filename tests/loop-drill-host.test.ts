@@ -3,34 +3,28 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 
-// The drill refreshes the shared corpus from its payload, so this file backs the
-// corpus up and restores it: a host-only drill must not inherit ad routes left
-// behind by another fixture's drill.
+// The drill refreshes the corpus it heals against. Give it a temp corpus so a
+// host-only drill never inherits ad routes left behind by another fixture's
+// drill, and never writes the shared repo corpus.
 const repo = path.resolve(__dirname, '..');
-const corpusFiles = ['corpus/golden.jsonl', 'corpus/manifest.json'];
-const corpusBackup = new Map<string, string>();
 
 describe('loop drill heals a host', () => {
   beforeAll(() => {
-    for (const f of corpusFiles) corpusBackup.set(f, fs.readFileSync(path.join(repo, f), 'utf8'));
     if (!fs.existsSync('/tmp/feed-private.pem')) {
       const { privateKey } = crypto.generateKeyPairSync('ed25519');
       fs.writeFileSync('/tmp/feed-private.pem', privateKey.export({ type: 'pkcs8', format: 'pem' }));
     }
-  });
-  afterAll(() => {
-    for (const [f, v] of corpusBackup) fs.writeFileSync(path.join(repo, f), v);
-    corpusBackup.clear();
   });
 
   it('counts a host-only heal as a real delta', () => {
     const env = { ...process.env, FEED_SIGNING_PRIVATE_KEY: fs.readFileSync('/tmp/feed-private.pem', 'utf8') };
     const receiptDir = fs.mkdtempSync(path.join(os.tmpdir(), 'drill-host-receipt-'));
     const receiptOut = path.join(receiptDir, 'drill-receipt.json');
+    const corpusDir = fs.mkdtempSync(path.join(os.tmpdir(), 'drill-host-corpus-'));
     const out = execSync(
-      `node scripts/loop-drill.mjs --json --payload ${JSON.stringify(path.join(repo, 'tests', 'fixtures', 'payload-absolute', 'resources'))} --receipt-out "${receiptOut}"`,
+      `node scripts/loop-drill.mjs --json --payload ${JSON.stringify(path.join(repo, 'tests', 'fixtures', 'payload-absolute', 'resources'))} --receipt-out "${receiptOut}" --corpus-dir "${corpusDir}"`,
       { cwd: repo, env, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] },
     );
     const result = JSON.parse(out.trim().split('\n').pop()!) as { status: string; delta: number; work: string };

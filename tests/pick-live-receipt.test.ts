@@ -3,6 +3,8 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { pickLiveReceipt } from '../scripts/pick-live-receipt.mjs';
+import { isoWithOffset } from './iso-offset';
 
 const script = path.join(process.cwd(), 'scripts', 'pick-live-receipt.mjs');
 
@@ -113,6 +115,30 @@ describe('pick-live-receipt HTML output', () => {
     }
   });
 
+  it('refuses to publish when a passing sibling has an invalid timestamp', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'proof-badat-sibling-'));
+    try {
+      const receiptsDir = path.join(root, 'receipts');
+      fs.mkdirSync(receiptsDir, { recursive: true });
+      const base = { pass: true, gate: { pass: true }, provenance: 'live-e2e', probes: 5 };
+      fs.writeFileSync(path.join(receiptsDir, 'live-valid.json'),
+        JSON.stringify({ ...base, at: new Date().toISOString(), payloadVersion: '0.0.209' }));
+      // A corrupt sibling must not be skipped just because a valid receipt sorts
+      // first: release-gate rejects the whole set, so the publisher must agree.
+      fs.writeFileSync(path.join(receiptsDir, 'live-broken.json'),
+        JSON.stringify({ ...base, at: 'not-a-date', payloadVersion: '0.0.208' }));
+      const out = path.join(root, 'proof', 'index.html');
+
+      const run = spawnSync(process.execPath, [script, '--receipts', receiptsDir, '--out', out], { encoding: 'utf8' });
+
+      expect(run.status).toBe(1);
+      expect(run.stderr).toContain('no fresh passing live-e2e receipt');
+      expect(fs.existsSync(out)).toBe(false);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('refuses to publish a receipt whose gate did not pass', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'proof-gate-'));
     try {
@@ -130,6 +156,35 @@ describe('pick-live-receipt HTML output', () => {
       const run = spawnSync(process.execPath, [script, '--receipts', receiptsDir, '--out', out], { encoding: 'utf8' });
       expect(run.status).toBe(1);
       expect(fs.existsSync(out)).toBe(false);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('publishes the newest receipt by instant, not by ISO string', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'proof-order-'));
+    try {
+      const receiptsDir = path.join(root, 'receipts');
+      fs.mkdirSync(receiptsDir, { recursive: true });
+      const newer = new Date(Date.now() - 60 * 60 * 1000);
+      const older = new Date(Date.now() - 2 * 60 * 60 * 1000);
+      const olderAt = isoWithOffset(older.getTime(), 2);
+      // The offset wall time is an hour ahead of the newer Z time, so a lexical
+      // sort would publish the older receipt.
+      expect(olderAt > newer.toISOString()).toBe(true);
+      const base = { pass: true, gate: { pass: true }, provenance: 'live-e2e', probes: 5 };
+      fs.writeFileSync(path.join(receiptsDir, 'live-newer.json'),
+        JSON.stringify({ ...base, at: newer.toISOString(), payloadVersion: '0.0.209' }));
+      fs.writeFileSync(path.join(receiptsDir, 'live-older.json'),
+        JSON.stringify({ ...base, at: olderAt, payloadVersion: '0.0.900' }));
+
+      const picked = pickLiveReceipt(root, {
+        receipts: receiptsDir,
+        out: path.join(root, 'proof', 'index.html'),
+      });
+
+      expect(picked.receipt.payloadVersion).toBe('0.0.209');
+      expect(picked.receipt.at).toBe(newer.toISOString());
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }

@@ -4,7 +4,7 @@ Vision: a self-healing, auditable, multi-surface ad blocker for Freebuff Desktop
 survives near-daily upstream releases, never breaks the host app, and stays honest via
 automated verification. Scaled for 100+ issues, 1000+ commits, 1000s of PRs.
 
-Last updated: 2026-12-04 (Wave 297; Freebuff 0.0.209).
+Last updated: 2026-12-05 (Wave 304; Freebuff 0.0.209).
 
 ## Guiding principles
 
@@ -3073,6 +3073,183 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
       `config/generated-rules.json` are unchanged, and
       `receipts/live-0.0.209.json` records 42 probes under the patched build.
 
+### Wave 298 — The upstream heal guard stops failing on small deltas
+- [x] `fix(ci): guard large files without breaking heals` — the inline
+      Large-file guard ended every `while` iteration on
+      `[ -f ] && [ size ] && echo`; under `set -e -o pipefail` a single small
+      changed file made the loop return 1, so the step failed silently on
+      every heal that actually produced a delta (three consecutive daily
+      `upstream-proof` runs). It is now `scripts/check-large-files.mjs`, which
+      walks porcelain paths, returns 0 for small files, and fails only on a
+      file over 10 MiB. It reads `--porcelain=v1 -z --untracked-files=all`, so
+      arrows, tabs and non-ASCII names survive and a file inside a brand-new
+      untracked directory is still measured. `tests/large-file-guard.test.ts`
+      is the RED: clean tree, small edit, untracked oversize, tracked oversize,
+      nested untracked directory, arrow-named file, rename, and a check that
+      the workflow runs the tested script.
+
+### Wave 299 — ARCHITECTURE.md cannot drift from src/
+- [x] `docs: keep architecture module map in sync` — the architecture doc still
+      called `src/index.ts` the entry point and listed 9 of the 49 modules.
+      The map now names every `src/*.ts` grouped by role, with the real entry
+      (`src/bootstrap.ts`, `main` = `dist/bootstrap.js`). `docs-check.mjs` gains
+      `architectureModuleFindings()`, which fails when a module is missing from
+      the map or the map names a file that no longer exists.
+      `tests/architecture-sync.test.ts` proves both directions and that the
+      current checkout is clean.
+
+### Wave 300 — A zero-delta heal no longer re-hashes the artifact
+- [x] `fix(ci): stop heal churn on zero-delta runs` — the daily
+      `upstream-proof` run rewrote `config/generated-rules.json`
+      (`source: ci-healed:unknown` → `ci-healed:<version>`) and the baseline's
+      `generatedAt` even when no rule changed. That moved the shipped
+      artifact's sha256 and opened heal PRs that invalidated
+      `release/last-cut.json`, the live receipt, and `live-proof/index.html`
+      (the 0.0.209 run opened such a PR; it was closed). `scripts/lib/artifact-identity.mjs`
+      now compares rule content and baseline routes/classifications while
+      ignoring metadata, so the artifact and baseline stay byte-identical when
+      only the clock or the source breadcrumb moved. `tests/artifact-identity.test.ts`
+      covers the comparisons; `tests/self-heal-path.test.ts` proves a second
+      heal is a no-op, an `unknown` source is not restamped, and `--existing`
+      without `--out` still writes the artifact the receipt hashes. → Wave 300
+
+### Wave 301 — A heal receipt also binds the corpus it verified
+- [x] `fix(self-heal): rebind receipts when the corpus moves` — the receipt
+      repair from Wave 300 compared only `artifactHash`, so a corpus refresh
+      that left the rules byte-identical was treated as bound. The ledger
+      requires every heal receipt matching the shipped artifact to carry the
+      current `corpusHash`, so that stale receipt would fail after merge.
+      `sameHealReceipt()` now compares the evidence a receipt binds
+      (`payloadVersion`, `corpusHash`, `artifactHash`, `gate`, `domGaps`,
+      `provenance`) and ignores the clock, build version and this run's delta;
+      a no-op still leaves the receipt byte-identical.
+      `tests/artifact-identity.test.ts` and `tests/self-heal-path.test.ts` pin
+      the contract, including a corpus-only repair that is RED on the old
+      artifact-only check.
+
+### Wave 302 — Parallel tests stop poisoning the shared corpus
+- [x] `fix(tests): give every heal its own corpus` — six test files healed
+      fixtures against the committed `corpus/` and backed it up/restored it in
+      `afterAll`. As parallel files, one file could restore another file's
+      mutation, so a full `npm test` intermittently left `corpus/golden.jsonl`
+      carrying a fixture route and `corpus/manifest.json` carrying a stale
+      `freebuffVersion`. The next `runGate` then read that poisoned corpus and
+      ~29 unrelated tests failed. `self-heal.mjs` and `loop-drill.mjs` now take
+      `--corpus-dir` (and pass `--out`/`--manifest` to `update-corpus.mjs`) so
+      each heal owns its baseline; the backup/restore scheme is deleted.
+      `tests/self-heal-corpus-isolation.test.ts` pins it: a heal into a temp
+      dir leaves the repo corpus byte-identical and still refreshes its own.
+
+### Wave 303 — A genuine heal delta lands as one heal+release commit
+- [x] `fix(upstream): assemble the heal release in one commit` — the daily
+      upstream proof could heal a real delta into `config/generated-rules.json`
+      and then open a heal-only PR. That PR could never merge: the ledger pins
+      the live receipt, the release marker and the live-proof page to the
+      shipped artifact hash, and a new artifact has no matching proof. The delta
+      also changes the corpus ad count the landing page and README claim.
+      `scripts/heal-release.mjs` now takes the live-e2e receipt produced
+      against the healed artifact and writes the receipt, version bump,
+      `release/last-cut.json`, live-proof page and corpus claims together, then
+      asserts `evaluateReleaseCut` converges to a no-op so `release-cut` cannot
+      bump twice. `upstream-proof.yml` uploads the healed tree, proves it in
+      E2E, and opens one combined PR. `tests/heal-release.test.ts` builds a
+      ledger-valid tree, shows the plain heal PR fails the ledger, and proves
+      the assembler makes it pass.
+
+### Wave 304 — A no-op heal run never opens a PR
+- [x] `fix(upstream): gate the heal PR on the assembler status` — the
+      `release` job ran whenever drift was detected, but `healRelease` returns
+      `status: 'none'` once the `(payload, artifactHash)` pair is already
+      recorded. The assembler exited 0, so the next step composed a body and
+      `create-pull-request` opened a PR that shipped nothing while claiming a
+      heal that never happened. The assembly step now parses
+      `/tmp/heal-release.json`, rejects any status other than `cut`/`none`, and
+      writes `status=<status>` to `$GITHUB_OUTPUT`; `Compose PR body` and
+      `Open heal release PR` carry `if: steps.assemble.outputs.status == 'cut'`.
+      A zero-delta run therefore succeeds without publishing. Covered by
+      `opens a heal PR only when the assembler cut a release`, which slices
+      both steps, asserts the gate, and pins that the assembler writes
+      `status=<status>` to `$GITHUB_OUTPUT` and rejects anything outside
+      `cut`/`none`.
+
+### Wave 305 — A no-op heal proves the recorded tree and rewrites nothing
+- [x] `fix(upstream): prove the recorded tree on a no-op heal` — `healRelease`
+      returned `status: 'none'` as soon as the `(payloadVersion, artifactHash)`
+      pair matched, before the `marker.version == package.json` check and before
+      the tag-readiness proof the cut path runs. It also rewrote the README and
+      landing ad-route claims for a corpus-only move, and Wave 304's status gate
+      then skipped publishing, so those rewrites were discarded while the daily
+      run stayed green. The `none` path now proves the recorded tree is
+      tag-ready instead: `assertTagReady` pins the marker version to
+      `package.json`, the marker's receipt to the newest verified live receipt,
+      and the receipt's fields to the recorded pair, and a converged run touches
+      nothing. A corpus-only refresh -- an audited route that existing rules
+      already cover, moving `corpus/golden.jsonl` without moving the artifact
+      hash -- has no proof of its own to publish, so it is refused with an
+      explicit error rather than half-applied; the claim reads are shared with
+      the claim writer as `readClaimSurfaces`, and every claim occurrence is
+      checked (the landing page carries the check twice, so a first-match check
+      would let the visible copy go stale). `tests/heal-release.test.ts` pins a
+      converged `none` run that writes nothing, the corpus-only refusal with the
+      claims left intact, a stale claim on each of the three surfaces including
+      a lone stale second landing copy, a marker that disagrees with
+      `package.json`, a marker that no longer names the newest live receipt, and
+      the production shape where E2E refreshed the marker's receipt in place.
+      Two follow-ups remain: publishing a corpus-only refresh as its own repair
+      PR needs that proof, and a corpus change that keeps the ad count still
+      returns a green `none` (the pair check ignores `corpusHash`), which
+      recording the corpus hash in the marker would make provable.
+
+### Wave 306 — The ledger rejects a future-dated live receipt
+- [x] `fix(ledger): bound the live receipt against the clock` — `check-ledger.mjs`
+      picked the newest live receipt by `at` and rejected only a *stale* one, so
+      a receipt dated ahead of the clock became "newest" and its negative age
+      satisfied the stale check forever; the landing and README claims then
+      trusted an unbounded proof. The bound mirrors the feed manifest and release
+      marker checks, using the shared `RECEIPT_MAX_FUTURE_MS` five-minute skew
+      budget the publisher and `release-gate` already allow, so a receipt a few
+      minutes ahead still passes. `tests/check-ledger.test.ts` pins both sides: a
+      48-hour-future newest receipt fails with
+      `live receipt timestamp is in the future`, and a two-minute-ahead receipt
+      keeps the ledger clean. Mutation-checked: deleting the bound fails the
+      first test, and narrowing the budget to one minute fails the second.
+
+### Wave 307 — One shared newest-receipt selector, one clock-skew budget
+- [x] `fix(receipts): order every receipt by parsed time` — the gates answered
+      "which receipt is newest?" by sorting the `at` string: `ledger-check.mjs`
+      (baseline version, live receipt, marker target), `pick-live-receipt.mjs`,
+      `release-gate.mjs`, `payload-version.mjs`, `feed-build.mjs` and the cut
+      path's newest-proof check in `heal-release.mjs`. ISO-8601
+      strings do not compare lexically once a
+      file carries a UTC offset (`10:00+02:00` is 08:00Z) or a different
+      fractional-second precision (`…00Z` sorts after `…00.500Z`), so a valid
+      but older receipt could be selected as newest. The ledger then failed a
+      marker that pointed at the true newest, and the publisher could publish an
+      older receipt as proof. `scripts/lib/live-receipt.mjs` now exports
+      `orderByReceiptTime`, which orders by `Date.parse(at)` and sorts an
+      unparseable timestamp last so it cannot win; every selection site uses it.
+      Sorting invalid last is not permission to skip it: the ledger and the
+      publisher now fail the whole set when any live receipt has an unparseable
+      `at`, and the heal cut path refuses a corrupt sibling, matching
+      `release-gate`, so a valid receipt sorting first cannot hide a tree the
+      next gate rejects. The two remaining `-5 * 60 * 1000` literals (feed
+      manifest, release marker) and the copies in `release-gate.mjs`,
+      `feed-sync.mjs` and `check-runtime-load.mjs` now import
+      `RECEIPT_MAX_FUTURE_MS`, so the five-minute skew budget has one
+      definition. `tests/live-receipt.test.ts` pins offset and
+      fractional-second ordering, invalid-last ordering, and the shared
+      constant; `tests/check-ledger.test.ts`,
+      `tests/pick-live-receipt.test.ts`, `tests/payload-version.test.ts`,
+      `tests/feed-build.test.ts` and `tests/heal-release.test.ts` pin that the
+      marker check, the published page, the resolved payload version, the signed
+      manifest and the cut path's newest-proof check follow the parsed instant,
+      and that a corrupt sibling fails closed. Mutation-checked: restoring the
+      lexical sort in the ledger fails the marker test, doing it in the publisher
+      fails the page test, doing it in the heal cut path fails the cut test,
+      skipping a corrupt sibling in either gate fails its fail-closed test,
+      dropping the invalid-last branch fails the ordering test, and re-spelling
+      the budget in `feed-sync.mjs` fails the constant test.
+
 ---
 
 ## Milestones
@@ -3086,7 +3263,7 @@ integrity, testing/ledger honesty, and loop automation. Each bullet is one atomi
 
 Total tracked items: 100+. Each item = one issue/PR. Target: 1000+ commits over the program.
 
-## Deprecated (verified against 0.0.201 bundle; current payload 0.0.209)
+## Deprecated (verified against 0.0.201 bundle; current payload 0.0.212)
 - SSE/WebSocket renderer hooks — 0 ad usage (only LLM streaming libs).
 - Service-worker ad blocking — no service worker present.
 - Renderer fetch/XHR monkey-patching — session.webRequest already covers it.

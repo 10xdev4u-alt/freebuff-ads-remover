@@ -56,6 +56,12 @@ describe('evaluateBotPr', () => {
     expect(evaluate(f).eligible).toBe(true);
   });
 
+  it('allows a heal-release branch bot PR', () => {
+    const f = fixture();
+    f.pr.head.ref = 'ci/heal-release-0.0.210';
+    expect(evaluate(f).eligible).toBe(true);
+  });
+
   it('rejects human, Dependabot and unlisted-branch PRs', () => {
     const human = fixture();
     human.pr.author.login = '10xdev4u-alt';

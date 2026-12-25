@@ -137,29 +137,114 @@ getStats(): { requestCount: number; blockCount: number; patterns: number } | nul
 - **Session-scoped stats.** The shield's counters reset on every launch; there is no persistent lifetime store by design.
 - **Hosted workspace coverage.** 0.0.196+ opens threads on `https://freebuff.com` in a `persist:freebuff-hosted-v1-*` partition; the extension hooks that session via its `webContents`. Previewed third-party sites are never touched.
 
+## Module map
+
+The entry point is `src/bootstrap.ts` (`package.json` `main` resolves to
+`dist/bootstrap.js`). Every `src/*.ts` file appears below, and
+`scripts/docs-check.mjs` fails when one is missing or a listed file no longer
+exists.
+
+### Entry, runtime and Electron integration
+
+| Module | Role |
+| --- | --- |
+| `src/bootstrap.ts` | `activate` / `deactivate` / `getStats` / `getShieldSnapshot`; wires every subsystem into the running app. |
+| `src/electron-bridge.ts` | Structural types for the Electron session and `webRequest` surface; no runtime import. |
+| `src/electron-hook.ts` | Owns the session hook and re-arms it when config changes. |
+| `src/partition-scanner.ts` | Discovers Electron session partitions from live webContents. |
+| `src/web-contents-css.ts` | Injects the hide-all-ad CSS into the app and hosted surfaces. |
+| `src/web-contents-script.ts` | Executes the page script with retry/backoff and target tracking. |
+| `src/crash-guard.ts` | Sentinel-based crash-loop protection for the launcher. |
+
+### Network interception and classification
+
+| Module | Role |
+| --- | --- |
+| `src/interceptor.ts` | The `session.webRequest` engine that decides block or allow per request. |
+| `src/ad-heuristics.ts` | Shared ad-route heuristics (`isAdRoute`, `isControlRoute`, `normalizeRoute`). |
+| `src/candidates.ts` | Multi-signal classifier for ad-shaped upstream routes. |
+| `src/surface.ts` | Reduces a URL to the part classification may look at (the pathname). |
+| `src/url-match.ts` | Canonicalizes routes and matches them against registered patterns. |
+| `src/protected-routes.ts` | Refuses to block a known first-party route. |
+| `src/redirect-chain.ts` | Tracks redirect chains so only ad hops are cancelled. |
+| `src/wall-detector.ts` | Detects the anti-ad-block wall Freebuff serves. |
+
+### Rules, evidence and replay
+
+| Module | Role |
+| --- | --- |
+| `src/generated-rules.ts` | Loads the generated rule artifact. |
+| `src/rule-registry.ts` | Rule sets, deltas and content hashing. |
+| `src/rule-synthesis.ts` | Mints a rule from an audit gap, aware of the decoded pathname. |
+| `src/corpus.ts` | Loads and verifies the golden corpus. |
+| `src/delta-gate.ts` | Evidence thresholds a promoted delta must clear. |
+| `src/gate.ts` | Replay gate that admits evidence-driven blocking. |
+| `src/replay.ts` | Offline replay engine for Shadow Replay. |
+| `src/shadow-capture.ts` | Passive, privacy-scrubbed capture that feeds replay. |
+| `src/discovery.ts` | Proposes new ad-endpoint candidates from a capture. |
+
+### Runtime verification and observability
+
+| Module | Role |
+| --- | --- |
+| `src/runtime-verifier.ts` | Boots a real app and probes the ad routes. |
+| `src/verify-service.ts` | Loopback HTTP service exposing the runtime verifier. |
+| `src/trust-report.ts` | Builds the trust report from verification evidence. |
+| `src/shield-state.ts` | Persisted shield and promotion state. |
+| `src/performance.ts` | Per-request performance counters. |
+
+### DOM and CSS
+
+| Module | Role |
+| --- | --- |
+| `src/css-injector.ts` | CSS fallback injection engine, scoped per enabled surface. |
+| `src/dom-remover.ts` | Shadow-piercing DOM removal with a MutationObserver sweep. |
+| `src/dom-probe.ts` | Builds the in-page probe script used by audits. |
+
+### Dashboard and stats
+
+| Module | Role |
+| --- | --- |
+| `src/dashboard.ts` | Injects the page client and pushes snapshots once per second. |
+| `src/dashboard-client.ts` | Page-side panel; a classic script with type-only imports. |
+| `src/stats-store.ts` | Session counters, per-minute buckets and snapshots. |
+| `src/block-log.ts` | Bounded block log plus JSON and CSV export. |
+| `src/update-checker.ts` | GitHub release update check. |
+
+### Feedback and telemetry
+
+| Module | Role |
+| --- | --- |
+| `src/miss-log.ts` | Local record of routes that slipped past the shield. |
+| `src/miss-report.ts` | Submits scrubbed miss records. |
+| `src/outcome-log.ts` | Local record of promotion outcomes. |
+| `src/outcome-report.ts` | Submits scrubbed outcome records. |
+| `src/install-id.ts` | Stable hashed install id used by reports. |
+
+### Feed and autopilot
+
+| Module | Role |
+| --- | --- |
+| `src/feed.ts` | Signed remote block-list feed: parsing and merging. |
+| `src/autopilot.ts` | Autonomous heal and promote loop. |
+| `src/promotion.ts` | Promotion engine and rollback policy. |
+
+### Configuration, CLI and shared types
+
+| Module | Role |
+| --- | --- |
+| `src/config.ts` | Config schema, presets, profile paths and hot reload. |
+| `src/cli.ts` | The `farbuff` CLI. |
+| `src/logger.ts` | Structured logger. |
+| `src/types.ts` | Constants, surfaces, stages and shared types. |
+
+### Supporting trees
+
 ```
-freebuff-ads-remover/
-├── src/
-│   ├── index.ts              # Entry point (activate/deactivate)
-│   ├── interceptor.ts        # Network interception engine
-│   ├── css-injector.ts       # CSS fallback injection
-│   ├── electron-hook.ts      # Electron session integration
-│   ├── config.ts             # Config loading/validation
-│   ├── logger.ts             # Structured logging
-│   ├── performance.ts        # Performance monitoring
-│   ├── update-checker.ts     # GitHub releases update check
-│   └── types.ts              # Type definitions + constants
-├── scripts/
-│   └── launch-freebuff.sh    # One-command launcher
-├── tests/
-│   ├── config.test.ts
-│   ├── interceptor.test.ts
-│   ├── css-injector.test.ts
-│   ├── performance.test.ts
-│   └── update-checker.test.ts
-├── config/
-│   └── default.json          # Default config
-└── docs/
-    ├── ARCHITECTURE.md       # This file
-    └── RESEARCH.md           # Research findings
+config/
+├── default.json            # Default user config
+├── endpoint-baseline.json  # Payload-drift baseline
+└── generated-rules.json    # Generated rule artifact
+scripts/                    # Launcher, audits, e2e, release gates
+docs/                       # This file and the user guides
 ```

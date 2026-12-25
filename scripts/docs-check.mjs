@@ -48,12 +48,41 @@ function defaultDeps(root) {
   };
 }
 
+/** Every `src/*.ts` module on disk, sorted. */
+export function listSourceModules(root) {
+  try {
+    return fs
+      .readdirSync(path.join(root, 'src'))
+      .filter((name) => name.endsWith('.ts'))
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * The module map must name every `src/*.ts` module and no phantom file.
+ * Returns findings as messages so checkDocs can fold them into its gate.
+ */
+export function architectureModuleFindings(architecture, moduleFiles) {
+  const findings = [];
+  const referenced = new Set(
+    [...architecture.matchAll(/src\/([A-Za-z0-9._-]+\.ts)/g)].map((match) => match[1]),
+  );
+  for (const file of moduleFiles) {
+    if (!referenced.has(file)) findings.push(`ARCHITECTURE.md module map missing src/${file}`);
+  }
+  for (const file of [...referenced].sort()) {
+    if (!moduleFiles.includes(file)) findings.push(`ARCHITECTURE.md references missing src/${file}`);
+  }
+  return findings;
+}
+
 /**
  * Checks the documentation claims that have repeatedly drifted from code.
  * `deps` supplies the source of truth so tests can break one claim at a time.
  */
-export async function checkDocs(root, deps = defaultDeps(root)) {
-  const findings = [];
+export async function checkDocs(root, deps = defaultDeps(root)) {  const findings = [];
   const warnings = [];
   const fail = (message) => findings.push(message);
   const { promoteAfter, maxPromotedRules, surfaces } = deps.defaults;
@@ -119,6 +148,10 @@ export async function checkDocs(root, deps = defaultDeps(root)) {
     for (const extra of Object.keys(documented)) {
       if (!surfaces.includes(extra)) warnings.push(`ARCHITECTURE.md surfaces has undocumented ${extra}`);
     }
+  }
+
+  for (const finding of architectureModuleFindings(architecture, listSourceModules(root))) {
+    fail(finding);
   }
 
   if (!payloadVersion) fail('code payloadVersion could not be resolved');
