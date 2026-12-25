@@ -40,6 +40,12 @@ describe('loop heals a rename', () => {
     expect(res.addedEndpoints).toContain('/api/monetize');
     const artifact = JSON.parse(fs.readFileSync(outPath, 'utf8')) as Record<string, unknown>;
     const expected = JSON.parse(fs.readFileSync(path.join(repo, 'tests', 'fixtures', 'payload-rename', 'expected-rules.json'), 'utf8')) as Record<string, unknown>;
+    // The heal labels its source with the repo's current payload version (the
+    // audit falls back to endpoint-baseline.json for fixtures without a
+    // package.json), so derive it instead of pinning a release number here.
+    const baseline = JSON.parse(fs.readFileSync(path.join(repo, 'config', 'endpoint-baseline.json'), 'utf8')) as { payloadVersion?: string };
+    if (!baseline.payloadVersion) throw new Error('endpoint-baseline.json has no payloadVersion');
+    expected.source = `ci-healed:${baseline.payloadVersion}`;
     expect(artifact).toEqual(expected);
     const receipt = JSON.parse(fs.readFileSync(receiptPath, 'utf8')) as { gate: { pass: boolean } };
     expect(receipt.gate.pass).toBe(true);
