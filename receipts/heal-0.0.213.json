@@ -1,0 +1,19 @@
+{
+  "version": "1.30.0",
+  "payloadVersion": "0.0.213",
+  "corpusHash": "sha256:05dee5a07bb290a06328685c102b13c521903f4fdfc57981e4652e6441ba06ef",
+  "artifactHash": "sha256:c07556dbe8312d90d348f0884779ff28a661528065d3d6d0ef414405833729aa",
+  "addedEndpoints": [],
+  "addedHosts": [],
+  "addedSelectors": {},
+  "gate": {
+    "pass": true,
+    "recall": 1,
+    "precision": 1,
+    "missed": [],
+    "fps": []
+  },
+  "domGaps": [],
+  "provenance": "machine",
+  "at": "2026-12-26T12:33:00.319Z"
+}

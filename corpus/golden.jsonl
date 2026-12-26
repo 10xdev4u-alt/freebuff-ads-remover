@@ -50,5 +50,6 @@
 {"path":"/api/v1/ads/proposal/:param/dismiss","label":"ad","surface":"sponsorBreak","source":"upstream-audit@0.0.209"}
 {"path":"/api/v1/ads/proposal/:param/report","label":"ad","surface":"sponsorBreak","source":"upstream-audit@0.0.209"}
 {"path":"/api/v1/ads/proposal/:param/display","label":"ad","surface":"sponsorBreak","source":"upstream-audit@0.0.209"}
+{"path":"/api/v1/ads/proposal/:param/accept:param` : \"\"}","label":"ad","surface":"sponsorBreak","source":"upstream-audit@0.0.213"}
 {"path":"/healthz","label":"control","surface":null,"source":"upstream-audit@0.0.204"}
 {"path":"/api/account/usage","label":"control","surface":null,"source":"upstream-audit@0.0.204"}
