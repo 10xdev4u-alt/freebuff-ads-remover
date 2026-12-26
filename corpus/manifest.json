@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "freebuffVersion": "0.0.212",
-  "entries": 54,
-  "ads": 52,
+  "freebuffVersion": "0.0.213",
+  "entries": 55,
+  "ads": 53,
   "controls": 2,
-  "sha256": "40ce575a32e68707b431db3e65699d02ed9c770c057445903292ccef2d5f312b"
+  "sha256": "05dee5a07bb290a06328685c102b13c521903f4fdfc57981e4652e6441ba06ef"
 }

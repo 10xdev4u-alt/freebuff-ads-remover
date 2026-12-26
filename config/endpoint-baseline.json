@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-07T09:46:27.070Z",
-  "payloadVersion": "0.0.212",
+  "generatedAt": "2026-12-26T12:33:00.320Z",
+  "payloadVersion": "0.0.213",
   "routes": [
     "/api/chat",
     "/api/v1/freebuff/session/admission",
@@ -45,6 +45,7 @@
     "/api/ads/first-party/creative-image/",
     "/api/v1/ads/invitation/event",
     "/api/v1/ads/proposal",
+    "/api/v1/ads/proposal/:param/accept:param` : \"\"}",
     "/api/v1/ads/proposal/:param/accept",
     "/api/v1/ads/proposal/:param/state",
     "/api/v1/ads/proposal/:param/verification",
@@ -64,6 +65,7 @@
     "/api/v1/cloud/history",
     "/api/v1/cloud/projects/:param/settings",
     "/api/v1/cloud/projects/:param/secrets",
+    "/api/v1/cloud/workspaces/:param:param` : \"\"}",
     "/api/v1/cloud/workspaces/:param/preview",
     "/api/v1/cloud/runs/:param/stream",
     "/api/realtime/ticket",
@@ -72,6 +74,11 @@
     "/api/v1/cloud/device-execution/:param",
     "/api/v1/cloud/projects",
     "/api/v1/cloud/runs",
+    "/api/v1/cloud/device-execution/presence",
+    "/api/v1/cloud/history/chats/:param/fork",
+    "/api/v1/cloud/workspaces/:param/runtime",
+    "/api/v1/cloud/device-execution/devices",
+    "/api/v1/cloud/:param/device-probe",
     "/api/oauth/claude_cli/create_api_key",
     "/api/oauth/claude_cli/roles",
     "/api/v1/cloud/notifications/:param/:param",
@@ -113,10 +120,6 @@
     "/api/auth/login/cancel",
     "/api/auth/logout",
     "/api/v1/cloud/projects/:param/release-checkout",
-    "/api/v1/cloud/history/chats/:param/fork",
-    "/api/v1/cloud/workspaces/:param/runtime",
-    "/api/v1/cloud/device-execution/devices",
-    "/api/v1/cloud/:param/device-probe",
     "/api/hosted-workspace/:param",
     "/api/telemetry/funnel",
     "/api/app/restarting-for-update",
@@ -427,6 +430,13 @@
         "path:ads,proposal"
       ]
     },
+    "/api/v1/ads/proposal/:param/accept:param` : \"\"}": {
+      "candidate": true,
+      "confidence": 0.8,
+      "signals": [
+        "path:ads,proposal"
+      ]
+    },
     "/api/v1/ads/proposal/:param/accept": {
       "candidate": true,
       "confidence": 0.8,
@@ -560,6 +570,13 @@
         "below-threshold"
       ]
     },
+    "/api/v1/cloud/workspaces/:param:param` : \"\"}": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
     "/api/v1/cloud/workspaces/:param/preview": {
       "candidate": false,
       "confidence": 0,
@@ -610,6 +627,41 @@
       ]
     },
     "/api/v1/cloud/runs": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/cloud/device-execution/presence": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/cloud/history/chats/:param/fork": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/cloud/workspaces/:param/runtime": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/cloud/device-execution/devices": {
+      "candidate": false,
+      "confidence": 0,
+      "signals": [
+        "below-threshold"
+      ]
+    },
+    "/api/v1/cloud/:param/device-probe": {
       "candidate": false,
       "confidence": 0,
       "signals": [
@@ -897,34 +949,6 @@
       ]
     },
     "/api/v1/cloud/projects/:param/release-checkout": {
-      "candidate": false,
-      "confidence": 0,
-      "signals": [
-        "below-threshold"
-      ]
-    },
-    "/api/v1/cloud/history/chats/:param/fork": {
-      "candidate": false,
-      "confidence": 0,
-      "signals": [
-        "below-threshold"
-      ]
-    },
-    "/api/v1/cloud/workspaces/:param/runtime": {
-      "candidate": false,
-      "confidence": 0,
-      "signals": [
-        "below-threshold"
-      ]
-    },
-    "/api/v1/cloud/device-execution/devices": {
-      "candidate": false,
-      "confidence": 0,
-      "signals": [
-        "below-threshold"
-      ]
-    },
-    "/api/v1/cloud/:param/device-probe": {
       "candidate": false,
       "confidence": 0,
       "signals": [
