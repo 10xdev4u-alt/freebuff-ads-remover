@@ -1,5 +1,5 @@
 {
-  "version": 66,
+  "version": 67,
   "generatedAt": "2026-12-25T12:33:18.804Z",
   "entries": [
     {
@@ -13,5 +13,5 @@
     }
   ],
   "rollbackTo": null,
-  "sig": "5CvHnZkcLGzOsijZn1jdOX6VJAY5Jq+82RhZigaC5ahYSCW5k/zvt5ztzjCEO+ga8BUp0p06d80dIs93IVe8AQ=="
+  "sig": "pzO1xchz7JYXu/HSS/6YkthgN71N8YAHPK8LGqTMKBA5tXEQMhpSdA58S8YhKBJMo1x6GmlgoB0XGb7TMISlCQ=="
 }
